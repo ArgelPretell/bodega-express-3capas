@@ -1289,3 +1289,58 @@ def responder_consulta(pregunta: str) -> Tuple[str, pd.DataFrame]:
         f"- Valorización de Inventario: S/ {df_panel['valor_inventario'].sum():,.2f}."
     )
     return texto, df_panel
+
+
+# =====================================================================
+# 9. CONSULTAS Y ACCESO SINCRONIZADO A REGISTROS (ARQUITECTURA 3 CAPAS)
+# =====================================================================
+
+def obtener_pedidos() -> pd.DataFrame:
+    """
+    Ejecuta primero liberar_reservas_vencidas() para mantener sincronizado
+    el estado de reservas temporales y devuelve el DataFrame de pedidos
+    mediante db.obtener_pedidos_df().
+    """
+    liberar_reservas_vencidas()
+    return db.obtener_pedidos_df()
+
+
+def obtener_pedidos_df() -> pd.DataFrame:
+    """Alias compatible para obtener_pedidos()."""
+    return obtener_pedidos()
+
+
+def obtener_ventas() -> pd.DataFrame:
+    """Devuelve el historial completo de ventas a través de db.obtener_ventas_df()."""
+    return db.obtener_ventas_df()
+
+
+def obtener_ventas_df() -> pd.DataFrame:
+    """Alias compatible para obtener_ventas()."""
+    return obtener_ventas()
+
+
+def obtener_mermas() -> pd.DataFrame:
+    """Devuelve el registro de mermas a través de db.obtener_mermas_df()."""
+    return db.obtener_mermas_df()
+
+
+def obtener_mermas_df() -> pd.DataFrame:
+    """Alias compatible para obtener_mermas()."""
+    return obtener_mermas()
+
+
+def obtener_productos() -> pd.DataFrame:
+    """Devuelve la tabla de productos a través de db.obtener_productos_df()."""
+    return db.obtener_productos_df()
+
+
+def obtener_proveedores() -> pd.DataFrame:
+    """Devuelve el catálogo de proveedores a través de db.obtener_proveedores_df()."""
+    return db.obtener_proveedores_df()
+
+
+def obtener_proveedores_df() -> pd.DataFrame:
+    """Alias compatible para obtener_proveedores()."""
+    return obtener_proveedores()
+

@@ -38,13 +38,21 @@ st.markdown(
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
-    /* Reducción de espaciados nativos de Streamlit para móviles */
+    /* Reducción de espaciados nativos de Streamlit para móviles con margen superior seguro */
     .block-container {
-        padding-top: 1rem !important;
+        padding-top: 3.2rem !important;
         padding-bottom: 2.5rem !important;
-        padding-left: 0.8rem !important;
-        padding-right: 0.8rem !important;
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
         max-width: 100% !important;
+    }
+
+    @media (max-width: 768px) {
+        .block-container {
+            padding-top: 3.0rem !important;
+            padding-left: 0.8rem !important;
+            padding-right: 0.8rem !important;
+        }
     }
 
     /* Botones táctiles cómodos para dedo (mínimo 44px de altura) */
@@ -78,39 +86,105 @@ st.markdown(
         color: white !important;
     }
 
-    /* Tarjetas de Producto con elevación sutil */
+    /* Tarjetas de Producto con elevación sutil y alto contraste asegurado */
     .card-producto {
-        background-color: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 12px;
-        margin-bottom: 12px;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+        background-color: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 14px !important;
+        padding: 12px !important;
+        margin-bottom: 12px !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04) !important;
+        color: #0f172a !important;
+    }
+
+    .card-oferta {
+        background: linear-gradient(180deg, #ffffff 0%, #fff7f7 100%) !important;
+        border: 1.5px solid #fda4af !important;
+        box-shadow: 0 4px 12px rgba(225, 29, 72, 0.08) !important;
+    }
+
+    /* Asegurar contraste y legibilidad impecable en textos de productos */
+    .prod-nombre, .prod-nombre-oferta {
+        color: #0f172a !important;
+        font-weight: 700 !important;
+        font-size: 1.02rem !important;
+        line-height: 1.35 !important;
+        margin-top: 8px !important;
+        margin-bottom: 3px !important;
+    }
+
+    .prod-subtitulo {
+        color: #64748b !important;
+        font-size: 0.82rem !important;
+        margin-bottom: 6px !important;
+        font-weight: 500 !important;
+    }
+
+    .prod-stock-info {
+        color: #475569 !important;
+        font-size: 0.82rem !important;
+        margin-top: 4px !important;
+        margin-bottom: 8px !important;
+        font-weight: 500 !important;
+    }
+
+    /* Alerta de pedidos web reservados */
+    .order-alert {
+        background: linear-gradient(90deg, #fef3c7, #fde68a) !important;
+        color: #92400e !important;
+        border-left: 5px solid #f59e0b !important;
+        padding: 12px 16px !important;
+        border-radius: 10px !important;
+        font-weight: 500 !important;
+        margin-bottom: 12px !important;
+    }
+
+    /* Barra destacada de ofertas relámpago con alto contraste */
+    .banner-ofertas {
+        background: linear-gradient(90deg, #fff1f2, #ffe4e6) !important;
+        padding: 14px 18px !important;
+        border-radius: 12px !important;
+        border-left: 6px solid #e11d48 !important;
+        margin: 16px 0 14px 0 !important;
+        box-shadow: 0 2px 8px rgba(225, 29, 72, 0.08) !important;
+    }
+    .banner-ofertas h3 {
+        margin: 0 !important;
+        color: #9f1239 !important;
+        font-size: 1.18rem !important;
+        font-weight: 800 !important;
+    }
+    .banner-ofertas p {
+        margin: 4px 0 0 0 !important;
+        color: #881337 !important;
+        font-size: 0.88rem !important;
+        font-weight: 500 !important;
     }
 
     .badge-oferta {
-        background: linear-gradient(135deg, #ef4444, #f87171);
-        color: #ffffff;
-        font-size: 0.72rem;
-        font-weight: 800;
-        padding: 3px 8px;
-        border-radius: 12px;
-        display: inline-block;
-        letter-spacing: 0.5px;
-        margin-bottom: 6px;
+        background: linear-gradient(135deg, #e11d48, #f43f5e) !important;
+        color: #ffffff !important;
+        font-size: 0.74rem !important;
+        font-weight: 800 !important;
+        padding: 4px 10px !important;
+        border-radius: 12px !important;
+        display: inline-block !important;
+        letter-spacing: 0.5px !important;
+        margin-bottom: 6px !important;
+        box-shadow: 0 2px 6px rgba(225, 29, 72, 0.25) !important;
     }
 
     .precio-anterior {
-        font-size: 0.85rem;
-        color: #94a3b8;
-        text-decoration: line-through;
-        margin-right: 6px;
+        font-size: 0.85rem !important;
+        color: #94a3b8 !important;
+        text-decoration: line-through !important;
+        margin-right: 6px !important;
     }
 
     .precio-destacado {
-        font-size: 1.28rem;
-        font-weight: 800;
-        color: #10b981;
+        font-size: 1.28rem !important;
+        font-weight: 800 !important;
+        color: #059669 !important;
     }
 
     /* Métricas del Panel compactas */
@@ -215,7 +289,7 @@ if not st.session_state.autenticado:
     with col_logo:
         st.markdown("<div style='font-size: 3rem; text-align: center;'>🏪</div>", unsafe_allow_html=True)
     with col_desc:
-        st.markdown("<h2 style='margin: 0; padding: 0;'>Bodega Express</h2>", unsafe_allow_html=True)
+        st.markdown("<h2 style='margin: 0; padding: 0; color: #0f172a;'>Bodega Express</h2>", unsafe_allow_html=True)
         st.caption("Tu bodega de barrio favorita • Precios justos, ofertas del día y recojo express en 30 minutos")
 
     st.write("")
@@ -259,9 +333,9 @@ if not st.session_state.autenticado:
         if not df_ofertas.empty:
             st.markdown(
                 """
-                <div style='background: linear-gradient(90deg, #fff1f2, #ffe4e6); padding: 12px 16px; border-radius: 12px; border-left: 5px solid #f43f5e; margin: 16px 0 12px 0;'>
-                    <h3 style='margin: 0; color: #be123c; font-size: 1.15rem;'>🔥 Ofertas Relámpago (-20%)</h3>
-                    <p style='margin: 2px 0 0 0; color: #881337; font-size: 0.85rem;'>Productos frescos con descuento especial por rotación FEFO. ¡Aprovecha antes que se agoten!</p>
+                <div class='banner-ofertas'>
+                    <h3>🔥 Ofertas Relámpago (-20%)</h3>
+                    <p>Productos frescos con descuento especial por rotación FEFO. ¡Aprovecha antes que se agoten!</p>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -273,7 +347,7 @@ if not st.session_state.autenticado:
             for _, prod in df_ofertas.iterrows():
                 with cols_ofertas[idx_o % 2]:
                     with st.container():
-                        st.markdown("<div class='card-producto'>", unsafe_allow_html=True)
+                        st.markdown("<div class='card-producto card-oferta'>", unsafe_allow_html=True)
                         st.markdown("<span class='badge-oferta'>⚡ OFERTA -20%</span>", unsafe_allow_html=True)
                         
                         img_url = str(prod.get("imagen_url", "")).strip()
@@ -287,14 +361,19 @@ if not st.session_state.autenticado:
                             icono = _obtener_icono_categoria(prod.get("categoria", ""))
                             st.markdown(f"<div style='font-size: 3rem; text-align: center; background: #f8fafc; border-radius: 8px; padding: 10px;'>{icono}</div>", unsafe_allow_html=True)
 
-                        st.markdown(f"**{prod['nombre']}**")
-                        st.caption(f"{prod.get('categoria', '')} • {prod.get('unidad_compra', 'Unidad')}")
                         st.markdown(
-                            f"<span class='precio-anterior'>S/ {float(prod['precio_venta_unit']):.2f}</span>"
-                            f"<span class='precio-destacado'>S/ {float(prod['precio_final']):.2f}</span>",
+                            f"<div class='prod-nombre-oferta'>{prod['nombre']}</div>"
+                            f"<div class='prod-subtitulo'>{prod.get('categoria', '')} • {prod.get('unidad_compra', 'Unidad')}</div>",
                             unsafe_allow_html=True,
                         )
-                        st.caption(f"Disponible: {int(prod['stock_actual'])} unidades")
+                        st.markdown(
+                            f"<div>"
+                            f"<span class='precio-anterior'>S/ {float(prod['precio_venta_unit']):.2f}</span>"
+                            f"<span class='precio-destacado'>S/ {float(prod['precio_final']):.2f}</span>"
+                            f"</div>"
+                            f"<div class='prod-stock-info'>Disponible: <strong>{int(prod['stock_actual'])}</strong> unidades</div>",
+                            unsafe_allow_html=True,
+                        )
 
                         if st.button(
                             "➕ Agregar",
@@ -324,8 +403,10 @@ if not st.session_state.autenticado:
         for _, prod in df_filtrado.iterrows():
             with cols_catalogo[idx_c % 2]:
                 with st.container():
-                    st.markdown("<div class='card-producto'>", unsafe_allow_html=True)
-                    if bool(prod.get("en_oferta", False)):
+                    es_oferta = bool(prod.get("en_oferta", False))
+                    clase_card = "card-producto card-oferta" if es_oferta else "card-producto"
+                    st.markdown(f"<div class='{clase_card}'>", unsafe_allow_html=True)
+                    if es_oferta:
                         st.markdown("<span class='badge-oferta'>⚡ OFERTA -20%</span>", unsafe_allow_html=True)
 
                     img_url = str(prod.get("imagen_url", "")).strip()
@@ -339,22 +420,30 @@ if not st.session_state.autenticado:
                         icono = _obtener_icono_categoria(prod.get("categoria", ""))
                         st.markdown(f"<div style='font-size: 3rem; text-align: center; background: #f8fafc; border-radius: 8px; padding: 10px;'>{icono}</div>", unsafe_allow_html=True)
 
-                    st.markdown(f"**{prod['nombre']}**")
-                    st.caption(f"{prod.get('categoria', '')} • {prod.get('unidad_compra', 'Unidad')}")
+                    clase_nom = "prod-nombre-oferta" if es_oferta else "prod-nombre"
+                    st.markdown(
+                        f"<div class='{clase_nom}'>{prod['nombre']}</div>"
+                        f"<div class='prod-subtitulo'>{prod.get('categoria', '')} • {prod.get('unidad_compra', 'Unidad')}</div>",
+                        unsafe_allow_html=True,
+                    )
 
-                    if bool(prod.get("en_oferta", False)):
+                    if es_oferta:
                         st.markdown(
+                            f"<div>"
                             f"<span class='precio-anterior'>S/ {float(prod['precio_venta_unit']):.2f}</span>"
-                            f"<span class='precio-destacado'>S/ {float(prod['precio_final']):.2f}</span>",
+                            f"<span class='precio-destacado'>S/ {float(prod['precio_final']):.2f}</span>"
+                            f"</div>"
+                            f"<div class='prod-stock-info'>Disponible: <strong>{int(prod['stock_actual'])}</strong> unidades</div>",
                             unsafe_allow_html=True,
                         )
                     else:
                         st.markdown(
-                            f"<span class='precio-destacado'>S/ {float(prod['precio_final']):.2f}</span>",
+                            f"<div>"
+                            f"<span class='precio-destacado'>S/ {float(prod['precio_final']):.2f}</span>"
+                            f"</div>"
+                            f"<div class='prod-stock-info'>Disponible: <strong>{int(prod['stock_actual'])}</strong> unidades</div>",
                             unsafe_allow_html=True,
                         )
-
-                    st.caption(f"Disponible: {int(prod['stock_actual'])} unidades")
 
                     if st.button(
                         "➕ Agregar al Carrito",
@@ -389,8 +478,11 @@ if not st.session_state.autenticado:
             total_acumulado += subtotal
             c_info, c_ctrl, c_sub = st.columns([4, 3, 2])
             with c_info:
-                st.markdown(f"**{item['nombre']}**")
-                st.caption(f"Precio: S/ {item['precio_unit']:.2f}")
+                st.markdown(
+                    f"<div style='color: #0f172a; font-weight: 700; font-size: 0.95rem; line-height: 1.3;'>{item['nombre']}</div>"
+                    f"<div style='color: #64748b; font-size: 0.82rem;'>Precio: S/ {item['precio_unit']:.2f}</div>",
+                    unsafe_allow_html=True,
+                )
             with c_ctrl:
                 b_menos, b_cant, b_mas = st.columns([1, 1, 1])
                 with b_menos:
@@ -573,7 +665,7 @@ else:
     # 1. Cabecera con control de sesión y auto-actualización
     col_cab_t, col_cab_auto, col_cab_out = st.columns([5, 3, 2])
     with col_cab_t:
-        st.markdown("<h3 style='margin:0; padding:0;'>🏪 Bodega Express — Panel Dueña</h3>", unsafe_allow_html=True)
+        st.markdown("<h3 style='margin:0; padding:0; color:#0f172a;'>🏪 Bodega Express — Panel Dueña</h3>", unsafe_allow_html=True)
         st.caption("Gestión integral de operaciones, inventario, pedidos web y finanzas.")
     with col_cab_auto:
         auto_refresh = st.checkbox("🔄 Auto-actualizar pedidos (30s)", value=False, key="chk_auto_refresh")
