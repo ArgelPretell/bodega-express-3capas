@@ -11,6 +11,7 @@ REGLA ESTRICTA DE ARQUITECTURA:
 
 import io
 import json
+import re
 import urllib.parse
 from datetime import datetime, date, timedelta
 from typing import Any, Dict, List, Optional, Tuple, Union
@@ -484,6 +485,142 @@ def procesar_excel_inventario(archivo: Union[str, bytes, io.BytesIO]) -> Dict[st
         "corregidos": total_corregidos,
         "costos_estimados": total_costos_estimados,
     }
+
+
+def sugerir_siguiente_codigo() -> str:
+    """
+    Consulta db.obtener_productos_df(), extrae los códigos con prefijo 'P'
+    seguidos de dígitos (ej. P001..P053) y devuelve el siguiente correlativo
+    formateado a 3 dígitos (ej. 'P054', o 'P001' si la tabla está vacía o no hay códigos con prefijo P).
+    """
+    df_prod = db.obtener_productos_df()
+    if df_prod.empty or "codigo" not in df_prod.columns:
+        return "P001"
+
+    max_num = 0
+    for cod in df_prod["codigo"].dropna():
+        cod_str = str(cod).strip()
+        m = re.match(r"^[pP](\d+)$", cod_str)
+        if m:
+            try:
+                num = int(m.group(1))
+                if num > max_num:
+                    max_num = num
+            except ValueError:
+                continue
+
+    if max_num == 0:
+        return "P001"
+
+    siguiente = max_num + 1
+    return f"P{siguiente:03d}"
+
+
+def registrar_producto_manual(
+    codigo: str,
+    nombre: str,
+    categoria: str,
+    unidad_compra: str,
+    factor_conversion: int,
+    costo_paquete: float,
+    precio_venta_unit: float,
+    stock_actual: int,
+    stock_minimo: Optional[int],
+    fecha_vencimiento: Any,
+    proveedor: str = "Distribuidor General",
+    imagen_url: str = "",
+) -> Tuple[bool, str]:
+    """
+    Registra o actualiza un producto individualmente desde el formulario web:
+    - Valida que codigo y nombre no estén vacíos.
+    - Valida que factor_conversion >= 1, costo_paquete > 0, precio_venta_unit > 0.
+    - Valida que precio_venta_unit sea mayor al costo unitario (costo_paquete / factor_conversion).
+    - Si stock_minimo es None o <= 0, asigna max(2, round(factor_conversion * 0.20)).
+    - Convierte fecha_vencimiento (date, YYYY-MM-DD o DD/MM/YYYY) al formato estándar YYYY-MM-DD.
+    - Construye un DataFrame de 1 fila con las 12 columnas exactas de productos y llama a db.guardar_productos_upsert(df).
+    - Devuelve (True, f"Producto {codigo} - {nombre} guardado correctamente.") o (False, "Mensaje de error específico").
+    """
+    cod = str(codigo).strip() if codigo is not None else ""
+    if not cod:
+        return False, "El código del producto no puede estar vacío."
+
+    nom = str(nombre).strip() if nombre is not None else ""
+    if not nom:
+        return False, "El nombre del producto no puede estar vacío."
+
+    try:
+        factor = int(factor_conversion)
+    except (ValueError, TypeError):
+        return False, "El factor de conversión debe ser un número entero válido."
+    if factor < 1:
+        return False, "El factor de conversión debe ser mayor o igual a 1."
+
+    try:
+        costo_paq = float(costo_paquete)
+    except (ValueError, TypeError):
+        return False, "El costo por paquete debe ser un número válido."
+    if costo_paq <= 0:
+        return False, "El costo por paquete debe ser mayor a 0."
+
+    try:
+        precio_vta = float(precio_venta_unit)
+    except (ValueError, TypeError):
+        return False, "El precio de venta unitario debe ser un número válido."
+    if precio_vta <= 0:
+        return False, "El precio de venta unitario debe ser mayor a 0."
+
+    costo_unit = costo_paq / factor
+    if precio_vta <= costo_unit:
+        return False, (
+            f"El precio de venta unitario (S/ {precio_vta:.2f}) debe ser mayor al "
+            f"costo unitario (S/ {costo_unit:.2f})."
+        )
+
+    try:
+        stock_act = int(stock_actual) if stock_actual is not None and not pd.isna(stock_actual) else 0
+    except (ValueError, TypeError):
+        stock_act = 0
+    if stock_act < 0:
+        return False, "El stock actual no puede ser negativo."
+
+    if stock_minimo is None or pd.isna(stock_minimo):
+        stock_min = max(2, int(round(factor * 0.20)))
+    else:
+        try:
+            stock_min_val = int(stock_minimo)
+            stock_min = stock_min_val if stock_min_val > 0 else max(2, int(round(factor * 0.20)))
+        except (ValueError, TypeError):
+            stock_min = max(2, int(round(factor * 0.20)))
+
+    # Normalización de fecha de vencimiento a YYYY-MM-DD
+    fecha_venc_norm, _ = _normalizar_fecha_vencimiento(fecha_vencimiento)
+
+    cat_str = str(categoria).strip() if categoria and str(categoria).strip() else "Otros"
+    unid_str = str(unidad_compra).strip() if unidad_compra and str(unidad_compra).strip() else "Unidad"
+    prov_str = str(proveedor).strip() if proveedor and str(proveedor).strip() else "Distribuidor General"
+    img_str = str(imagen_url).strip() if imagen_url and str(imagen_url).strip().lower() not in ("nan", "none") else ""
+
+    df_nuevo = pd.DataFrame([{
+        "codigo": cod,
+        "nombre": nom,
+        "categoria": cat_str,
+        "unidad_compra": unid_str,
+        "factor_conversion": factor,
+        "costo_paquete": round(costo_paq, 2),
+        "precio_venta_unit": round(precio_vta, 2),
+        "stock_actual": stock_act,
+        "stock_minimo": stock_min,
+        "fecha_vencimiento": fecha_venc_norm,
+        "proveedor": prov_str,
+        "imagen_url": img_str,
+    }], columns=COLUMNAS_INVENTARIO)
+
+    try:
+        db.guardar_productos_upsert(df_nuevo)
+    except Exception as e:
+        return False, f"Error al guardar en la base de datos: {e}"
+
+    return True, f"Producto {cod} - {nom} guardado correctamente."
 
 
 # =====================================================================
