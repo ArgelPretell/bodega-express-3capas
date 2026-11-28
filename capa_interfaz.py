@@ -928,7 +928,7 @@ else:
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     use_container_width=True,
                 )
-                st.caption("Contiene 10 productos peruanos realistas con casos de ROP, FEFO y márgenes.")
+                st.caption("Plantilla estandarizada de 12 columnas para carga masiva de inventario.")
 
             with c_sub:
                 archivo_excel = st.file_uploader("Subir archivo .xlsx de Inventario:", type=["xlsx"], key="file_up_excel")
@@ -945,6 +945,74 @@ else:
                             st.rerun()
                         except Exception as e:
                             st.error(f"Error al procesar el archivo Excel: {e}")
+
+        st.write("")
+
+        # Desplegable para agregar o actualizar productos manualmente
+        with st.expander("➕ Agregar o Actualizar Producto", expanded=False):
+            with st.form("form_producto_manual"):
+                st.markdown("##### 📝 Registro / Actualización Individual de Producto")
+                st.caption("Completa los datos del producto. Si el código ya existe, se actualizará su información.")
+
+                c_m1, c_m2, c_m3 = st.columns([2, 4, 3])
+                with c_m1:
+                    codigo_sugerido = negocio.sugerir_siguiente_codigo()
+                    cod_man = st.text_input("Código *", value=codigo_sugerido, key="man_prod_cod", help="Código único del producto (ej: P054)")
+                with c_m2:
+                    nom_man = st.text_input("Nombre del Producto *", placeholder="Ej: Arroz Extra Costeño 1kg", key="man_prod_nom")
+                with c_m3:
+                    cat_man = st.selectbox(
+                        "Categoría *",
+                        ["Abarrotes", "Aceites", "Lácteos", "Bebidas", "Galletas y Snacks", "Conservas", "Limpieza", "Otros"],
+                        key="man_prod_cat",
+                    )
+
+                c_m4, c_m5, c_m6 = st.columns(3)
+                with c_m4:
+                    prov_man = st.text_input("Proveedor", value="Distribuidor General", key="man_prod_prov")
+                with c_m5:
+                    unid_man = st.text_input("Unidad de Compra", value="Unidad", placeholder="Caja, Fardo, Paquete, Unidad", key="man_prod_unid")
+                with c_m6:
+                    factor_man = st.number_input("Factor de Conversión (unid/paquete) *", min_value=1, value=1, step=1, key="man_prod_factor")
+
+                c_m7, c_m8, c_m9 = st.columns(3)
+                with c_m7:
+                    costo_man = st.number_input("Costo Paquete (S/) *", min_value=0.01, value=10.00, step=1.00, format="%.2f", key="man_prod_costo")
+                with c_m8:
+                    precio_man = st.number_input("Precio Venta Unitario (S/) *", min_value=0.01, value=12.00, step=0.50, format="%.2f", key="man_prod_precio")
+                with c_m9:
+                    stock_act_man = st.number_input("Stock Actual (unid) *", min_value=0, value=10, step=1, key="man_prod_stock_act")
+
+                c_m10, c_m11, c_m12 = st.columns(3)
+                with c_m10:
+                    stock_min_man = st.number_input("Stock Mínimo (referencial)", min_value=0, value=2, step=1, key="man_prod_stock_min")
+                with c_m11:
+                    venc_man = st.date_input("Fecha de Vencimiento *", key="man_prod_venc")
+                with c_m12:
+                    img_man = st.text_input("URL de Imagen (opcional)", placeholder="https://...", key="man_prod_img")
+
+                btn_guardar_manual = st.form_submit_button("💾 Guardar Producto", type="primary", use_container_width=True)
+                if btn_guardar_manual:
+                    exito, mensaje = negocio.registrar_producto_manual(
+                        codigo=cod_man.strip(),
+                        nombre=nom_man.strip(),
+                        categoria=cat_man,
+                        unidad_compra=unid_man.strip(),
+                        factor_conversion=int(factor_man),
+                        costo_paquete=float(costo_man),
+                        precio_venta_unit=float(precio_man),
+                        stock_actual=int(stock_act_man),
+                        stock_minimo=int(stock_min_man) if stock_min_man > 0 else None,
+                        fecha_vencimiento=venc_man,
+                        proveedor=prov_man.strip(),
+                        imagen_url=img_man.strip(),
+                    )
+                    if exito:
+                        st.success(f"✅ {mensaje}")
+                        time.sleep(1)
+                        st.rerun()
+                    else:
+                        st.error(f"❌ {mensaje}")
 
         st.write("")
 
