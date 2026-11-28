@@ -17,81 +17,57 @@ import capa_negocio as negocio
 # Inicialización obligatoria del sistema (tablas y datos semilla)
 negocio.iniciar_sistema()
 
-# Configuración de página optimizada para visualización mobile-first
+# Configuración de página optimizada para visualización clara y limpia
 st.set_page_config(
-    page_title="Bodega Express",
-    page_icon="🛒",
+    page_title="MINIMARKET MARTITA",
+    page_icon="🏪",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 
 # =====================================================================
-# ESTILOS CSS PERSONALIZADOS (MOBILE-FIRST / TÁCTIL)
+# ESTILOS CSS PERSONALIZADOS (TEMA CLARO / MODERNO / MOBILE-FIRST)
 # =====================================================================
 st.markdown(
     """
     <style>
-    /* Tipografía y márgenes pensados para pantallas móviles */
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
     html, body, [class*="css"] {
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
-    /* Reducción de espaciados nativos de Streamlit para móviles con margen superior seguro */
+    /* Ocultar por completo la barra superior nativa de Streamlit y Deploy */
+    header[data-testid="stHeader"],
+    #MainMenu,
+    footer,
+    .stDeployButton {
+        display: none !important;
+        visibility: hidden !important;
+    }
+
+    /* Reducción de espaciados nativos para evitar recortes superiores */
     .block-container {
-        padding-top: 3.2rem !important;
+        padding-top: 1rem !important;
         padding-bottom: 2.5rem !important;
         padding-left: 1rem !important;
         padding-right: 1rem !important;
         max-width: 100% !important;
+        background-color: #FFFFFF;
     }
 
-    @media (max-width: 768px) {
-        .block-container {
-            padding-top: 3.0rem !important;
-            padding-left: 0.8rem !important;
-            padding-right: 0.8rem !important;
-        }
-    }
-
-    /* Títulos y encabezados superiores en color oscuro #111827 */
-    .block-container h1,
-    .block-container h2,
-    .block-container h3,
+    /* Título en panel privado */
     .titulo-bodega {
         color: #111827 !important;
         font-weight: 800 !important;
     }
 
-    /* Botón de sesión en la barra superior con texto oscuro #111827 de alto contraste */
-    button[kind="secondary"],
-    .stButton > button[kind="secondary"] {
-        color: #111827 !important;
-        background-color: #f3f4f6 !important;
-        border: 1.5px solid #d1d5db !important;
-        font-weight: 700 !important;
-    }
-    button[kind="secondary"]:hover,
-    .stButton > button[kind="secondary"]:hover {
-        color: #111827 !important;
-        background-color: #e5e7eb !important;
-        border-color: #9ca3af !important;
-    }
-    button[kind="secondary"] p,
-    button[kind="secondary"] span,
-    .stButton > button[kind="secondary"] p,
-    .stButton > button[kind="secondary"] span {
-        color: #111827 !important;
-        font-weight: 700 !important;
-    }
-
-    /* Botones táctiles cómodos para dedo (mínimo 44px de altura) */
+    /* Botones táctiles cómodos */
     .stButton > button {
         border-radius: 12px !important;
-        min-height: 46px !important;
+        min-height: 44px !important;
         font-weight: 600 !important;
-        font-size: 0.95rem !important;
+        font-size: 0.92rem !important;
         transition: transform 0.15s ease, box-shadow 0.15s ease !important;
     }
     .stButton > button:active {
@@ -101,130 +77,209 @@ st.markdown(
     /* Botón de enlace (link_button) estilizado */
     .stLinkButton > a {
         border-radius: 12px !important;
-        min-height: 46px !important;
+        min-height: 44px !important;
         font-weight: 700 !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
         background-color: #25D366 !important;
-        color: white !important;
+        color: #FFFFFF !important;
         border: none !important;
         text-decoration: none !important;
-        box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3) !important;
+        box-shadow: 0 4px 12px rgba(37, 211, 102, 0.28) !important;
     }
     .stLinkButton > a:hover {
         background-color: #20bd5a !important;
-        color: white !important;
+        color: #FFFFFF !important;
     }
 
-    /* Tarjetas de Producto con elevación sutil y alto contraste asegurado */
-    .card-producto {
-        background-color: #ffffff !important;
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 14px !important;
-        padding: 12px !important;
-        margin-bottom: 12px !important;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.04) !important;
-        color: #0f172a !important;
+    /* Línea inferior suave del Header */
+    .martita-header-line {
+        border-bottom: 1px solid #E2E8F0;
+        margin: 0.55rem 0 0.95rem 0;
     }
 
-    .card-oferta {
-        background: linear-gradient(180deg, #ffffff 0%, #fff7f7 100%) !important;
-        border: 1.5px solid #fda4af !important;
-        box-shadow: 0 4px 12px rgba(225, 29, 72, 0.08) !important;
+    /* Banner Promocional Principal (2 bloques ~215px) */
+    .martita-banner-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        border-radius: 18px;
+        overflow: hidden;
+        min-height: 215px;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+        margin-bottom: 0.9rem;
+    }
+    .martita-banner-left {
+        flex: 1.45 1 320px;
+        background: linear-gradient(135deg, #E11D48 0%, #BE123C 100%);
+        color: #FFFFFF;
+        padding: 24px 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .martita-banner-right {
+        flex: 1 1 270px;
+        background-color: #FFD60A;
+        color: #0F172A;
+        padding: 20px 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
     }
 
-    /* Asegurar contraste y legibilidad impecable en textos de productos */
-    .prod-nombre, .prod-nombre-oferta {
-        color: #0f172a !important;
+    /* Franja intermedia de recojo en tienda */
+    .st-key-franja_recojo {
+        border: 1px solid #E2E8F0 !important;
+        border-radius: 12px !important;
+        background-color: #FFFFFF !important;
+        padding: 8px 14px !important;
+        margin-bottom: 0.9rem !important;
+    }
+
+    /* Categorías circulares: CSS aislado EXCLUSIVAMENTE a .st-key-fila_categorias button */
+    .st-key-fila_categorias button {
+        width: 62px !important;
+        height: 62px !important;
+        min-height: 62px !important;
+        border-radius: 50% !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-size: 1.45rem !important;
+        background-color: #F8FAFC !important;
+        border: 1.5px solid #E2E8F0 !important;
+        color: #0F172A !important;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+    }
+    .st-key-fila_categorias button:hover {
+        border-color: #E11D48 !important;
+        background-color: #FFF1F2 !important;
+    }
+    .st-key-fila_categorias button[kind="primary"] {
+        border: 2px solid #E11D48 !important;
+        background-color: #FFF1F2 !important;
+        color: #E11D48 !important;
+    }
+    .cat-label-text {
+        text-align: center;
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: #334155;
+        min-height: 2.4em;
+        line-height: 1.2;
+        margin-top: 6px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+    }
+    .cat-label-active {
+        color: #E11D48 !important;
         font-weight: 700 !important;
-        font-size: 1.02rem !important;
-        line-height: 1.35 !important;
-        margin-top: 8px !important;
-        margin-bottom: 3px !important;
     }
 
-    .prod-subtitulo {
-        color: #64748b !important;
-        font-size: 0.82rem !important;
-        margin-bottom: 6px !important;
-        font-weight: 500 !important;
+    /* Tarjetas compactas de producto en grilla */
+    .st-key-grid_catalogo [data-testid="stVerticalBlockBorderWrapper"] {
+        background-color: #FFFFFF !important;
+        border: 1px solid #E2E8F0 !important;
+        border-radius: 14px !important;
+        padding: 10px !important;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
     }
-
-    .prod-stock-info {
-        color: #475569 !important;
-        font-size: 0.82rem !important;
-        margin-top: 4px !important;
-        margin-bottom: 8px !important;
-        font-weight: 500 !important;
+    .prod-badge-slot {
+        min-height: 24px;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
     }
-
-    /* Alerta de pedidos web reservados */
-    .order-alert {
-        background: linear-gradient(90deg, #fef3c7, #fde68a) !important;
-        color: #92400e !important;
-        border-left: 5px solid #f59e0b !important;
-        padding: 12px 16px !important;
-        border-radius: 10px !important;
-        font-weight: 500 !important;
-        margin-bottom: 12px !important;
+    .badge-fefo {
+        background-color: #E11D48;
+        color: #FFFFFF;
+        font-size: 0.70rem;
+        font-weight: 800;
+        padding: 2px 8px;
+        border-radius: 999px;
+        display: inline-block;
+        letter-spacing: 0.3px;
     }
-
-    /* Barra destacada de ofertas relámpago con alto contraste */
-    .banner-ofertas {
-        background: linear-gradient(90deg, #fff1f2, #ffe4e6) !important;
-        padding: 14px 18px !important;
-        border-radius: 12px !important;
-        border-left: 6px solid #e11d48 !important;
-        margin: 16px 0 14px 0 !important;
-        box-shadow: 0 2px 8px rgba(225, 29, 72, 0.08) !important;
+    .prod-visual-box {
+        height: 88px;
+        background-color: #F8FAFC;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 8px;
+        overflow: hidden;
     }
-    .banner-ofertas h3 {
-        margin: 0 !important;
-        color: #9f1239 !important;
-        font-size: 1.18rem !important;
-        font-weight: 800 !important;
+    .prod-visual-box img {
+        max-height: 80px;
+        max-width: 100%;
+        object-fit: contain;
+        border-radius: 6px;
     }
-    .banner-ofertas p {
-        margin: 4px 0 0 0 !important;
-        color: #881337 !important;
-        font-size: 0.88rem !important;
-        font-weight: 500 !important;
+    .prod-title-uniform {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #0F172A;
+        min-height: 2.6em;
+        line-height: 1.3;
+        margin-bottom: 4px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
     }
-
-    .badge-oferta {
-        background: linear-gradient(135deg, #e11d48, #f43f5e) !important;
-        color: #ffffff !important;
-        font-size: 0.74rem !important;
-        font-weight: 800 !important;
-        padding: 4px 10px !important;
-        border-radius: 12px !important;
-        display: inline-block !important;
-        letter-spacing: 0.5px !important;
-        margin-bottom: 6px !important;
-        box-shadow: 0 2px 6px rgba(225, 29, 72, 0.25) !important;
+    .prod-meta {
+        font-size: 0.74rem;
+        color: #64748B;
+        margin-bottom: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
-
+    .prod-price-row {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        margin: 4px 0 8px 0;
+        min-height: 26px;
+    }
     .precio-anterior {
-        font-size: 0.85rem !important;
-        color: #94a3b8 !important;
-        text-decoration: line-through !important;
-        margin-right: 6px !important;
+        font-size: 0.80rem;
+        color: #94A3B8;
+        text-decoration: line-through;
     }
-
     .precio-destacado {
-        font-size: 1.28rem !important;
-        font-weight: 800 !important;
-        color: #059669 !important;
+        font-size: 1.15rem;
+        font-weight: 800;
+        color: #059669;
+    }
     }
 
-    /* Métricas del Panel compactas */
+    /* Panel lateral del carrito */
+    .st-key-panel_carrito_lateral {
+        background-color: #FFFFFF !important;
+        border: 1px solid #E2E8F0 !important;
+        border-radius: 16px !important;
+        padding: 14px !important;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06) !important;
+    }
+
+    /* Estilos conservados para Modo 2 (Panel Dueña) */
+    .order-alert {
+        background: #fef3c7;
+        border-left: 4px solid #f59e0b;
+        padding: 12px 16px;
+        border-radius: 8px;
+        margin-bottom: 16px;
+    }
     [data-testid="stMetricValue"] {
         font-size: 1.4rem !important;
         font-weight: 800 !important;
     }
-
-    /* Tabs táctiles con buen área de contacto */
     .stTabs [data-baseweb="tab-list"] {
         gap: 6px;
     }
@@ -256,6 +311,9 @@ if "ultimo_pedido" not in st.session_state:
 
 if "consulta_consola_pregunta" not in st.session_state:
     st.session_state.consulta_consola_pregunta = ""
+
+st.session_state.setdefault("ver_carrito", False)
+st.session_state.setdefault("cat_activa", "Todas")
 
 
 # =====================================================================
@@ -315,359 +373,502 @@ def _agregar_al_carrito(codigo: str, nombre: str, precio_unit: float, stock_max:
 # (100% amigable para el vecino — CERO mención de panel o dueña)
 # =====================================================================
 if not st.session_state.autenticado:
-    # 1. Cabecera amigable con botón de sesión en la barra superior
-    col_logo, col_desc, col_sesion = st.columns([1, 4, 1.4])
-    with col_logo:
-        st.markdown("<div style='font-size: 3rem; text-align: center;'>🏪</div>", unsafe_allow_html=True)
-    with col_desc:
-        st.markdown("<h2 class='titulo-bodega' style='margin: 0; padding: 0; color: #111827; font-weight: 800;'>Bodega Express</h2>", unsafe_allow_html=True)
-        st.caption("Tu bodega de barrio favorita • Precios justos, ofertas del día y recojo express en 30 minutos")
-    with col_sesion:
-        st.write("")
-        if st.button("🔐 Dueña", key="btn_login_top", type="secondary", use_container_width=True):
-            st.session_state.mostrar_login = not st.session_state.mostrar_login
-            st.rerun()
-
-    st.write("")
-
     # Carga de catálogo para clientes (reglas FEFO aplicadas en negocio)
     df_catalogo = negocio.obtener_catalogo_cliente()
 
-    # Filtros de búsqueda (Buscador por nombre + Selector por categoría)
-    col_busq, col_cat = st.columns([3, 2])
-    with col_busq:
+    # Conteo total de ítems en carrito (Python puro)
+    total_items_carrito = sum(int(item.get("cantidad", 0)) for item in st.session_state.carrito)
+
+    # 1. ENCABEZADO EN UNA SOLA FILA LIMPIA
+    col_h_brand, col_h_search, col_h_cart = st.columns([2.2, 4.3, 1.5], vertical_alignment="center")
+    with col_h_brand:
+        st.markdown(
+            """
+            <div style='display:flex; align-items:center; gap:10px;'>
+                <div style='width:42px; height:42px; border-radius:11px; background:#FFF1F2; border:1px solid #FECDD3; display:flex; align-items:center; justify-content:center; font-size:1.5rem;'>🏪</div>
+                <div style='line-height:1.1;'>
+                    <div style='font-size:0.74rem; font-weight:700; letter-spacing:0.6px; color:#0F172A;'>MINIMARKET</div>
+                    <div style='font-size:1.22rem; font-weight:800; color:#E11D48;'>MARTITA</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with col_h_search:
         texto_busqueda = st.text_input(
-            "🔍 Buscar producto:",
-            placeholder="Ej: Leche Gloria, Aceite Primor, Arroz...",
+            "Buscar producto",
+            placeholder="¿Qué estás buscando hoy? Ej: Leche, arroz, galletas...",
             label_visibility="collapsed",
             key="filtro_nombre_cliente",
         )
-    with col_cat:
-        if not df_catalogo.empty and "categoria" in df_catalogo.columns:
-            cats_disponibles = ["Todas las Categorías"] + sorted(list(set(df_catalogo["categoria"].dropna().unique())))
-        else:
-            cats_disponibles = ["Todas las Categorías"]
-        cat_seleccionada = st.selectbox(
-            "📂 Categoría:",
-            cats_disponibles,
-            label_visibility="collapsed",
-            key="filtro_cat_cliente",
+    with col_h_cart:
+        if st.button(
+            f"🛒 Tu Carrito ({total_items_carrito})",
+            key="btn_toggle_carrito",
+            type="primary" if st.session_state.ver_carrito else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state.ver_carrito = not st.session_state.ver_carrito
+            st.rerun()
+
+    st.markdown("<div class='martita-header-line'></div>", unsafe_allow_html=True)
+
+    # 2. BANNER PRINCIPAL PROMOCIONAL (ALTO ~215px) + OFERTAS FEFO
+    df_ofertas = (
+        df_catalogo[df_catalogo["en_oferta"] == True]
+        if (not df_catalogo.empty and "en_oferta" in df_catalogo.columns)
+        else df_catalogo
+    )
+
+    if df_ofertas.empty:
+        bloque_ofertas_html = (
+            "<div style='font-size:0.74rem; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; margin-bottom:6px;'>⚡ OFERTAS RELÁMPAGO FEFO (-20%)</div>"
+            "<div style='font-size:1.12rem; font-weight:800; line-height:1.25; margin-bottom:6px;'>¡Precios justos todos los días!</div>"
+            "<div style='font-size:0.85rem; line-height:1.45; color:#1E293B;'>En este momento no hay productos en liquidación por vencimiento cercano. Descubre todo nuestro catálogo fresco de la tienda.</div>"
+        )
+    else:
+        tarjetas_of_html = []
+        mostrados = 0
+        for _, of_row in df_ofertas.iterrows():
+            if mostrados >= 2:
+                break
+            nom_of = str(of_row.get("nombre") or "").strip().replace("<", "&lt;").replace(">", "&gt;")
+            p_orig = float(of_row.get("precio_venta_unit") or 0.0)
+            p_fin = float(of_row.get("precio_final") or 0.0)
+            stk_of = int(of_row.get("stock_actual") or 0)
+            tarjetas_of_html.append(
+                f"<div style='background:rgba(255,255,255,0.65); border-radius:10px; padding:7px 11px; margin-top:6px; display:flex; justify-content:space-between; align-items:center; gap:8px;'>"
+                f"<div style='font-size:0.83rem; font-weight:700; color:#0F172A;'>{nom_of} <span style='font-weight:500; font-size:0.74rem; color:#334155;'>({stk_of} unid.)</span></div>"
+                f"<div style='white-space:nowrap;'><span style='font-size:0.74rem; text-decoration:line-through; color:#64748B; margin-right:5px;'>S/ {p_orig:.2f}</span><span style='font-size:0.96rem; font-weight:800; color:#BE123C;'>S/ {p_fin:.2f}</span></div>"
+                f"</div>"
+            )
+            mostrados += 1
+
+        total_ofertas = len(df_ofertas)
+        pie_extra = (
+            f"<div style='font-size:0.74rem; font-weight:700; margin-top:7px; color:#0F172A;'>+ {total_ofertas - 2} oferta(s) adicional(es) en Ofertas FEFO</div>"
+            if total_ofertas > 2
+            else ""
+        )
+        bloque_ofertas_html = (
+            "<div style='font-size:0.74rem; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; margin-bottom:4px;'>⚡ OFERTAS RELÁMPAGO FEFO (-20%)</div>"
+            "<div style='font-size:0.84rem; font-weight:600; margin-bottom:4px;'>Descuento automático del 20% por frescura y rotación:</div>"
+            + "".join(tarjetas_of_html)
+            + pie_extra
         )
 
-    # Aplicar filtrado en memoria sin alterar negocio
-    df_filtrado = df_catalogo
-    if not df_filtrado.empty:
-        if texto_busqueda.strip():
-            filtro_txt = texto_busqueda.strip().lower()
-            df_filtrado = df_filtrado[df_filtrado["nombre"].str.lower().str.contains(filtro_txt, na=False)]
-        if cat_seleccionada != "Todas las Categorías":
-            df_filtrado = df_filtrado[df_filtrado["categoria"] == cat_seleccionada]
+    st.markdown(
+        f"""
+        <div class='martita-banner-wrap'>
+            <div class='martita-banner-left'>
+                <div style='display:inline-block; background:rgba(255,255,255,0.18); padding:4px 11px; border-radius:999px; font-size:0.72rem; font-weight:700; letter-spacing:0.6px; width:fit-content; margin-bottom:10px;'>✨ MINIMARKET MARTITA • YANAHUARA</div>
+                <div style='font-size:1.52rem; font-weight:800; line-height:1.18; margin-bottom:8px;'>Todo fresco y cerca de ti: pide online y recoge rápido en tienda</div>
+                <div style='font-size:0.9rem; opacity:0.95; line-height:1.42;'>Precios justos todos los días, frescura garantizada y reserva rápida por 30 minutos para recoger directo en mostrador sin colas.</div>
+            </div>
+            <div class='martita-banner-right'>
+                {bloque_ofertas_html}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    # 2. Sección Destacada: "🔥 Ofertas Relámpago (-20%)"
-    if not df_catalogo.empty and "en_oferta" in df_catalogo.columns:
-        df_ofertas = df_catalogo[df_catalogo["en_oferta"] == True]
-        if not df_ofertas.empty:
+    # 3. FRANJA INTERMEDIA DE RECOJO EN TIENDA Y MAPA
+    with st.container(key="franja_recojo"):
+        col_fr_info, col_fr_mapa = st.columns([4.5, 1.5], vertical_alignment="center")
+        with col_fr_info:
             st.markdown(
-                """
-                <div class='banner-ofertas'>
-                    <h3>🔥 Ofertas Relámpago (-20%)</h3>
-                    <p>Productos frescos con descuento especial por rotación FEFO. ¡Aprovecha antes que se agoten!</p>
-                </div>
-                """,
+                "<div style='font-size:0.88rem; color:#334155;'>"
+                "🏪 <strong style='color:#0F172A;'>Modalidad: Solo recojo en tienda</strong>"
+                " &nbsp;•&nbsp; "
+                "📍 <strong style='color:#0F172A;'>Av. Ejército 412, Yanahuara, Arequipa</strong>"
+                "</div>",
                 unsafe_allow_html=True,
             )
+        with col_fr_mapa:
+            with st.popover("📍 Ver ubicación en el mapa", use_container_width=True):
+                st.markdown("**🏪 MINIMARKET MARTITA**")
+                st.write("📍 **Dirección:** Av. Ejército 412, Yanahuara, Arequipa")
+                st.write("🕒 **Horario de atención:** Lunes a Domingo de 7:00 a.m. a 9:30 p.m.")
+                st.write("🧭 **Referencia:** A media cuadra del óvalo de Yanahuara, frente al paradero principal.")
+                st.link_button(
+                    "🗺️ Abrir en Google Maps",
+                    "https://www.google.com/maps/search/?api=1&query=Av.+Ejercito+412,+Yanahuara,+Arequipa",
+                    use_container_width=True,
+                )
 
-            # Tarjetas de ofertas en 2 columnas táctiles
-            cols_ofertas = st.columns(2)
-            idx_o = 0
-            for _, prod in df_ofertas.iterrows():
-                with cols_ofertas[idx_o % 2]:
-                    with st.container():
-                        st.markdown("<div class='card-producto card-oferta'>", unsafe_allow_html=True)
-                        st.markdown("<span class='badge-oferta'>⚡ OFERTA -20%</span>", unsafe_allow_html=True)
-                        
-                        img_url = str(prod.get("imagen_url", "")).strip()
-                        if _es_url_valida(img_url):
-                            try:
-                                st.image(img_url, use_container_width=True)
-                            except Exception:
-                                icono = _obtener_icono_categoria(prod.get("categoria", ""))
-                                st.markdown(f"<div style='font-size: 3rem; text-align: center; background: #f8fafc; border-radius: 8px; padding: 10px;'>{icono}</div>", unsafe_allow_html=True)
-                        else:
-                            icono = _obtener_icono_categoria(prod.get("categoria", ""))
-                            st.markdown(f"<div style='font-size: 3rem; text-align: center; background: #f8fafc; border-radius: 8px; padding: 10px;'>{icono}</div>", unsafe_allow_html=True)
+    # 4. CATEGORÍAS EN CÍRCULOS COMPACTOS (1 SOLA FILA ALINEADA Y CSS AISLADO)
+    categorias_unicas = []
+    if not df_catalogo.empty and "categoria" in df_catalogo.columns:
+        vistas_cat = set()
+        for _, row_cat in df_catalogo.iterrows():
+            val_cat = row_cat.get("categoria")
+            if val_cat is None:
+                continue
+            txt_cat = str(val_cat).strip()
+            if txt_cat and txt_cat.lower() not in ("nan", "none", "null") and txt_cat not in vistas_cat:
+                vistas_cat.add(txt_cat)
+                categorias_unicas.append(txt_cat)
 
-                        st.markdown(
-                            f"<div class='prod-nombre-oferta'>{prod['nombre']}</div>"
-                            f"<div class='prod-subtitulo'>{prod.get('categoria', '')} • {prod.get('unidad_compra', 'Unidad')}</div>",
-                            unsafe_allow_html=True,
-                        )
-                        st.markdown(
-                            f"<div>"
-                            f"<span class='precio-anterior'>S/ {float(prod['precio_venta_unit']):.2f}</span>"
-                            f"<span class='precio-destacado'>S/ {float(prod['precio_final']):.2f}</span>"
-                            f"</div>"
-                            f"<div class='prod-stock-info'>Disponible: <strong>{int(prod['stock_actual'])}</strong> unidades</div>",
-                            unsafe_allow_html=True,
-                        )
+    categorias_fila = ["Todas", "Ofertas FEFO"] + sorted(categorias_unicas)
+    if st.session_state.cat_activa not in categorias_fila:
+        st.session_state.cat_activa = "Todas"
 
-                        if st.button(
-                            "➕ Agregar",
-                            key=f"btn_add_oferta_{prod['codigo']}",
-                            use_container_width=True,
-                        ):
-                            _agregar_al_carrito(
-                                prod["codigo"],
-                                prod["nombre"],
-                                prod["precio_final"],
-                                int(prod["stock_actual"]),
+    with st.container(key="fila_categorias"):
+        cols_cats = st.columns(len(categorias_fila))
+        for idx_cat, nombre_cat in enumerate(categorias_fila):
+            with cols_cats[idx_cat]:
+                if nombre_cat == "Todas":
+                    icono_cat = "🛍️"
+                elif nombre_cat == "Ofertas FEFO":
+                    icono_cat = "🔥"
+                else:
+                    icono_cat = _obtener_icono_categoria(nombre_cat)
+
+                es_activa = st.session_state.cat_activa == nombre_cat
+                if st.button(
+                    icono_cat,
+                    key=f"cat_circle_{idx_cat}_{nombre_cat}",
+                    type="primary" if es_activa else "secondary",
+                    help=nombre_cat,
+                ):
+                    st.session_state.cat_activa = nombre_cat
+                    st.rerun()
+
+                clase_lbl = "cat-label-text cat-label-active" if es_activa else "cat-label-text"
+                st.markdown(f"<div class='{clase_lbl}'>{nombre_cat}</div>", unsafe_allow_html=True)
+
+    # 5. FILTRADO DE CATÁLOGO EN PYTHON PURO
+    productos_filtrados = []
+    stock_por_codigo = {}
+    busq_lower = texto_busqueda.strip().lower()
+    cat_sel = st.session_state.cat_activa
+
+    if not df_catalogo.empty:
+        for _, row_p in df_catalogo.iterrows():
+            raw_cod = row_p.get("codigo")
+            cod_p = "" if raw_cod is None or str(raw_cod).strip().lower() in ("nan", "none", "null") else str(raw_cod).strip()
+
+            raw_nom = row_p.get("nombre")
+            nom_p = "" if raw_nom is None or str(raw_nom).strip().lower() in ("nan", "none", "null") else str(raw_nom).strip()
+
+            raw_cat = row_p.get("categoria")
+            cat_p = "" if raw_cat is None or str(raw_cat).strip().lower() in ("nan", "none", "null") else str(raw_cat).strip()
+
+            raw_uni = row_p.get("unidad_compra")
+            uni_p = "Unidad" if raw_uni is None or str(raw_uni).strip().lower() in ("nan", "none", "null", "") else str(raw_uni).strip()
+
+            raw_img = row_p.get("imagen_url")
+            img_p = "" if raw_img is None or str(raw_img).strip().lower() in ("nan", "none", "null") else str(raw_img).strip()
+
+            stk_p = int(row_p.get("stock_actual") or 0)
+            stock_por_codigo[cod_p] = stk_p
+            en_of_p = bool(row_p.get("en_oferta", False))
+
+            if busq_lower and busq_lower not in nom_p.lower():
+                continue
+            if cat_sel == "Ofertas FEFO":
+                if not en_of_p:
+                    continue
+            elif cat_sel != "Todas":
+                if cat_p != cat_sel:
+                    continue
+
+            productos_filtrados.append({
+                "codigo": cod_p,
+                "nombre": nom_p,
+                "categoria": cat_p,
+                "unidad_compra": uni_p,
+                "precio_venta_unit": float(row_p.get("precio_venta_unit") or 0.0),
+                "precio_final": float(row_p.get("precio_final") or 0.0),
+                "en_oferta": en_of_p,
+                "stock_actual": stk_p,
+                "imagen_url": img_p,
+            })
+
+    # Encabezado de sección de catálogo
+    titulo_cat_sec = "Todos los productos" if cat_sel == "Todas" else cat_sel
+    st.markdown(
+        f"""
+        <div style='display:flex; justify-content:space-between; align-items:center; margin: 10px 0 12px 0; flex-wrap:wrap; gap:8px;'>
+            <div style='display:flex; align-items:center; gap:8px;'>
+                <span style='font-size:1.15rem; font-weight:800; color:#0F172A;'>{titulo_cat_sec}</span>
+                <span style='background:#F1F5F9; color:#475569; font-size:0.75rem; font-weight:600; padding:3px 9px; border-radius:999px;'>{len(productos_filtrados)} productos</span>
+            </div>
+            <div style='font-size:0.76rem; color:#64748B;'>Precios incluyen IGV • Stock en tienda actualizado al instante</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # Función local auxiliar para renderizar la grilla de productos sin duplicar código
+    def _render_grilla_productos(lista_prods, columnas_por_fila):
+        with st.container(key="grid_catalogo"):
+            if not lista_prods:
+                st.info("No se encontraron productos que coincidan con tu búsqueda o categoría seleccionada.")
+                return
+
+            for idx_inicio in range(0, len(lista_prods), columnas_por_fila):
+                cols_fila = st.columns(columnas_por_fila, gap="small")
+                for offset in range(columnas_por_fila):
+                    if idx_inicio + offset >= len(lista_prods):
+                        break
+                    prod = lista_prods[idx_inicio + offset]
+                    with cols_fila[offset]:
+                        with st.container(border=True):
+                            if prod["en_oferta"]:
+                                st.markdown(
+                                    "<div class='prod-badge-slot'><span class='badge-fefo'>⚡ -20% FEFO</span></div>",
+                                    unsafe_allow_html=True,
+                                )
+                            else:
+                                st.markdown("<div class='prod-badge-slot'></div>", unsafe_allow_html=True)
+
+                            img_url = str(prod.get("imagen_url") or "").strip()
+                            icono_p = _obtener_icono_categoria(prod["categoria"])
+                            nom_alt = prod["nombre"].replace("'", "&#39;").replace('"', "&quot;")
+                            if _es_url_valida(img_url):
+                                st.markdown(
+                                    f"<div class='prod-visual-box'>"
+                                    f"<img src='{img_url}' alt='{nom_alt}' onerror=\"this.style.display='none'; this.nextElementSibling.style.display='block';\" />"
+                                    f"<span style='display:none; font-size:2.6rem;'>{icono_p}</span>"
+                                    f"</div>",
+                                    unsafe_allow_html=True,
+                                )
+                            else:
+                                st.markdown(
+                                    f"<div class='prod-visual-box'><span style='font-size:2.6rem;'>{icono_p}</span></div>",
+                                    unsafe_allow_html=True,
+                                )
+
+                            st.markdown(f"<div class='prod-title-uniform'>{prod['nombre']}</div>", unsafe_allow_html=True)
+                            st.markdown(
+                                f"<div class='prod-meta'>{prod['unidad_compra']} • Disp: {prod['stock_actual']} unid.</div>",
+                                unsafe_allow_html=True,
                             )
-                            st.rerun()
 
-                        st.markdown("</div>", unsafe_allow_html=True)
-                idx_o += 1
+                            if prod["en_oferta"]:
+                                st.markdown(
+                                    f"<div class='prod-price-row'>"
+                                    f"<span class='precio-destacado'>S/ {prod['precio_final']:.2f}</span>"
+                                    f"<span class='precio-anterior'>S/ {prod['precio_venta_unit']:.2f}</span>"
+                                    f"</div>",
+                                    unsafe_allow_html=True,
+                                )
+                            else:
+                                st.markdown(
+                                    f"<div class='prod-price-row'>"
+                                    f"<span class='precio-destacado'>S/ {prod['precio_final']:.2f}</span>"
+                                    f"</div>",
+                                    unsafe_allow_html=True,
+                                )
 
-    st.write("")
+                            if st.button(
+                                "+ Agregar",
+                                key=f"add_{prod['codigo']}",
+                                use_container_width=True,
+                            ):
+                                _agregar_al_carrito(
+                                    prod["codigo"],
+                                    prod["nombre"],
+                                    prod["precio_final"],
+                                    prod["stock_actual"],
+                                )
+                                st.rerun()
 
-    # 3. Catálogo General de Productos
-    st.markdown("### 🛒 Catálogo de Productos")
-    if df_filtrado.empty:
-        st.info("No se encontraron productos que coincidan con tu búsqueda.")
+    # 6. CATÁLOGO COMPACTO Y CARRITO LATERAL DERECHO
+    if not st.session_state.ver_carrito:
+        _render_grilla_productos(productos_filtrados, 5)
     else:
-        cols_catalogo = st.columns(2)
-        idx_c = 0
-        for _, prod in df_filtrado.iterrows():
-            with cols_catalogo[idx_c % 2]:
-                with st.container():
-                    es_oferta = bool(prod.get("en_oferta", False))
-                    clase_card = "card-producto card-oferta" if es_oferta else "card-producto"
-                    st.markdown(f"<div class='{clase_card}'>", unsafe_allow_html=True)
-                    if es_oferta:
-                        st.markdown("<span class='badge-oferta'>⚡ OFERTA -20%</span>", unsafe_allow_html=True)
+        col_catalogo, col_carrito = st.columns([3.2, 1.3], gap="medium")
 
-                    img_url = str(prod.get("imagen_url", "")).strip()
-                    if _es_url_valida(img_url):
-                        try:
-                            st.image(img_url, use_container_width=True)
-                        except Exception:
-                            icono = _obtener_icono_categoria(prod.get("categoria", ""))
-                            st.markdown(f"<div style='font-size: 3rem; text-align: center; background: #f8fafc; border-radius: 8px; padding: 10px;'>{icono}</div>", unsafe_allow_html=True)
-                    else:
-                        icono = _obtener_icono_categoria(prod.get("categoria", ""))
-                        st.markdown(f"<div style='font-size: 3rem; text-align: center; background: #f8fafc; border-radius: 8px; padding: 10px;'>{icono}</div>", unsafe_allow_html=True)
+        with col_catalogo:
+            _render_grilla_productos(productos_filtrados, 3)
 
-                    clase_nom = "prod-nombre-oferta" if es_oferta else "prod-nombre"
+        with col_carrito:
+            with st.container(key="panel_carrito_lateral"):
+                c_tit, c_cerr = st.columns([4, 1], vertical_alignment="center")
+                with c_tit:
                     st.markdown(
-                        f"<div class='{clase_nom}'>{prod['nombre']}</div>"
-                        f"<div class='prod-subtitulo'>{prod.get('categoria', '')} • {prod.get('unidad_compra', 'Unidad')}</div>",
+                        f"<div style='display:flex; align-items:center; gap:8px;'>"
+                        f"<span style='font-size:1.1rem; font-weight:800; color:#0F172A;'>Tu Carrito</span>"
+                        f"<span style='background:#FFF1F2; color:#E11D48; font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:999px;'>{total_items_carrito} ítems</span>"
+                        f"</div>",
+                        unsafe_allow_html=True,
+                    )
+                with c_cerr:
+                    if st.button("✕", key="btn_cerrar_carrito_lat", help="Cerrar carrito"):
+                        st.session_state.ver_carrito = False
+                        st.rerun()
+
+                st.markdown(
+                    "<div style='background:#FFFBEB; border:1px solid #FDE68A; border-radius:8px; padding:7px 10px; font-size:0.78rem; color:#78350F; margin:8px 0 10px 0;'>"
+                    "🏪 <strong>Solo recojo:</strong> Av. Ejército 412 (Reserva 30 min)"
+                    "</div>",
+                    unsafe_allow_html=True,
+                )
+
+                if not st.session_state.carrito and not st.session_state.ultimo_pedido:
+                    st.info("Tu carrito está vacío. Agrega productos desde el catálogo.")
+                elif st.session_state.carrito:
+                    total_acumulado = 0.0
+                    for i, item in enumerate(st.session_state.carrito):
+                        subtotal = round(item["cantidad"] * item["precio_unit"], 2)
+                        total_acumulado += subtotal
+
+                        st.markdown(
+                            f"<div style='font-size:0.86rem; font-weight:700; color:#0F172A;'>{item['nombre']}</div>"
+                            f"<div style='font-size:0.76rem; color:#64748B; margin-bottom:4px;'>Unit: S/ {item['precio_unit']:.2f} • Subtotal: <strong style='color:#059669;'>S/ {subtotal:.2f}</strong></div>",
+                            unsafe_allow_html=True,
+                        )
+                        b_menos, b_cant, b_mas, b_del = st.columns([1, 1, 1, 1])
+                        with b_menos:
+                            if st.button("➖", key=f"cart_sub_{i}", use_container_width=True):
+                                if item["cantidad"] > 1:
+                                    item["cantidad"] -= 1
+                                else:
+                                    st.session_state.carrito.pop(i)
+                                st.rerun()
+                        with b_cant:
+                            st.markdown(
+                                f"<div style='text-align:center; padding-top:10px; font-weight:700; font-size:0.9rem;'>{item['cantidad']}</div>",
+                                unsafe_allow_html=True,
+                            )
+                        with b_mas:
+                            if st.button("➕", key=f"cart_add_{i}", use_container_width=True):
+                                stock_max_item = stock_por_codigo.get(item["codigo"], 9999)
+                                if item["cantidad"] < stock_max_item:
+                                    item["cantidad"] += 1
+                                else:
+                                    st.toast(f"Stock máximo alcanzado ({stock_max_item} unid.)", icon="⚠️")
+                                st.rerun()
+                        with b_del:
+                            if st.button("🗑️", key=f"cart_del_{i}", use_container_width=True):
+                                st.session_state.carrito.pop(i)
+                                st.rerun()
+
+                        st.markdown("<hr style='margin:8px 0; border-color:#F1F5F9;'>", unsafe_allow_html=True)
+
+                    st.markdown(
+                        f"""
+                        <div style='background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:10px 12px; margin:8px 0 12px 0; display:flex; justify-content:space-between; align-items:center;'>
+                            <span style='font-size:0.9rem; font-weight:600; color:#475569;'>Total a pagar</span>
+                            <span style='font-size:1.25rem; font-weight:800; color:#0F172A;'>S/ {total_acumulado:.2f}</span>
+                        </div>
+                        """,
                         unsafe_allow_html=True,
                     )
 
-                    if es_oferta:
-                        st.markdown(
-                            f"<div>"
-                            f"<span class='precio-anterior'>S/ {float(prod['precio_venta_unit']):.2f}</span>"
-                            f"<span class='precio-destacado'>S/ {float(prod['precio_final']):.2f}</span>"
-                            f"</div>"
-                            f"<div class='prod-stock-info'>Disponible: <strong>{int(prod['stock_actual'])}</strong> unidades</div>",
-                            unsafe_allow_html=True,
-                        )
-                    else:
-                        st.markdown(
-                            f"<div>"
-                            f"<span class='precio-destacado'>S/ {float(prod['precio_final']):.2f}</span>"
-                            f"</div>"
-                            f"<div class='prod-stock-info'>Disponible: <strong>{int(prod['stock_actual'])}</strong> unidades</div>",
-                            unsafe_allow_html=True,
+                    # Formulario rápido sin registro previo
+                    with st.form("form_reserva_cliente"):
+                        st.markdown("<div style='font-size:0.82rem; font-weight:700; color:#475569; margin-bottom:4px;'>DATOS PARA TU RESERVA (30 MIN)</div>", unsafe_allow_html=True)
+                        cli_nombre = st.text_input("Tu Nombre Completo *", placeholder="Ej: Camila Luna")
+                        cli_whatsapp = st.text_input("Tu WhatsApp *", placeholder="Ej: 987654321")
+                        cli_yape = st.text_input(
+                            "Código de operación Yape / Plin (Opcional)",
+                            placeholder="Ej: 849201",
                         )
 
-                    if st.button(
-                        "➕ Agregar al Carrito",
-                        key=f"btn_add_cat_{prod['codigo']}",
-                        use_container_width=True,
-                    ):
-                        _agregar_al_carrito(
-                            prod["codigo"],
-                            prod["nombre"],
-                            prod["precio_final"],
-                            int(prod["stock_actual"]),
+                        btn_confirmar = st.form_submit_button(
+                            "✅ Confirmar Reserva",
+                            type="primary",
+                            use_container_width=True,
                         )
-                        st.rerun()
 
-                    st.markdown("</div>", unsafe_allow_html=True)
-            idx_c += 1
+                        if btn_confirmar:
+                            if not cli_nombre.strip() or not cli_whatsapp.strip():
+                                st.error("Completa tu Nombre y WhatsApp para reservar.")
+                            else:
+                                exito, resp = negocio.crear_pedido_cliente(
+                                    nombre=cli_nombre.strip(),
+                                    whatsapp=cli_whatsapp.strip(),
+                                    carrito=st.session_state.carrito,
+                                    codigo_yape=cli_yape.strip(),
+                                )
+                                if exito and isinstance(resp, dict):
+                                    st.session_state.ultimo_pedido = resp
+                                    st.session_state.carrito = []
+                                    st.rerun()
+                                else:
+                                    st.error(f"No fue posible reservar: {resp}")
 
-    st.write("")
-    st.markdown("---")
-
-    # 4. Carrito de Reserva (30 minutos)
-    st.markdown("### 🛍️ Mi Carrito de Reserva (30 Minutos)")
-    st.caption("Haz tu reserva en línea y pasa a recogerlo a la bodega sin colas ni demoras.")
-
-    if not st.session_state.carrito and not st.session_state.ultimo_pedido:
-        st.info("Tu carrito de compras está vacío. Agrega tus productos favoritos desde el catálogo de arriba.")
-    elif st.session_state.carrito:
-        # Listado táctil de ítems en carrito
-        total_acumulado = 0.0
-        for i, item in enumerate(st.session_state.carrito):
-            subtotal = round(item["cantidad"] * item["precio_unit"], 2)
-            total_acumulado += subtotal
-            c_info, c_ctrl, c_sub = st.columns([4, 3, 2])
-            with c_info:
-                st.markdown(
-                    f"<div style='color: #0f172a; font-weight: 700; font-size: 0.95rem; line-height: 1.3;'>{item['nombre']}</div>"
-                    f"<div style='color: #64748b; font-size: 0.82rem;'>Precio: S/ {item['precio_unit']:.2f}</div>",
-                    unsafe_allow_html=True,
-                )
-            with c_ctrl:
-                b_menos, b_cant, b_mas = st.columns([1, 1, 1])
-                with b_menos:
-                    if st.button("➖", key=f"cart_sub_{i}"):
-                        if item["cantidad"] > 1:
-                            item["cantidad"] -= 1
-                        else:
-                            st.session_state.carrito.pop(i)
-                        st.rerun()
-                with b_cant:
-                    st.markdown(f"<div style='text-align: center; padding-top: 10px; font-weight: bold;'>{item['cantidad']}</div>", unsafe_allow_html=True)
-                with b_mas:
-                    if st.button("➕", key=f"cart_add_{i}"):
-                        item["cantidad"] += 1
-                        st.rerun()
-            with c_sub:
-                st.markdown(f"<div style='text-align: right; font-weight: 700; padding-top: 10px;'>S/ {subtotal:.2f}</div>", unsafe_allow_html=True)
-                if st.button("🗑️", key=f"cart_del_{i}"):
-                    st.session_state.carrito.pop(i)
-                    st.rerun()
-
-        st.markdown(
-            f"""
-            <div style='background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin: 14px 0; text-align: right;'>
-                <span style='font-size: 1.1rem; color: #475569;'>Total del Pedido: </span>
-                <span style='font-size: 1.45rem; font-weight: 800; color: #0f172a;'>S/ {total_acumulado:.2f}</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        # Formulario de Reserva
-        with st.form("form_reserva_cliente"):
-            st.markdown("##### Datos para tu Reserva")
-            cli_nombre = st.text_input("Tu Nombre Completo *", placeholder="Ej: Camila Luna")
-            cli_whatsapp = st.text_input("Tu WhatsApp *", placeholder="Ej: 987654321")
-            cli_yape = st.text_input(
-                "Código de operación Yape / Plin (Opcional)",
-                placeholder="Ej: 849201 (Asegura tu reserva prioritaria)",
-            )
-            st.caption("ℹ️ Tu reserva guardará el stock por 30 minutos. Si colocas tu código de pago Yape/Plin, tu pedido se empaquetará de inmediato.")
-
-            btn_confirmar = st.form_submit_button(
-                "✅ Confirmar Reserva de Pedido",
-                type="primary",
-                use_container_width=True,
-            )
-
-            if btn_confirmar:
-                if not cli_nombre.strip() or not cli_whatsapp.strip():
-                    st.error("Por favor completa tu Nombre y WhatsApp para procesar la reserva.")
-                else:
-                    exito, resp = negocio.crear_pedido_cliente(
-                        nombre=cli_nombre.strip(),
-                        whatsapp=cli_whatsapp.strip(),
-                        carrito=st.session_state.carrito,
-                        codigo_yape=cli_yape.strip(),
+                # Visualización del Pedido Confirmado
+                if st.session_state.ultimo_pedido:
+                    pedido = st.session_state.ultimo_pedido
+                    st.markdown(
+                        f"""
+                        <div style='background:#ECFDF5; border:2px solid #10B981; border-radius:12px; padding:12px; margin:8px 0 10px 0;'>
+                            <div style='color:#065F46; font-weight:800; font-size:0.95rem;'>🎉 ¡Pedido #{pedido['id']} Reservado!</div>
+                            <div style='color:#047857; font-size:0.85rem; margin-top:4px;'>Total: <strong>S/ {float(pedido['total']):.2f}</strong></div>
+                            <div style='color:#B45309; font-size:0.82rem; font-weight:600; margin-top:4px;'>⏰ Recojo límite: <strong>{pedido['hora_limite']}</strong> (30 min)</div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
                     )
-                    if exito and isinstance(resp, dict):
-                        st.session_state.ultimo_pedido = resp
-                        st.session_state.carrito = []
+
+                    st.link_button(
+                        "📲 Avisar a la Bodega por WhatsApp",
+                        pedido["link_whatsapp"],
+                        type="primary",
+                        use_container_width=True,
+                    )
+
+                    st.write("")
+                    if st.button("❌ Cancelar Pedido", key=f"btn_cancel_cli_{pedido['id']}", use_container_width=True):
+                        try:
+                            negocio.gestionar_pedido_duena(pedido["id"], "Cancelado")
+                            st.session_state.ultimo_pedido = None
+                            st.warning("Reserva cancelada y stock devuelto.")
+                            st.rerun()
+                        except Exception as e:
+                            st.error(f"Error al cancelar: {e}")
+
+                    if st.button("🛒 Hacer Otro Pedido", key="btn_otro_pedido", use_container_width=True):
+                        st.session_state.ultimo_pedido = None
                         st.rerun()
+
+    # 7. PIE DE PÁGINA: CONSULTA DE CUENTA / FIADO Y ACCESO PRIVADO DUEÑA
+    st.markdown("<div style='margin-top: 32px; border-top: 1px solid #E2E8F0; padding-top: 16px;'></div>", unsafe_allow_html=True)
+    col_foot_fiado, col_foot_lock = st.columns([11, 1], vertical_alignment="top")
+
+    with col_foot_fiado:
+        with st.expander("💳 Consultar mi Cuenta / Fiado", expanded=False):
+            st.write("Consulta tu saldo pendiente de pago y tu límite de crédito autorizado.")
+            col_dni_in, col_dni_btn = st.columns([3, 1])
+            with col_dni_in:
+                dni_consulta = st.text_input("Ingresa tu número de DNI:", max_chars=12, key="dni_fiado_cliente_input")
+            with col_dni_btn:
+                st.write("")
+                st.write("")
+                btn_ver_fiado = st.button("🔍 Consultar", key="btn_consultar_fiado_submit", use_container_width=True)
+
+            if btn_ver_fiado or (dni_consulta and len(dni_consulta.strip()) >= 8):
+                if dni_consulta.strip():
+                    datos_f = negocio.consultar_fiado(dni_consulta.strip())
+                    if datos_f:
+                        deuda_act = float(datos_f["deuda_actual"])
+                        limite_cred = float(datos_f["limite_credito"])
+                        disponible = limite_cred - deuda_act
+                        st.success(f"Titular: **{datos_f['nombre']}** (DNI: {datos_f['dni']})")
+                        k1, k2, k3 = st.columns(3)
+                        k1.metric("Deuda Actual", f"S/ {deuda_act:.2f}")
+                        k2.metric("Límite de Crédito", f"S/ {limite_cred:.2f}")
+                        k3.metric("Crédito Disponible", f"S/ {disponible:.2f}")
                     else:
-                        st.error(f"No fue posible completar la reserva: {resp}")
-
-    # Visualización del Pedido Confirmado
-    if st.session_state.ultimo_pedido:
-        pedido = st.session_state.ultimo_pedido
-        st.markdown(
-            f"""
-            <div style='background: #ecfdf5; border: 2px solid #10b981; border-radius: 14px; padding: 16px; margin: 16px 0;'>
-                <h4 style='color: #065f46; margin: 0;'>🎉 ¡Pedido #{pedido['id']} Reservado con Éxito!</h4>
-                <p style='color: #047857; margin: 6px 0;'>Total a pagar: <strong>S/ {float(pedido['total']):.2f}</strong></p>
-                <p style='color: #b45309; margin: 6px 0; font-weight: 600;'>⏰ Hora límite de recojo en tienda: <strong>{pedido['hora_limite']}</strong> (30 min)</p>
-                <p style='font-size: 0.85rem; color: #4b5563;'>Presiona el botón verde para enviar los datos de tu pedido directo a la bodega por WhatsApp:</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        st.link_button(
-            "📲 Avisar a la Bodega por WhatsApp",
-            pedido["link_whatsapp"],
-            type="primary",
-            use_container_width=True,
-        )
-
-        st.write("")
-        col_canc, col_nuevo = st.columns(2)
-        with col_canc:
-            if st.button("❌ Cancelar Pedido", key=f"btn_cancel_cli_{pedido['id']}", use_container_width=True):
-                try:
-                    negocio.gestionar_pedido_duena(pedido["id"], "Cancelado")
-                    st.session_state.ultimo_pedido = None
-                    st.warning("Tu reserva ha sido cancelada y los productos fueron devueltos a la tienda.")
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Error al cancelar: {e}")
-        with col_nuevo:
-            if st.button("🛒 Realizar Otro Pedido", key="btn_otro_pedido", use_container_width=True):
-                st.session_state.ultimo_pedido = None
-                st.rerun()
-
-    st.write("")
-    st.markdown("---")
-
-    # 5. Bloque desplegable: "💳 Consultar mi Cuenta / Fiado"
-    with st.expander("💳 Consultar mi Cuenta / Fiado"):
-        st.write("Consulta tu saldo pendiente de pago y tu límite de crédito autorizado.")
-        col_dni_in, col_dni_btn = st.columns([3, 1])
-        with col_dni_in:
-            dni_consulta = st.text_input("Ingresa tu número de DNI:", max_chars=12, key="dni_fiado_cliente_input")
-        with col_dni_btn:
-            st.write("")
-            st.write("")
-            btn_ver_fiado = st.button("🔍 Consultar", key="btn_consultar_fiado_submit", use_container_width=True)
-
-        if btn_ver_fiado or (dni_consulta and len(dni_consulta.strip()) >= 8):
-            if dni_consulta.strip():
-                datos_f = negocio.consultar_fiado(dni_consulta.strip())
-                if datos_f:
-                    deuda_act = float(datos_f["deuda_actual"])
-                    limite_cred = float(datos_f["limite_credito"])
-                    disponible = limite_cred - deuda_act
-                    st.success(f"Titular: **{datos_f['nombre']}** (DNI: {datos_f['dni']})")
-                    k1, k2, k3 = st.columns(3)
-                    k1.metric("Deuda Actual", f"S/ {deuda_act:.2f}")
-                    k2.metric("Límite de Crédito", f"S/ {limite_cred:.2f}")
-                    k3.metric("Crédito Disponible", f"S/ {disponible:.2f}")
+                        st.info(f"No se encontró ninguna cuenta corriente registrada para el DNI {dni_consulta.strip()}.")
                 else:
-                    st.info(f"No se encontró ninguna cuenta corriente registrada para el DNI {dni_consulta.strip()}.")
-            else:
-                st.warning("Por favor ingresa un número de DNI válido.")
+                    st.warning("Por favor ingresa un número de DNI válido.")
 
-    # 6. Pie de página discreto con botón de candado "🔒"
-    st.write("")
-    st.write("")
-    st.markdown("<div style='margin-top: 40px;'></div>", unsafe_allow_html=True)
-    c_espacio, c_candado = st.columns([11, 1])
-    with c_candado:
+    with col_foot_lock:
         if st.button("🔒", key="btn_candado_discreto", help="Acceso"):
             st.session_state.mostrar_login = not st.session_state.mostrar_login
             st.rerun()
 
-    # Formulario de autenticación que solo aparece si se tocó el candado
+    # Formulario de autenticación exclusivo de la dueña
     if st.session_state.mostrar_login:
         st.markdown(
             """
-            <div style='background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-top: 10px;'>
+            <div style='background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 12px; padding: 14px; margin-top: 10px;'>
                 <h5 style='margin: 0 0 10px 0; color: #334155;'>Acceso al Sistema</h5>
             </div>
             """,
