@@ -55,6 +55,37 @@ st.markdown(
         }
     }
 
+    /* Títulos y encabezados superiores en color oscuro #111827 */
+    .block-container h1,
+    .block-container h2,
+    .block-container h3,
+    .titulo-bodega {
+        color: #111827 !important;
+        font-weight: 800 !important;
+    }
+
+    /* Botón de sesión en la barra superior con texto oscuro #111827 de alto contraste */
+    button[kind="secondary"],
+    .stButton > button[kind="secondary"] {
+        color: #111827 !important;
+        background-color: #f3f4f6 !important;
+        border: 1.5px solid #d1d5db !important;
+        font-weight: 700 !important;
+    }
+    button[kind="secondary"]:hover,
+    .stButton > button[kind="secondary"]:hover {
+        color: #111827 !important;
+        background-color: #e5e7eb !important;
+        border-color: #9ca3af !important;
+    }
+    button[kind="secondary"] p,
+    button[kind="secondary"] span,
+    .stButton > button[kind="secondary"] p,
+    .stButton > button[kind="secondary"] span {
+        color: #111827 !important;
+        font-weight: 700 !important;
+    }
+
     /* Botones táctiles cómodos para dedo (mínimo 44px de altura) */
     .stButton > button {
         border-radius: 12px !important;
@@ -284,13 +315,18 @@ def _agregar_al_carrito(codigo: str, nombre: str, precio_unit: float, stock_max:
 # (100% amigable para el vecino — CERO mención de panel o dueña)
 # =====================================================================
 if not st.session_state.autenticado:
-    # 1. Cabecera amigable
-    col_logo, col_desc = st.columns([1, 5])
+    # 1. Cabecera amigable con botón de sesión en la barra superior
+    col_logo, col_desc, col_sesion = st.columns([1, 4, 1.4])
     with col_logo:
         st.markdown("<div style='font-size: 3rem; text-align: center;'>🏪</div>", unsafe_allow_html=True)
     with col_desc:
-        st.markdown("<h2 style='margin: 0; padding: 0; color: #0f172a;'>Bodega Express</h2>", unsafe_allow_html=True)
+        st.markdown("<h2 class='titulo-bodega' style='margin: 0; padding: 0; color: #111827; font-weight: 800;'>Bodega Express</h2>", unsafe_allow_html=True)
         st.caption("Tu bodega de barrio favorita • Precios justos, ofertas del día y recojo express en 30 minutos")
+    with col_sesion:
+        st.write("")
+        if st.button("🔐 Dueña", key="btn_login_top", type="secondary", use_container_width=True):
+            st.session_state.mostrar_login = not st.session_state.mostrar_login
+            st.rerun()
 
     st.write("")
 
@@ -665,7 +701,7 @@ else:
     # 1. Cabecera con control de sesión y auto-actualización
     col_cab_t, col_cab_auto, col_cab_out = st.columns([5, 3, 2])
     with col_cab_t:
-        st.markdown("<h3 style='margin:0; padding:0; color:#0f172a;'>🏪 Bodega Express — Panel Dueña</h3>", unsafe_allow_html=True)
+        st.markdown("<h3 class='titulo-bodega' style='margin:0; padding:0; color: #111827; font-weight: 800;'>🏪 Bodega Express — Panel Dueña</h3>", unsafe_allow_html=True)
         st.caption("Gestión integral de operaciones, inventario, pedidos web y finanzas.")
     with col_cab_auto:
         auto_refresh = st.checkbox("🔄 Auto-actualizar pedidos (30s)", value=False, key="chk_auto_refresh")

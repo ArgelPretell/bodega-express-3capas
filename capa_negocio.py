@@ -363,6 +363,10 @@ def procesar_excel_inventario(archivo: Union[str, bytes, io.BytesIO]) -> Dict[st
 
         stock_actual = int(round(stock_actual_num))
         stock_minimo = int(round(stock_minimo_num))
+        # Si stock_minimo viene en 0 o nulo al importar Excel, asignar por defecto max(2, round(factor_conversion * 0.20))
+        if stock_minimo <= 0:
+            stock_minimo = max(2, int(round(factor * 0.20)))
+            fila_fue_corregida = True
 
         # Imputación de costo si está vacío o es 0
         if costo_paquete <= 0 and precio_venta_unit > 0:
@@ -598,8 +602,11 @@ def obtener_panel_dueno() -> pd.DataFrame:
     - precio_sugerido: precio de venta necesario para obtener un margen del 15% (costo_unitario / 0.85).
     - dias_vencer: días calendario hasta fecha_vencimiento.
     - estado_vencimiento: 'VENCIDO' (si < 0), 'Oferta FEFO (<=10d)' (si 0..10), 'Vigente' (si > 10).
-    - rop híbrido: usa stock_minimo si hay menos de 3 días de ventas registradas para el producto,
-      sino calcula demanda_diaria * lead_time + 2.
+    - rop híbrido y stock_seguridad:
+        * Si tiene menos de 7 días distintos con ventas: usa stock_minimo como punto referencial.
+        * Si tiene 7 o más días distintos con ventas:
+            Stock_Seguridad = (D_max * L_max) - (D_prom * L_prom)
+            ROP_dinamico = (D_prom * L_prom) + Stock_Seguridad
     - estado_stock: 'REPONER URGENTE' si stock_actual <= rop, sino 'Normal'.
     """
     liberar_reservas_vencidas()
@@ -608,7 +615,7 @@ def obtener_panel_dueno() -> pd.DataFrame:
     if df.empty:
         columnas_panel = COLUMNAS_INVENTARIO + [
             "costo_unitario", "valor_inventario", "margen_pct", "precio_sugerido",
-            "dias_vencer", "estado_vencimiento", "rop", "estado_stock"
+            "dias_vencer", "estado_vencimiento", "rop", "stock_seguridad", "estado_stock"
         ]
         return pd.DataFrame(columns=columnas_panel)
 
@@ -636,6 +643,7 @@ def obtener_panel_dueno() -> pd.DataFrame:
     dias_vencer_lista = []
     estados_vencimiento = []
     rops = []
+    stocks_seguridad = []
     estados_stock = []
 
     for _, row in df.iterrows():
@@ -644,7 +652,7 @@ def obtener_panel_dueno() -> pd.DataFrame:
         costo_paq = float(row["costo_paquete"])
         precio_vta = float(row["precio_venta_unit"])
         stock_act = int(row["stock_actual"])
-        stock_min = int(row["stock_minimo"])
+        stock_min = int(row["stock_minimo"]) if pd.notna(row["stock_minimo"]) else 0
         prov = str(row.get("proveedor", ""))
 
         # 1. Costo unitario y valor inventario
@@ -684,27 +692,38 @@ def obtener_panel_dueno() -> pd.DataFrame:
             est_venc = "Vigente"
         estados_vencimiento.append(est_venc)
 
-        # 4. ROP Híbrido
+        # 4. Cálculo Híbrido de ROP y Stock de Seguridad
         ventas_prod = ventas_por_producto.get(cod)
+        stock_min_ref = stock_min if stock_min > 0 else max(2, int(round(factor * 0.20)))
+
+        L_prom = float(lead_times.get(prov, 2))
+        if L_prom <= 0:
+            L_prom = 2.0
+        L_max = L_prom + 1.0
+
         if ventas_prod is None or ventas_prod.empty:
-            rop = stock_min
+            dias_distintos = 0
         else:
-            dias_unicos = ventas_prod["fecha_dia"].dropna().nunique()
-            if dias_unicos < 3:
-                rop = stock_min
-            else:
-                f_min = ventas_prod["fecha_dia"].min()
-                f_max = ventas_prod["fecha_dia"].max()
-                total_dias = max(1, (f_max - f_min).days + 1)
-                total_unidades = ventas_prod["cantidad"].sum()
-                demanda_diaria = total_unidades / float(total_dias)
-                lead_time = lead_times.get(prov, 2)
-                # Fórmula: Demanda Diaria * Lead Time + Stock Seguridad (2)
-                rop = int(round(demanda_diaria * lead_time + 2))
+            ventas_diarias = ventas_prod.dropna(subset=["fecha_dia"]).groupby("fecha_dia")["cantidad"].sum()
+            dias_distintos = len(ventas_diarias)
+
+        if dias_distintos < 7:
+            # Menos de 7 días distintos con ventas: punto de reposición referencial
+            rop = stock_min_ref
+            stock_seguridad = max(2, int(round(factor * 0.20)))
+        else:
+            # 7 o más días con ventas registradas: ROP dinámico y Stock de Seguridad
+            D_prom = float(ventas_diarias.mean())
+            D_max = float(ventas_diarias.max())
+            stock_seguridad_calc = (D_max * L_max) - (D_prom * L_prom)
+            stock_seguridad = max(0, int(round(stock_seguridad_calc)))
+            rop_dinamico_calc = (D_prom * L_prom) + stock_seguridad_calc
+            rop = max(1, int(round(rop_dinamico_calc)))
 
         rops.append(rop)
+        stocks_seguridad.append(stock_seguridad)
 
-        # 5. Estado de Stock
+        # 5. Estado de Stock (usando el ROP efectivo)
         if stock_act <= rop:
             est_stock = "REPONER URGENTE"
         else:
@@ -718,6 +737,7 @@ def obtener_panel_dueno() -> pd.DataFrame:
     df["dias_vencer"] = dias_vencer_lista
     df["estado_vencimiento"] = estados_vencimiento
     df["rop"] = rops
+    df["stock_seguridad"] = stocks_seguridad
     df["estado_stock"] = estados_stock
 
     return df
