@@ -276,6 +276,89 @@ def _limpiar_numero(valor: Any, default: float = 0.0) -> Tuple[float, bool]:
         return default, True
 
 
+def _normalizar_fecha_vencimiento(valor: Any) -> Tuple[str, bool]:
+    """
+    Valida fila por fila con pandas y datetime, convirtiendo la columna
+    fecha_vencimiento desde DD/MM/YYYY o YYYY-MM-DD al formato estándar YYYY-MM-DD.
+    Devuelve (fecha_formateada_str, fue_modificado).
+    """
+    if pd.isna(valor) or valor is None:
+        return "", False
+
+    if isinstance(valor, (datetime, pd.Timestamp)):
+        return valor.strftime("%Y-%m-%d"), True
+
+    if isinstance(valor, date):
+        return valor.strftime("%Y-%m-%d"), True
+
+    val_str = str(valor).strip()
+    if not val_str or val_str.lower() in ("nan", "none", "null", "nat"):
+        return "", False
+
+    parte_fecha = val_str.split(" ")[0].strip()
+
+    # Formatos soportados explícitamente: DD/MM/YYYY, YYYY-MM-DD, DD-MM-YYYY, YYYY/MM/DD
+    formatos = ["%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%Y/%m/%d", "%d/%m/%y"]
+    for fmt in formatos:
+        try:
+            dt = datetime.strptime(parte_fecha, fmt)
+            res = dt.strftime("%Y-%m-%d")
+            return res, (res != val_str)
+        except ValueError:
+            continue
+
+    # Validación complementaria con pandas to_datetime
+    try:
+        ts = pd.to_datetime(parte_fecha, dayfirst=("/" in parte_fecha), errors="coerce")
+        if pd.notna(ts):
+            res = ts.strftime("%Y-%m-%d")
+            return res, (res != val_str)
+    except Exception:
+        pass
+
+    return "", False
+
+
+def _calcular_dias_vencer(fecha_val: Any, hoy: date) -> int:
+    """
+    Calcula los días restantes hasta el vencimiento soportando tanto
+    YYYY-MM-DD como DD/MM/YYYY, objetos date y Timestamp.
+    Devuelve los días reales restantes (f_venc - hoy) en lugar de 9999.
+    """
+    if pd.isna(fecha_val) or fecha_val is None:
+        return 9999
+
+    if isinstance(fecha_val, (datetime, pd.Timestamp)):
+        return (fecha_val.date() - hoy).days
+
+    if isinstance(fecha_val, date):
+        return (fecha_val - hoy).days
+
+    val_str = str(fecha_val).strip()
+    if not val_str or val_str.lower() in ("nan", "none", "null", "nat"):
+        return 9999
+
+    parte_fecha = val_str.split(" ")[0].strip()
+
+    # Soportar explícitamente YYYY-MM-DD y DD/MM/YYYY
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d", "%d/%m/%y"):
+        try:
+            dt = datetime.strptime(parte_fecha, fmt).date()
+            return (dt - hoy).days
+        except ValueError:
+            continue
+
+    # Fallback con pandas to_datetime
+    try:
+        ts = pd.to_datetime(parte_fecha, dayfirst=("/" in parte_fecha), errors="coerce")
+        if pd.notna(ts):
+            return (ts.date() - hoy).days
+    except Exception:
+        pass
+
+    return 9999
+
+
 def procesar_excel_inventario(archivo: Union[str, bytes, io.BytesIO]) -> Dict[str, int]:
     """
     Lee el archivo Excel limpiando datos sucios:
@@ -328,15 +411,11 @@ def procesar_excel_inventario(archivo: Union[str, bytes, io.BytesIO]) -> Dict[st
         unidad_compra = str(row.get("unidad_compra", "Unidad")).strip() if pd.notna(row.get("unidad_compra")) else "Unidad"
         proveedor = str(row.get("proveedor", "Distribuidor General")).strip() if pd.notna(row.get("proveedor")) else "Distribuidor General"
         
-        # Fecha de vencimiento
+        # Fecha de vencimiento validada y convertida a YYYY-MM-DD
         fecha_venc_raw = row.get("fecha_vencimiento")
-        if pd.notna(fecha_venc_raw):
-            if isinstance(fecha_venc_raw, (datetime, pd.Timestamp)):
-                fecha_venc = fecha_venc_raw.strftime("%Y-%m-%d")
-            else:
-                fecha_venc = str(fecha_venc_raw).strip().split(" ")[0]
-        else:
-            fecha_venc = ""
+        fecha_venc, fv_mod = _normalizar_fecha_vencimiento(fecha_venc_raw)
+        if fv_mod:
+            fila_fue_corregida = True
 
         # Imagen URL
         raw_img = row.get("imagen_url")
@@ -671,17 +750,8 @@ def obtener_panel_dueno() -> pd.DataFrame:
         p_sug = round(costo_unit / 0.85, 2) if costo_unit > 0 else precio_vta
         precios_sugeridos.append(p_sug)
 
-        # 3. Vencimiento FEFO
-        fecha_venc_str = str(row.get("fecha_vencimiento", "")).strip()
-        if fecha_venc_str and fecha_venc_str.lower() not in ("nan", "none", ""):
-            try:
-                f_venc = datetime.strptime(fecha_venc_str.split(" ")[0], "%Y-%m-%d").date()
-                dias = (f_venc - hoy).days
-            except Exception:
-                dias = 9999
-        else:
-            dias = 9999
-
+        # 3. Vencimiento FEFO (soporta tanto YYYY-MM-DD como DD/MM/YYYY)
+        dias = _calcular_dias_vencer(row.get("fecha_vencimiento"), hoy)
         dias_vencer_lista.append(dias)
 
         if dias < 0:
