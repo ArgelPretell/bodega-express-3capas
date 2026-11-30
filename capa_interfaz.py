@@ -285,8 +285,8 @@ if not st.session_state.autenticado:
             prod_oferta_nombre = str(primer_fefo.get("nombre", prod_oferta_nombre))
             prod_oferta_precio = f"S/ {float(primer_fefo.get('precio_final', 3.36)):.2f}"
             prod_oferta_regular = f"S/ {float(primer_fefo.get('precio_regular', 4.20)):.2f}"
-            prod_oferta_stock = str(int(primer_fefo.get("stock_disponible", 6)))
-            prod_oferta_id = str(primer_fefo.get("id", ""))
+            prod_oferta_stock = str(int(primer_fefo.get("stock_actual", 6)))
+            prod_oferta_id = str(primer_fefo.get("codigo") or primer_fefo.get("id") or "")
 
     banner_carousel_html = f"""
     <!DOCTYPE html>
@@ -608,12 +608,12 @@ if not st.session_state.autenticado:
                 grid_cols = st.columns(num_cols)
 
                 for c_idx, p in enumerate(row_slice):
-                    p_id = p.get("id")
+                    p_id = p.get("codigo") or p.get("id")
                     p_nombre = str(p.get("nombre", "Producto"))
                     p_cat = str(p.get("categoria", ""))
                     p_reg = float(p.get("precio_regular", 0.0))
                     p_fin = float(p.get("precio_final", p_reg))
-                    p_stock = int(p.get("stock_disponible", 0))
+                    p_stock = int(p.get("stock_actual", 0))
                     p_fefo = bool(p.get("en_oferta", False))
                     p_img = str(p.get("imagen_url", "")).strip() if p.get("imagen_url") is not None else ""
 
@@ -789,7 +789,7 @@ if not st.session_state.autenticado:
                             st.error("Por favor ingresa tu Nombre y WhatsApp para procesar la reserva.")
                         else:
                             # Preparamos lista para negocio.crear_pedido_cliente
-                            items_pedido = [{"id": it["id"], "cantidad": it["cantidad"]} for it in st.session_state.carrito]
+                            items_pedido = [{"codigo": it["id"], "id": it["id"], "cantidad": it["cantidad"]} for it in st.session_state.carrito]
                             exito, mensaje, datos_pedido = negocio.crear_pedido_cliente(
                                 cliente_nombre=f_nombre.strip(),
                                 cliente_telefono=f_fono.strip(),
