@@ -29,9 +29,6 @@ IMAGENES_CATEGORIAS = {
 if "autenticado" not in st.session_state:
     st.session_state.autenticado = False
 
-if "mostrar_login" not in st.session_state:
-    st.session_state.mostrar_login = False
-
 if "carrito" not in st.session_state:
     st.session_state.carrito = []
 
@@ -206,27 +203,14 @@ st.markdown("""
         align-items: center;
         gap: 0.3rem;
     }
-
-    /* Botón candado discreto */
-    div[data-testid="stButton"] > button[key="btn_candado_discreto"] {
-        background: transparent !important;
-        border: none !important;
-        color: #D1D5DB !important;
-        font-size: 0.95rem !important;
-        box-shadow: none !important;
-        padding: 0.2rem !important;
-    }
-    div[data-testid="stButton"] > button[key="btn_candado_discreto"]:hover {
-        color: #6B7280 !important;
-    }
 </style>
 """, unsafe_allow_html=True)
 
 
 # =====================================================================
-# MODO 1: VISTA PÚBLICA PARA CLIENTES (autenticado == False)
+# MODO 1: VISTA PÚBLICA PARA CLIENTES
 # =====================================================================
-if not st.session_state.autenticado:
+def pagina_tienda():
 
     # -------------------------------------------------------------
     # 1. ENCABEZADO (HEADER) EN UNA SOLA FILA LIMPIA
@@ -284,7 +268,7 @@ if not st.session_state.autenticado:
             primer_fefo = df_fefo_real.iloc[0]
             prod_oferta_nombre = str(primer_fefo.get("nombre", prod_oferta_nombre))
             prod_oferta_precio = f"S/ {float(primer_fefo.get('precio_final', 3.36)):.2f}"
-            prod_oferta_regular = f"S/ {float(primer_fefo.get('precio_regular', 4.20)):.2f}"
+            prod_oferta_regular = f"S/ {float(primer_fefo.get('precio_venta_unit', 4.20)):.2f}"
             prod_oferta_stock = str(int(primer_fefo.get("stock_actual", 6)))
             prod_oferta_id = str(primer_fefo.get("codigo") or primer_fefo.get("id") or "")
 
@@ -611,7 +595,7 @@ if not st.session_state.autenticado:
                     p_id = p.get("codigo") or p.get("id")
                     p_nombre = str(p.get("nombre", "Producto"))
                     p_cat = str(p.get("categoria", ""))
-                    p_reg = float(p.get("precio_regular", 0.0))
+                    p_reg = float(p.get("precio_venta_unit", 0.0))
                     p_fin = float(p.get("precio_final", p_reg))
                     p_stock = int(p.get("stock_actual", 0))
                     p_fefo = bool(p.get("en_oferta", False))
@@ -788,22 +772,16 @@ if not st.session_state.autenticado:
                         if not f_nombre.strip() or not f_fono.strip():
                             st.error("Por favor ingresa tu Nombre y WhatsApp para procesar la reserva.")
                         else:
-                            # Preparamos lista para negocio.crear_pedido_cliente
-                            items_pedido = [{"codigo": it["id"], "id": it["id"], "cantidad": it["cantidad"]} for it in st.session_state.carrito]
-                            exito, mensaje, datos_pedido = negocio.crear_pedido_cliente(
-                                cliente_nombre=f_nombre.strip(),
-                                cliente_telefono=f_fono.strip(),
-                                items=items_pedido,
-                                codigo_operacion_yape=f_operacion.strip() if f_operacion.strip() else None
-                            )
+                            carrito = [{"codigo": it["id"], "nombre": it["nombre"], "cantidad": it["cantidad"], "precio_unit": it["precio_final"]} for it in st.session_state.carrito]
+                            exito, resultado = negocio.crear_pedido_cliente(nombre=f_nombre.strip(), whatsapp=f_fono.strip(), carrito=carrito, codigo_yape=f_operacion.strip())
 
                             if exito:
-                                st.session_state.ultimo_pedido = datos_pedido
+                                st.session_state.ultimo_pedido = resultado
                                 st.session_state.carrito = []
                                 st.success("¡Tu pedido fue reservado con éxito!")
                                 st.rerun()
                             else:
-                                st.error(f"No se pudo completar la reserva: {mensaje}")
+                                st.error(resultado)
 
             # Mostrar confirmación si hay un pedido recién emitido
             if st.session_state.ultimo_pedido is not None:
@@ -823,16 +801,16 @@ if not st.session_state.autenticado:
                     st.link_button("📲 Avisar a la Bodega por WhatsApp", p_info["link_whatsapp"], use_container_width=True)
 
                 if st.button("❌ Cancelar mi pedido", key="btn_cancelar_pedido_reciente", use_container_width=True):
-                    ok_can, msg_can = negocio.gestionar_pedido_duena(p_info["id"], "cancelar")
-                    if ok_can:
+                    try:
+                        negocio.gestionar_pedido_duena(p_info["id"], "Cancelado")
                         st.session_state.ultimo_pedido = None
                         st.info("Pedido cancelado.")
                         st.rerun()
-                    else:
-                        st.error(msg_can)
+                    except Exception as e:
+                        st.error(f"Error al cancelar el pedido: {e}")
 
     # -------------------------------------------------------------
-    # 8. PIE DE PÁGINA (CONSULTA FIADO Y CANDADO DISCRETO)
+    # 8. PIE DE PÁGINA (CONSULTA FIADO)
     # -------------------------------------------------------------
     st.markdown("<div style='height: 2.5rem;'></div>", unsafe_allow_html=True)
     st.markdown("<hr style='border: none; border-top: 1px solid #E5E7EB; margin-bottom: 1.2rem;'>", unsafe_allow_html=True)
@@ -850,62 +828,55 @@ if not st.session_state.autenticado:
                 st.warning("Por favor ingresa un número de DNI.")
             else:
                 res_fiado = negocio.consultar_fiado(dni_input.strip())
-                if res_fiado.get("encontrado"):
+                if res_fiado is not None:
+                    deuda_actual = float(res_fiado["deuda_actual"])
+                    limite_credito = float(res_fiado["limite_credito"])
+                    saldo_disponible = max(0.0, limite_credito - deuda_actual)
                     st.markdown(f"""
                     <div style="background:#F8F9FA; border:1px solid #E5E7EB; border-radius:10px; padding:0.8rem; margin-top:0.6rem;">
-                        <div style="font-weight:700; color:#054204;">Cliente: {res_fiado.get('nombre')}</div>
-                        <div style="font-size:0.9rem; margin-top:0.3rem;">Deuda pendiente: <strong style="color:#DC2626;">S/ {float(res_fiado.get('deuda_total', 0.0)):.2f}</strong></div>
-                        <div style="font-size:0.9rem;">Límite de crédito: <strong>S/ {float(res_fiado.get('limite_credito', 0.0)):.2f}</strong></div>
-                        <div style="font-size:0.9rem;">Saldo disponible para fiar: <strong style="color:#1D6517;">S/ {float(res_fiado.get('saldo_disponible', 0.0)):.2f}</strong></div>
+                        <div style="font-weight:700; color:#054204;">Cliente: {res_fiado.get('nombre', '')}</div>
+                        <div style="font-size:0.9rem; margin-top:0.3rem;">Deuda pendiente: <strong style="color:#DC2626;">S/ {deuda_actual:.2f}</strong></div>
+                        <div style="font-size:0.9rem;">Límite de crédito: <strong>S/ {limite_credito:.2f}</strong></div>
+                        <div style="font-size:0.9rem;">Saldo disponible para fiar: <strong style="color:#1D6517;">S/ {saldo_disponible:.2f}</strong></div>
                     </div>
                     """, unsafe_allow_html=True)
                 else:
-                    st.info(res_fiado.get("mensaje", "No se encontró registro de cliente con ese DNI."))
+                    st.info("No se encontró registro de cliente con ese DNI.")
 
-    # Pie inferior discreto con candado de acceso a la dueña
-    col_foot_copy, col_foot_lock = st.columns([9.5, 0.5], vertical_alignment="center")
-    with col_foot_copy:
-        st.markdown("<span style='font-size:0.75rem; color:#9CA3AF;'>© 2026 MINIMARKET MARTITA • Sistema de Bodega Inteligente • Yanahuara, Arequipa</span>", unsafe_allow_html=True)
-    with col_foot_lock:
-        if st.button("🔒", key="btn_candado_discreto", help="Acceso de Administración"):
-            st.session_state.mostrar_login = not st.session_state.mostrar_login
-            st.rerun()
+    st.markdown(
+        "<div style='font-size:0.75rem; color:#9CA3AF; margin-top: 0.8rem;'>© 2026 MINIMARKET MARTITA • Sistema de Bodega Inteligente • Yanahuara, Arequipa</div>",
+        unsafe_allow_html=True,
+    )
 
-    # Formulario modal de login para la dueña
-    if st.session_state.mostrar_login:
-        st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
-        with st.container():
+
+# =====================================================================
+# MODO 2: PANEL PRIVADO DE LA DUEÑA
+# =====================================================================
+def pagina_admin():
+    if not st.session_state.autenticado:
+        st.markdown("<div style='height: 3rem;'></div>", unsafe_allow_html=True)
+        _, col_login, _ = st.columns([1, 1.4, 1])
+        with col_login:
             st.markdown("""
-            <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 1.2rem; max-width: 420px; margin: 0 auto; box-shadow: 0 4px 15px rgba(0,0,0,0.06);">
-                <div style="font-weight:800; font-size:1.1rem; color:#054204; margin-bottom:0.2rem;">🔒 Acceso Exclusivo Administrador</div>
-                <div style="font-size:0.8rem; color:#6B7280; margin-bottom:0.8rem;">Ingresa tus credenciales para gestionar el Minimarket</div>
+            <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 1.4rem; margin-bottom: 0.8rem; box-shadow: 0 4px 15px rgba(0,0,0,0.06); text-align: center;">
+                <div style="font-weight:800; font-size:1.2rem; color:#054204; margin-bottom:0.25rem;">🔐 Administración — Minimarket Martita</div>
+                <div style="font-size:0.82rem; color:#6B7280;">Ingresa tus credenciales para gestionar el Minimarket</div>
             </div>
             """, unsafe_allow_html=True)
 
-            with st.form("form_login_duena_modal"):
+            with st.form("form_login_admin"):
                 u_input = st.text_input("Usuario", placeholder="admin")
                 p_input = st.text_input("Contraseña", type="password")
-                b_entrar, b_cerrar = st.columns(2)
-                with b_entrar:
-                    btn_login = st.form_submit_button("Ingresar", use_container_width=True)
-                with b_cerrar:
-                    btn_cancel = st.form_submit_button("Cancelar", use_container_width=True)
+                btn_login = st.form_submit_button("Ingresar", type="primary", use_container_width=True)
 
                 if btn_login:
                     if negocio.autenticar_duena(u_input, p_input):
                         st.session_state.autenticado = True
-                        st.session_state.mostrar_login = False
                         st.rerun()
                     else:
                         st.error("Credenciales incorrectas.")
-                if btn_cancel:
-                    st.session_state.mostrar_login = False
-                    st.rerun()
+        return
 
-# =====================================================================
-# MODO 2: PANEL PRIVADO DE LA DUEÑA (autenticado == True)
-# =====================================================================
-else:
     # 1. Cabecera con control de sesión y auto-actualización
     col_cab_t, col_cab_auto, col_cab_out = st.columns([5, 3, 2])
     with col_cab_t:
@@ -916,7 +887,6 @@ else:
     with col_cab_out:
         if st.button("🚪 Cerrar Sesión", type="secondary", use_container_width=True):
             st.session_state.autenticado = False
-            st.session_state.mostrar_login = False
             st.rerun()
 
     st.write("")
@@ -1102,6 +1072,15 @@ else:
                 except Exception as e:
                     st.error(f"Error al registrar abono: {e}")
 
+        st.write("")
+        st.markdown("---")
+        st.markdown("#### 💰 Ingresos por Método de Pago")
+        df_pagos = negocio.obtener_resumen_ventas_metodo()
+        if not df_pagos.empty:
+            st.bar_chart(df_pagos)
+        else:
+            st.info("Aún no hay ventas registradas para mostrar ingresos por método de pago.")
+
     # -----------------------------------------------------------------
     # PESTAÑA 2: INVENTARIO, EXCEL Y CONSULTAS
     # -----------------------------------------------------------------
@@ -1120,6 +1099,14 @@ else:
         k2.metric("Capital Invertido", f"S/ {capital_total:,.2f}")
         k3.metric("Alertas ROP", f"{alertas_rop} por reponer")
         k4.metric("Vencidos / FEFO", f"{vencidos_urgentes} en riesgo")
+
+        st.write("")
+        st.markdown("#### 📊 Valorización de Inventario por Categoría")
+        df_val = negocio.obtener_resumen_financiero_categorias()
+        if not df_val.empty:
+            st.bar_chart(df_val)
+        else:
+            st.info("No hay datos de inventario para mostrar la valorización por categoría.")
 
         st.write("")
 
@@ -1171,7 +1158,7 @@ else:
                 with c_m3:
                     cat_man = st.selectbox(
                         "Categoría *",
-                        ["Abarrotes", "Aceites", "Lácteos", "Bebidas", "Galletas y Snacks", "Conservas", "Limpieza", "Otros"],
+                        ["Abarrotes", "Aceites", "Carnes y Huevos", "Cuidado Personal", "Frescos", "Galletas y Snacks", "Limpieza", "Lácteos", "Mascotas"],
                         key="man_prod_cat",
                     )
 
@@ -1473,9 +1460,25 @@ else:
                     st.code(mensaje_texto, language="markdown")
                     st.caption("Copia este mensaje formal y envíaselo por WhatsApp a tu proveedor.")
 
+        st.write("")
+        st.markdown("---")
+        st.markdown("#### 📉 Productos en Alerta de Stock vs. Punto de Reorden (ROP)")
+        df_crit = negocio.obtener_comparativa_stock_critico()
+        if not df_crit.empty:
+            st.bar_chart(df_crit)
+        else:
+            st.success("✅ No hay productos en alerta crítica de stock (todos superan su Punto de Reorden ROP).")
+
     # -----------------------------------------------------------------
     # Auto-actualización periódica si fue activada
     # -----------------------------------------------------------------
     if auto_refresh:
         time.sleep(30)
         st.rerun()
+
+
+pg = st.navigation([
+    st.Page(pagina_tienda, title="MINIMARKET MARTITA", icon="🏪", default=True),
+    st.Page(pagina_admin, title="Administración — Minimarket Martita", icon="🔐", url_path="admin"),
+], position="hidden")
+pg.run()
