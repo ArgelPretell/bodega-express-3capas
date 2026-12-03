@@ -6,9 +6,13 @@ Arquitectura de 3 capas en Python utilizando exclusivamente sqlite3 y pandas.
 Responsabilidad única: Persistencia y consultas a la base de datos bodega.db.
 """
 
-import sqlite3
+from contextlib import closing
 from datetime import datetime
-from typing import Any, Dict, Optional
+import json
+import os
+import sqlite3
+import tempfile
+from typing import Any, Dict, List, Optional, Union
 import pandas as pd
 
 DB_NAME = "bodega.db"
@@ -21,15 +25,58 @@ def obtener_conexion(db_name: str = DB_NAME) -> sqlite3.Connection:
     return conn
 
 
+def _serializar_json(valor: Any, default: str = "") -> str:
+    """Convierte dicts/listas en JSON string o devuelve una cadena normalizada."""
+    if valor is None:
+        return default
+    if isinstance(valor, (dict, list)):
+        return json.dumps(valor, ensure_ascii=False)
+    return str(valor)
+
+
+def _registrar_kardex(
+    cursor: sqlite3.Cursor,
+    codigo_producto: str,
+    tipo_movimiento: str,
+    cantidad: int,
+    stock_resultante: int,
+    referencia: str,
+    fecha: Optional[str] = None,
+) -> None:
+    """Inserta un movimiento en kardex_movimientos usando el cursor activo."""
+    fecha_mov = fecha or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cursor.execute("""
+        INSERT INTO kardex_movimientos (
+            fecha, codigo_producto, tipo_movimiento,
+            cantidad, stock_resultante, referencia
+        ) VALUES (?, ?, ?, ?, ?, ?);
+    """, (
+        str(fecha_mov),
+        str(codigo_producto),
+        str(tipo_movimiento),
+        int(cantidad),
+        int(stock_resultante),
+        str(referencia),
+    ))
+
+
 def inicializar_bd(db_name: str = DB_NAME) -> None:
     """
     Crea las tablas necesarias en la base de datos si no existen y registra
     por defecto el usuario administrador y el proveedor inicial.
     """
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn, conn:
         cursor = conn.cursor()
 
-        # 1. Tabla productos
+        # 1. Tabla categorias
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS categorias (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre TEXT UNIQUE NOT NULL
+            );
+        """)
+
+        # 2. Tabla productos
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS productos (
                 codigo TEXT PRIMARY KEY,
@@ -38,8 +85,8 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
                 unidad_compra TEXT,
                 factor_conversion INTEGER,
                 costo_paquete REAL,
-                precio_venta_unit REAL,
-                stock_actual INTEGER,
+                precio_venta_unit REAL CHECK (precio_venta_unit >= 0),
+                stock_actual INTEGER CHECK (stock_actual >= 0),
                 stock_minimo INTEGER,
                 fecha_vencimiento TEXT,
                 proveedor TEXT,
@@ -47,7 +94,12 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
             );
         """)
 
-        # 2. Tabla proveedores
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_productos_vencimiento
+            ON productos(fecha_vencimiento);
+        """)
+
+        # 3. Tabla proveedores
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS proveedores (
                 nombre TEXT PRIMARY KEY,
@@ -56,7 +108,7 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
             );
         """)
 
-        # 3. Tabla ventas
+        # 4. Tabla ventas
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS ventas (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -70,7 +122,21 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
             );
         """)
 
-        # 4. Tabla pedidos
+        # 5. Tabla detalle_ventas
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS detalle_ventas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                venta_id INTEGER,
+                codigo_producto TEXT,
+                cantidad INTEGER,
+                precio_unit REAL,
+                subtotal REAL,
+                FOREIGN KEY(venta_id) REFERENCES ventas(id),
+                FOREIGN KEY(codigo_producto) REFERENCES productos(codigo)
+            );
+        """)
+
+        # 6. Tabla pedidos
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS pedidos (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -85,7 +151,64 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
             );
         """)
 
-        # 5. Tabla clientes_fiado
+        # 7. Tabla detalle_pedidos
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS detalle_pedidos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                pedido_id INTEGER,
+                codigo_producto TEXT,
+                cantidad INTEGER,
+                precio_unit REAL,
+                FOREIGN KEY(pedido_id) REFERENCES pedidos(id),
+                FOREIGN KEY(codigo_producto) REFERENCES productos(codigo)
+            );
+        """)
+
+        # 8. Tabla kardex_movimientos
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS kardex_movimientos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                fecha TEXT,
+                codigo_producto TEXT,
+                tipo_movimiento TEXT,
+                cantidad INTEGER,
+                stock_resultante INTEGER,
+                referencia TEXT,
+                FOREIGN KEY(codigo_producto) REFERENCES productos(codigo)
+            );
+        """)
+
+        # 9. Tabla boletas
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS boletas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                numero_boleta TEXT UNIQUE,
+                fecha TEXT,
+                cliente_nombre TEXT,
+                cliente_dni TEXT,
+                metodo_pago TEXT,
+                origen TEXT,
+                items_json TEXT,
+                total REAL
+            );
+        """)
+
+        # 10. Tabla historial_cambios_inventario
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS historial_cambios_inventario (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                fecha TEXT,
+                codigo_producto TEXT,
+                nombre_producto TEXT,
+                accion TEXT,
+                resumen_cambio TEXT,
+                estado_anterior_json TEXT,
+                estado_nuevo_json TEXT,
+                revertido INTEGER DEFAULT 0
+            );
+        """)
+
+        # 11. Tabla clientes_fiado
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS clientes_fiado (
                 dni TEXT PRIMARY KEY,
@@ -95,7 +218,7 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
             );
         """)
 
-        # 6. Tabla mermas
+        # 12. Tabla mermas
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS mermas (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -108,13 +231,21 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
             );
         """)
 
-        # 7. Tabla usuarios
+        # 13. Tabla usuarios
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS usuarios (
                 usuario TEXT PRIMARY KEY,
                 password TEXT,
                 rol TEXT
             );
+        """)
+
+        # Sincronizar categorías existentes si la BD ya contenía productos
+        cursor.execute("""
+            INSERT OR IGNORE INTO categorias (nombre)
+            SELECT DISTINCT TRIM(categoria)
+            FROM productos
+            WHERE categoria IS NOT NULL AND TRIM(categoria) != '';
         """)
 
         # Datos por defecto
@@ -128,14 +259,13 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
             VALUES (?, ?, ?);
         """, ("Distribuidor General", "", 2))
 
-        conn.commit()
-
 
 def guardar_productos_upsert(df: pd.DataFrame, db_name: str = DB_NAME) -> None:
     """
     Inserta o actualiza productos por codigo (ON CONFLICT(codigo) DO UPDATE).
     Si en el DataFrame entrante imagen_url viene vacío o nulo, conserva el
     imagen_url que ya existía en la base de datos.
+    Sincroniza las categorías registradas en la tabla 'categorias'.
     """
     if df is None or df.empty:
         return
@@ -165,6 +295,7 @@ def guardar_productos_upsert(df: pd.DataFrame, db_name: str = DB_NAME) -> None:
     """
 
     registros = []
+    categorias_unicas = set()
     for _, row in df.iterrows():
         codigo = str(row.get("codigo", "")).strip()
         if not codigo or codigo == "nan":
@@ -191,6 +322,9 @@ def guardar_productos_upsert(df: pd.DataFrame, db_name: str = DB_NAME) -> None:
             val_str = str(raw_imagen).strip()
             imagen_url = val_str if val_str and val_str.lower() not in ("nan", "none", "null") else None
 
+        if categoria:
+            categorias_unicas.add(categoria)
+
         registros.append((
             codigo,
             nombre,
@@ -207,14 +341,18 @@ def guardar_productos_upsert(df: pd.DataFrame, db_name: str = DB_NAME) -> None:
         ))
 
     if registros:
-        with obtener_conexion(db_name) as conn:
+        with closing(obtener_conexion(db_name)) as conn, conn:
+            if categorias_unicas:
+                conn.executemany(
+                    "INSERT OR IGNORE INTO categorias (nombre) VALUES (?);",
+                    [(cat,) for cat in sorted(categorias_unicas)],
+                )
             conn.executemany(query, registros)
-            conn.commit()
 
 
 def obtener_productos_df(db_name: str = DB_NAME) -> pd.DataFrame:
     """Devuelve toda la tabla 'productos' en un DataFrame de pandas."""
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn:
         return pd.read_sql_query("SELECT * FROM productos;", conn)
 
 
@@ -224,14 +362,36 @@ def registrar_compra_reposicion(
     nuevo_stock: int,
     db_name: str = DB_NAME
 ) -> None:
-    """Actualiza costo_paquete y stock_actual del producto identificado por su codigo."""
-    with obtener_conexion(db_name) as conn:
-        conn.execute("""
+    """Actualiza costo_paquete y stock_actual del producto y registra el ingreso en el kardex."""
+    codigo_str = str(codigo)
+    nuevo_costo = float(nuevo_costo_paquete)
+    stock_final = int(nuevo_stock)
+
+    with closing(obtener_conexion(db_name)) as conn, conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT stock_actual FROM productos WHERE codigo = ?;",
+            (codigo_str,),
+        )
+        fila = cursor.fetchone()
+        if not fila:
+            return
+
+        stock_previo = int(fila[0])
+        cursor.execute("""
             UPDATE productos
             SET costo_paquete = ?, stock_actual = ?
             WHERE codigo = ?;
-        """, (float(nuevo_costo_paquete), int(nuevo_stock), str(codigo)))
-        conn.commit()
+        """, (nuevo_costo, stock_final, codigo_str))
+
+        _registrar_kardex(
+            cursor=cursor,
+            codigo_producto=codigo_str,
+            tipo_movimiento="REPOSICION",
+            cantidad=stock_final - stock_previo,
+            stock_resultante=stock_final,
+            referencia=f"Compra reposición (costo paq: {nuevo_costo:.2f})",
+        )
 
 
 def actualizar_precio_venta(
@@ -240,13 +400,12 @@ def actualizar_precio_venta(
     db_name: str = DB_NAME
 ) -> None:
     """Actualiza únicamente el precio_venta_unit del producto identificado por su codigo."""
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn, conn:
         conn.execute("""
             UPDATE productos
             SET precio_venta_unit = ?
             WHERE codigo = ?;
         """, (float(nuevo_precio), str(codigo)))
-        conn.commit()
 
 
 def descontar_stock(
@@ -254,14 +413,33 @@ def descontar_stock(
     cantidad: int,
     db_name: str = DB_NAME
 ) -> None:
-    """Resta unidades a stock_actual sin permitir que el valor baje de 0."""
-    with obtener_conexion(db_name) as conn:
-        conn.execute("""
+    """Resta unidades a stock_actual sin permitir que baje de 0 y registra la salida en el kardex."""
+    codigo_str = str(codigo)
+    cantidad_int = int(cantidad)
+
+    with closing(obtener_conexion(db_name)) as conn, conn:
+        cursor = conn.cursor()
+        cursor.execute("""
             UPDATE productos
             SET stock_actual = MAX(0, stock_actual - ?)
             WHERE codigo = ?;
-        """, (int(cantidad), str(codigo)))
-        conn.commit()
+        """, (cantidad_int, codigo_str))
+
+        if cursor.rowcount > 0:
+            cursor.execute(
+                "SELECT stock_actual FROM productos WHERE codigo = ?;",
+                (codigo_str,),
+            )
+            fila = cursor.fetchone()
+            if fila:
+                _registrar_kardex(
+                    cursor=cursor,
+                    codigo_producto=codigo_str,
+                    tipo_movimiento="SALIDA",
+                    cantidad=cantidad_int,
+                    stock_resultante=int(fila[0]),
+                    referencia="Descuento de stock",
+                )
 
 
 def devolver_stock(
@@ -269,14 +447,33 @@ def devolver_stock(
     cantidad: int,
     db_name: str = DB_NAME
 ) -> None:
-    """Suma unidades a stock_actual."""
-    with obtener_conexion(db_name) as conn:
-        conn.execute("""
+    """Suma unidades a stock_actual y registra la entrada en el kardex."""
+    codigo_str = str(codigo)
+    cantidad_int = int(cantidad)
+
+    with closing(obtener_conexion(db_name)) as conn, conn:
+        cursor = conn.cursor()
+        cursor.execute("""
             UPDATE productos
             SET stock_actual = stock_actual + ?
             WHERE codigo = ?;
-        """, (int(cantidad), str(codigo)))
-        conn.commit()
+        """, (cantidad_int, codigo_str))
+
+        if cursor.rowcount > 0:
+            cursor.execute(
+                "SELECT stock_actual FROM productos WHERE codigo = ?;",
+                (codigo_str,),
+            )
+            fila = cursor.fetchone()
+            if fila:
+                _registrar_kardex(
+                    cursor=cursor,
+                    codigo_producto=codigo_str,
+                    tipo_movimiento="ENTRADA",
+                    cantidad=cantidad_int,
+                    stock_resultante=int(fila[0]),
+                    referencia="Devolución de stock",
+                )
 
 
 def registrar_venta(
@@ -289,31 +486,49 @@ def registrar_venta(
     fecha: Optional[str] = None,
     db_name: str = DB_NAME
 ) -> None:
-    """Inserta un registro de venta en la tabla 'ventas'."""
+    """Inserta un registro de venta en 'ventas' y su desglose en 'detalle_ventas'."""
     if fecha is None:
         fecha = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    with obtener_conexion(db_name) as conn:
-        conn.execute("""
+    codigo_str = str(codigo)
+    cantidad_int = int(cantidad)
+    precio_float = float(precio_unit)
+    total_float = float(total)
+
+    with closing(obtener_conexion(db_name)) as conn, conn:
+        cursor = conn.cursor()
+        cursor.execute("""
             INSERT INTO ventas (
                 fecha, codigo_producto, nombre_producto,
                 cantidad, precio_unit, total, metodo_pago
             ) VALUES (?, ?, ?, ?, ?, ?, ?);
         """, (
             str(fecha),
-            str(codigo),
+            codigo_str,
             str(nombre),
-            int(cantidad),
-            float(precio_unit),
-            float(total),
+            cantidad_int,
+            precio_float,
+            total_float,
             str(metodo_pago)
         ))
-        conn.commit()
+        venta_id = cursor.lastrowid
+
+        cursor.execute("""
+            INSERT INTO detalle_ventas (
+                venta_id, codigo_producto, cantidad, precio_unit, subtotal
+            ) VALUES (?, ?, ?, ?, ?);
+        """, (
+            venta_id,
+            codigo_str,
+            cantidad_int,
+            precio_float,
+            total_float,
+        ))
 
 
 def obtener_ventas_df(db_name: str = DB_NAME) -> pd.DataFrame:
     """Devuelve toda la tabla 'ventas' en un DataFrame de pandas."""
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn:
         return pd.read_sql_query("SELECT * FROM ventas;", conn)
 
 
@@ -328,9 +543,10 @@ def registrar_pedido(
     db_name: str = DB_NAME
 ) -> int:
     """
-    Inserta un nuevo pedido con estado inicial 'Reservado' y devuelve el id generado.
+    Inserta un nuevo pedido con estado inicial 'Reservado', registra el desglose
+    en 'detalle_pedidos' y devuelve el id generado.
     """
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn, conn:
         cursor = conn.cursor()
         cursor.execute("""
             INSERT INTO pedidos (
@@ -348,13 +564,37 @@ def registrar_pedido(
             "Reservado"
         ))
         pedido_id = cursor.lastrowid
-        conn.commit()
+
+        try:
+            items = json.loads(detalle_json) if detalle_json else []
+        except (json.JSONDecodeError, TypeError):
+            items = []
+
+        if isinstance(items, list):
+            detalles = []
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                cod = str(item.get("codigo", "")).strip()
+                if not cod:
+                    continue
+                cant = int(item.get("cantidad", 0))
+                p_unit = float(item.get("precio_unit", 0.0))
+                detalles.append((pedido_id, cod, cant, p_unit))
+
+            if detalles:
+                cursor.executemany("""
+                    INSERT INTO detalle_pedidos (
+                        pedido_id, codigo_producto, cantidad, precio_unit
+                    ) VALUES (?, ?, ?, ?);
+                """, detalles)
+
         return pedido_id
 
 
 def obtener_pedidos_df(db_name: str = DB_NAME) -> pd.DataFrame:
     """Devuelve toda la tabla 'pedidos' en un DataFrame de pandas."""
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn:
         return pd.read_sql_query("SELECT * FROM pedidos;", conn)
 
 
@@ -364,13 +604,12 @@ def actualizar_estado_pedido(
     db_name: str = DB_NAME
 ) -> None:
     """Actualiza el estado de un pedido dado su id."""
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn, conn:
         conn.execute("""
             UPDATE pedidos
             SET estado = ?
             WHERE id = ?;
         """, (str(nuevo_estado), int(pedido_id)))
-        conn.commit()
 
 
 def registrar_merma(
@@ -386,7 +625,7 @@ def registrar_merma(
     if fecha is None:
         fecha = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn, conn:
         conn.execute("""
             INSERT INTO mermas (
                 fecha, codigo_producto, nombre_producto,
@@ -400,12 +639,11 @@ def registrar_merma(
             str(motivo),
             float(perdida_soles)
         ))
-        conn.commit()
 
 
 def obtener_mermas_df(db_name: str = DB_NAME) -> pd.DataFrame:
     """Devuelve toda la tabla 'mermas' en un DataFrame de pandas."""
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn:
         return pd.read_sql_query("SELECT * FROM mermas;", conn)
 
 
@@ -414,7 +652,7 @@ def consultar_fiado(dni: str, db_name: str = DB_NAME) -> Optional[Dict[str, Any]
     Consulta un cliente de fiado por su DNI.
     Devuelve un diccionario con sus datos o None si no existe.
     """
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn:
         cursor = conn.cursor()
         cursor.execute("""
             SELECT dni, nombre, deuda_actual, limite_credito
@@ -446,7 +684,7 @@ def registrar_movimiento_fiado(
     - Si el cliente no existe, lo crea con limite_credito = limite_default.
     Devuelve la deuda_actual resultante.
     """
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn, conn:
         cursor = conn.cursor()
         cursor.execute("""
             SELECT deuda_actual, limite_credito, nombre
@@ -472,7 +710,6 @@ def registrar_movimiento_fiado(
                 VALUES (?, ?, ?, ?);
             """, (str(dni), nombre_final, nueva_deuda, float(limite_default)))
 
-        conn.commit()
         return nueva_deuda
 
 
@@ -483,7 +720,7 @@ def guardar_proveedor(
     db_name: str = DB_NAME
 ) -> None:
     """Inserta o actualiza un proveedor por su nombre."""
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn, conn:
         conn.execute("""
             INSERT INTO proveedores (nombre, telefono_whatsapp, lead_time_dias)
             VALUES (?, ?, ?)
@@ -491,12 +728,11 @@ def guardar_proveedor(
                 telefono_whatsapp = excluded.telefono_whatsapp,
                 lead_time_dias = excluded.lead_time_dias;
         """, (str(nombre), str(whatsapp), int(lead_time)))
-        conn.commit()
 
 
 def obtener_proveedores_df(db_name: str = DB_NAME) -> pd.DataFrame:
     """Devuelve toda la tabla 'proveedores' en un DataFrame de pandas."""
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn:
         return pd.read_sql_query("SELECT * FROM proveedores;", conn)
 
 
@@ -509,7 +745,7 @@ def validar_usuario(
     Verifica las credenciales en la tabla 'usuarios'.
     Devuelve True si coinciden exactamente, False en caso contrario.
     """
-    with obtener_conexion(db_name) as conn:
+    with closing(obtener_conexion(db_name)) as conn:
         cursor = conn.cursor()
         cursor.execute("""
             SELECT 1 FROM usuarios
@@ -518,42 +754,351 @@ def validar_usuario(
         return cursor.fetchone() is not None
 
 
+def registrar_boleta(
+    cliente_nombre: str = "Cliente General",
+    cliente_dni: str = "",
+    metodo_pago: str = "Efectivo",
+    origen: str = "Mostrador",
+    items_json: Union[str, List[Dict[str, Any]]] = "[]",
+    total: float = 0.0,
+    fecha: Optional[str] = None,
+    db_name: str = DB_NAME,
+) -> Dict[str, Any]:
+    """
+    Emite y persiste una boleta generando automáticamente el correlativo
+    B001-00001, B001-00002, etc. Devuelve el diccionario con los datos creados.
+    """
+    fecha_final = fecha or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    items_str = _serializar_json(items_json, default="[]")
+    cliente_nom_str = str(cliente_nombre).strip()
+    cliente_dni_str = str(cliente_dni).strip()
+    metodo_str = str(metodo_pago).strip()
+    origen_str = str(origen).strip()
+    total_float = float(total)
+
+    with closing(obtener_conexion(db_name)) as conn, conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT numero_boleta FROM boletas
+            WHERE numero_boleta LIKE 'B001-%'
+            ORDER BY id DESC LIMIT 1;
+        """)
+        ultima = cursor.fetchone()
+        siguiente_num = 1
+        if ultima and ultima[0]:
+            partes = str(ultima[0]).split("-")
+            if len(partes) == 2 and partes[1].isdigit():
+                siguiente_num = int(partes[1]) + 1
+            else:
+                cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM boletas;")
+                siguiente_num = int(cursor.fetchone()[0])
+
+        numero_boleta = f"B001-{siguiente_num:05d}"
+
+        cursor.execute("""
+            INSERT INTO boletas (
+                numero_boleta, fecha, cliente_nombre, cliente_dni,
+                metodo_pago, origen, items_json, total
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+        """, (
+            numero_boleta,
+            str(fecha_final),
+            cliente_nom_str,
+            cliente_dni_str,
+            metodo_str,
+            origen_str,
+            items_str,
+            total_float,
+        ))
+        boleta_id = cursor.lastrowid
+
+    return {
+        "id": boleta_id,
+        "numero_boleta": numero_boleta,
+        "fecha": str(fecha_final),
+        "cliente_nombre": cliente_nom_str,
+        "cliente_dni": cliente_dni_str,
+        "metodo_pago": metodo_str,
+        "origen": origen_str,
+        "items_json": items_str,
+        "total": total_float,
+    }
+
+
+def obtener_boletas_df(db_name: str = DB_NAME) -> pd.DataFrame:
+    """Devuelve toda la tabla 'boletas' en un DataFrame de pandas."""
+    with closing(obtener_conexion(db_name)) as conn:
+        return pd.read_sql_query("SELECT * FROM boletas;", conn)
+
+
+def registrar_cambio_inventario(
+    codigo_producto: str,
+    nombre_producto: str,
+    accion: str,
+    resumen_cambio: str,
+    estado_anterior_json: Union[str, Dict[str, Any], None] = "",
+    estado_nuevo_json: Union[str, Dict[str, Any], None] = "",
+    fecha: Optional[str] = None,
+    db_name: str = DB_NAME,
+) -> int:
+    """
+    Registra un evento de auditoría en 'historial_cambios_inventario'
+    y devuelve el id generado.
+    """
+    fecha_final = fecha or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    anterior_str = _serializar_json(estado_anterior_json, default="")
+    nuevo_str = _serializar_json(estado_nuevo_json, default="")
+
+    with closing(obtener_conexion(db_name)) as conn, conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            INSERT INTO historial_cambios_inventario (
+                fecha, codigo_producto, nombre_producto, accion,
+                resumen_cambio, estado_anterior_json, estado_nuevo_json, revertido
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 0);
+        """, (
+            str(fecha_final),
+            str(codigo_producto).strip(),
+            str(nombre_producto).strip(),
+            str(accion).strip(),
+            str(resumen_cambio).strip(),
+            anterior_str,
+            nuevo_str,
+        ))
+        return cursor.lastrowid
+
+
+def obtener_historial_cambios_df(db_name: str = DB_NAME) -> pd.DataFrame:
+    """Devuelve toda la tabla 'historial_cambios_inventario' en un DataFrame de pandas."""
+    with closing(obtener_conexion(db_name)) as conn:
+        return pd.read_sql_query("SELECT * FROM historial_cambios_inventario;", conn)
+
+
+def marcar_cambio_revertido(cambio_id: int, db_name: str = DB_NAME) -> None:
+    """Marca como revertido (revertido = 1) un cambio de inventario dado su id."""
+    with closing(obtener_conexion(db_name)) as conn, conn:
+        conn.execute("""
+            UPDATE historial_cambios_inventario
+            SET revertido = 1
+            WHERE id = ?;
+        """, (int(cambio_id),))
+
+
+def restaurar_producto_snapshot(datos: Dict[str, Any], db_name: str = DB_NAME) -> None:
+    """
+    Restaura todos los campos de un producto en 'productos' a partir de un snapshot,
+    o lo elimina de 'productos' si la acción original fue 'CREACION'.
+    """
+    if not datos:
+        return
+
+    codigo = str(datos.get("codigo") or datos.get("codigo_producto") or "").strip()
+    if not codigo:
+        return
+
+    accion = str(datos.get("accion", "")).strip().upper()
+    with closing(obtener_conexion(db_name)) as conn, conn:
+        cursor = conn.cursor()
+
+        if accion == "CREACION":
+            cursor.execute("DELETE FROM productos WHERE codigo = ?;", (codigo,))
+            return
+
+        categoria = str(datos.get("categoria", "")).strip()
+        if categoria:
+            cursor.execute(
+                "INSERT OR IGNORE INTO categorias (nombre) VALUES (?);",
+                (categoria,),
+            )
+
+        raw_img = datos.get("imagen_url")
+        imagen_url = (
+            None
+            if raw_img is None or str(raw_img).strip().lower() in ("", "nan", "none", "null")
+            else str(raw_img).strip()
+        )
+
+        cursor.execute("""
+            INSERT INTO productos (
+                codigo, nombre, categoria, unidad_compra, factor_conversion,
+                costo_paquete, precio_venta_unit, stock_actual, stock_minimo,
+                fecha_vencimiento, proveedor, imagen_url
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(codigo) DO UPDATE SET
+                nombre = excluded.nombre,
+                categoria = excluded.categoria,
+                unidad_compra = excluded.unidad_compra,
+                factor_conversion = excluded.factor_conversion,
+                costo_paquete = excluded.costo_paquete,
+                precio_venta_unit = excluded.precio_venta_unit,
+                stock_actual = excluded.stock_actual,
+                stock_minimo = excluded.stock_minimo,
+                fecha_vencimiento = excluded.fecha_vencimiento,
+                proveedor = excluded.proveedor,
+                imagen_url = excluded.imagen_url;
+        """, (
+            codigo,
+            str(datos.get("nombre", "")).strip(),
+            categoria,
+            str(datos.get("unidad_compra", "")).strip(),
+            int(datos.get("factor_conversion", 1)),
+            float(datos.get("costo_paquete", 0.0)),
+            float(datos.get("precio_venta_unit", 0.0)),
+            int(datos.get("stock_actual", 0)),
+            int(datos.get("stock_minimo", 0)),
+            str(datos.get("fecha_vencimiento", "")).strip(),
+            str(datos.get("proveedor", "")).strip(),
+            imagen_url,
+        ))
+
+
 if __name__ == "__main__":
     print("=" * 60)
-    print("Inicializando Base de Datos 'bodega.db'...")
-    inicializar_bd()
-    print("Base de datos y tablas inicializadas con éxito.")
+    print("Verificando capa_datos.py en base de datos temporal...")
 
-    # Verificación de tablas creadas
-    tablas_esperadas = [
-        "productos", "proveedores", "ventas", "pedidos",
-        "clientes_fiado", "mermas", "usuarios"
-    ]
+    with tempfile.TemporaryDirectory() as tmpdir:
+        test_db = os.path.join(tmpdir, "test_bodega.db")
+        inicializar_bd(test_db)
 
-    with obtener_conexion() as conexion:
-        cur = conexion.cursor()
-        cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';")
-        tablas_existentes = {fila[0] for fila in cur.fetchall()}
+        tablas_esperadas = [
+            "productos", "proveedores", "ventas", "pedidos",
+            "clientes_fiado", "mermas", "usuarios",
+            "categorias", "detalle_ventas", "detalle_pedidos",
+            "kardex_movimientos", "boletas", "historial_cambios_inventario",
+        ]
 
-    print("\nVerificación de Tablas:")
-    todas_existen = True
-    for t in tablas_esperadas:
-        existe = t in tablas_existentes
-        print(f" - [{ 'OK' if existe else 'ERROR' }] Tabla '{t}'")
-        if not existe:
-            todas_existen = False
+        with closing(obtener_conexion(test_db)) as conexion:
+            cur = conexion.cursor()
+            cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';")
+            tablas_existentes = {fila[0] for fila in cur.fetchall()}
 
-    # Verificación de datos por defecto
-    df_usuarios = pd.read_sql_query("SELECT * FROM usuarios;", obtener_conexion())
-    admin_ok = not df_usuarios[df_usuarios["usuario"] == "admin"].empty
-    print(f"\nUsuario 'admin' por defecto: { 'OK' if admin_ok else 'ERROR' }")
+            cur.execute("SELECT name FROM sqlite_master WHERE type='index' AND name='idx_productos_vencimiento';")
+            indice_ok = cur.fetchone() is not None
 
-    df_prov = obtener_proveedores_df()
-    prov_ok = not df_prov[df_prov["nombre"] == "Distribuidor General"].empty
-    print(f"Proveedor 'Distribuidor General' por defecto: { 'OK' if prov_ok else 'ERROR' }")
+            df_usuarios = pd.read_sql_query("SELECT * FROM usuarios;", conexion)
 
-    if todas_existen and admin_ok and prov_ok:
-        print("\n¡Verificación de capa_datos.py completada con éxito!")
-    else:
-        print("\nHubo inconsistencias en la verificación.")
+        print("\nVerificación de Tablas:")
+        for t in tablas_esperadas:
+            existe = t in tablas_existentes
+            print(f" - [{'OK' if existe else 'ERROR'}] Tabla '{t}'")
+            assert existe, f"Falta tabla {t}"
+
+        print(f" - [{'OK' if indice_ok else 'ERROR'}] Índice 'idx_productos_vencimiento'")
+        assert indice_ok, "Falta índice idx_productos_vencimiento"
+
+        admin_ok = not df_usuarios[df_usuarios["usuario"] == "admin"].empty
+        df_prov = obtener_proveedores_df(test_db)
+        prov_ok = not df_prov[df_prov["nombre"] == "Distribuidor General"].empty
+        assert admin_ok and prov_ok
+
+        # 1. Prueba CHECK constraints en productos
+        try:
+            df_invalido = pd.DataFrame([{
+                "codigo": "BAD1", "nombre": "Test", "categoria": "Abarrotes",
+                "unidad_compra": "Unidad", "factor_conversion": 1,
+                "costo_paquete": 1.0, "precio_venta_unit": 2.0,
+                "stock_actual": -5, "stock_minimo": 1,
+                "fecha_vencimiento": "2027-01-01", "proveedor": "Distribuidor General",
+                "imagen_url": None,
+            }])
+            guardar_productos_upsert(df_invalido, db_name=test_db)
+            raise AssertionError("Debió fallar CHECK (stock_actual >= 0)")
+        except sqlite3.IntegrityError:
+            print(" - [OK] Restricción CHECK (stock_actual >= 0)")
+
+        try:
+            df_invalido_precio = pd.DataFrame([{
+                "codigo": "BAD2", "nombre": "Test", "categoria": "Abarrotes",
+                "unidad_compra": "Unidad", "factor_conversion": 1,
+                "costo_paquete": 1.0, "precio_venta_unit": -1.0,
+                "stock_actual": 5, "stock_minimo": 1,
+                "fecha_vencimiento": "2027-01-01", "proveedor": "Distribuidor General",
+                "imagen_url": None,
+            }])
+            guardar_productos_upsert(df_invalido_precio, db_name=test_db)
+            raise AssertionError("Debió fallar CHECK (precio_venta_unit >= 0)")
+        except sqlite3.IntegrityError:
+            print(" - [OK] Restricción CHECK (precio_venta_unit >= 0)")
+
+        # 2. Prueba upsert + sincronización de categorías
+        df_prod = pd.DataFrame([{
+            "codigo": "P001", "nombre": "Arroz Costeño", "categoria": "Abarrotes",
+            "unidad_compra": "Saco", "factor_conversion": 10,
+            "costo_paquete": 35.0, "precio_venta_unit": 4.5,
+            "stock_actual": 20, "stock_minimo": 5,
+            "fecha_vencimiento": "2027-06-01", "proveedor": "Distribuidor General",
+            "imagen_url": "http://img/arroz.png",
+        }])
+        guardar_productos_upsert(df_prod, db_name=test_db)
+
+        with closing(obtener_conexion(test_db)) as conexion:
+            cats = pd.read_sql_query("SELECT * FROM categorias;", conexion)
+        assert "Abarrotes" in cats["nombre"].tolist()
+        print(" - [OK] Sincronización de 'categorias' en guardar_productos_upsert()")
+
+        # 3. Prueba kardex_movimientos en descontar, devolver y reposición
+        descontar_stock("P001", 3, db_name=test_db)
+        devolver_stock("P001", 2, db_name=test_db)
+        registrar_compra_reposicion("P001", 36.0, 29, db_name=test_db)
+
+        with closing(obtener_conexion(test_db)) as conexion:
+            kardex = pd.read_sql_query("SELECT * FROM kardex_movimientos ORDER BY id;", conexion)
+        assert kardex["tipo_movimiento"].tolist() == ["SALIDA", "ENTRADA", "REPOSICION"]
+        assert kardex["stock_resultante"].tolist() == [17, 19, 29]
+        print(" - [OK] Sincronización de 'kardex_movimientos'")
+
+        # 4. Prueba detalle_ventas y detalle_pedidos
+        registrar_venta("P001", "Arroz Costeño", 2, 4.5, 9.0, "Efectivo", db_name=test_db)
+        items_pedido = [{"codigo": "P001", "nombre": "Arroz Costeño", "cantidad": 3, "precio_unit": 4.5}]
+        pedido_id = registrar_pedido(
+            "2026-12-02 10:00:00", "Ana", "999888777",
+            "3x Arroz Costeño", json.dumps(items_pedido), 13.5, "", db_name=test_db
+        )
+        with closing(obtener_conexion(test_db)) as conexion:
+            det_v = pd.read_sql_query("SELECT * FROM detalle_ventas;", conexion)
+            det_p = pd.read_sql_query("SELECT * FROM detalle_pedidos;", conexion)
+        assert len(det_v) == 1 and det_v.iloc[0]["codigo_producto"] == "P001"
+        assert len(det_p) == 1 and det_p.iloc[0]["pedido_id"] == pedido_id
+        print(" - [OK] Sincronización de 'detalle_ventas' y 'detalle_pedidos'")
+
+        # 5. Prueba CRUD boletas
+        b1 = registrar_boleta("Juan Pérez", "12345678", "Efectivo", "Mostrador", items_pedido, 13.5, db_name=test_db)
+        b2 = registrar_boleta("María López", "87654321", "Yape", "Pedido Web", items_pedido, 13.5, db_name=test_db)
+        df_boletas = obtener_boletas_df(db_name=test_db)
+        assert b1["numero_boleta"] == "B001-00001"
+        assert b2["numero_boleta"] == "B001-00002"
+        assert len(df_boletas) == 2
+        print(" - [OK] CRUD de 'boletas' con correlativo B001-00001 / B001-00002")
+
+        # 6. Prueba CRUD historial_cambios_inventario y restaurar_producto_snapshot
+        snapshot_antes = obtener_productos_df(test_db).iloc[0].to_dict()
+        cambio_id = registrar_cambio_inventario(
+            "P001", "Arroz Costeño", "EDICION", "Cambio de precio",
+            snapshot_antes, {"precio_venta_unit": 5.0}, db_name=test_db
+        )
+        actualizar_precio_venta("P001", 5.0, db_name=test_db)
+        restaurar_producto_snapshot(snapshot_antes, db_name=test_db)
+        marcar_cambio_revertido(cambio_id, db_name=test_db)
+
+        df_prod_rest = obtener_productos_df(test_db)
+        df_hist = obtener_historial_cambios_df(db_name=test_db)
+        assert float(df_prod_rest.iloc[0]["precio_venta_unit"]) == 4.5
+        assert int(df_hist.iloc[0]["revertido"]) == 1
+
+        # Prueba restauración por CREACION (elimina producto)
+        df_prod2 = pd.DataFrame([{
+            "codigo": "P002", "nombre": "Temporal", "categoria": "Otros",
+            "unidad_compra": "Unidad", "factor_conversion": 1,
+            "costo_paquete": 1.0, "precio_venta_unit": 2.0,
+            "stock_actual": 5, "stock_minimo": 1,
+            "fecha_vencimiento": "", "proveedor": "Distribuidor General",
+            "imagen_url": None,
+        }])
+        guardar_productos_upsert(df_prod2, db_name=test_db)
+        restaurar_producto_snapshot({"codigo": "P002", "accion": "CREACION"}, db_name=test_db)
+        df_prod_post_del = obtener_productos_df(test_db)
+        assert "P002" not in df_prod_post_del["codigo"].tolist()
+        print(" - [OK] CRUD de 'historial_cambios_inventario' y 'restaurar_producto_snapshot'")
+
+    print("\n¡Verificación de capa_datos.py completada con éxito (bodega.db intacta)!")
     print("=" * 60)
