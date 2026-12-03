@@ -354,7 +354,87 @@ def sugerir_siguiente_codigo() -> str:
     return f"P{siguiente:03d}"
 
 
-def registrar_producto_manual(
+def _normalizar_fila_producto(row: pd.Series) -> Dict[str, Any]:
+    """Convierte una fila de productos en un diccionario con tipos nativos de Python."""
+    raw_img = row.get("imagen_url")
+    if pd.isna(raw_img) or raw_img is None or str(raw_img).strip().lower() in ("", "nan", "none", "null"):
+        img_val = None
+    else:
+        img_val = str(raw_img).strip()
+
+    def _str_limpio(val: Any, default: str = "") -> str:
+        if pd.isna(val) or val is None:
+            return default
+        s = str(val).strip()
+        return default if s.lower() in ("nan", "none", "null") else s
+
+    def _int_limpio(val: Any, default: int = 0) -> int:
+        if pd.isna(val) or val is None:
+            return default
+        try:
+            return int(val)
+        except (ValueError, TypeError):
+            return default
+
+    def _float_limpio(val: Any, default: float = 0.0) -> float:
+        if pd.isna(val) or val is None:
+            return default
+        try:
+            return float(val)
+        except (ValueError, TypeError):
+            return default
+
+    return {
+        "codigo": _str_limpio(row.get("codigo")),
+        "nombre": _str_limpio(row.get("nombre")),
+        "categoria": _str_limpio(row.get("categoria")),
+        "unidad_compra": _str_limpio(row.get("unidad_compra")),
+        "factor_conversion": _int_limpio(row.get("factor_conversion"), 1),
+        "costo_paquete": _float_limpio(row.get("costo_paquete"), 0.0),
+        "precio_venta_unit": _float_limpio(row.get("precio_venta_unit"), 0.0),
+        "stock_actual": _int_limpio(row.get("stock_actual"), 0),
+        "stock_minimo": _int_limpio(row.get("stock_minimo"), 0),
+        "fecha_vencimiento": _str_limpio(row.get("fecha_vencimiento")),
+        "proveedor": _str_limpio(row.get("proveedor")),
+        "imagen_url": img_val,
+    }
+
+
+def obtener_producto_por_codigo(codigo: str) -> Optional[Dict[str, Any]]:
+    """Devuelve el diccionario completo del producto si existe por su código, o None."""
+    cod = str(codigo).strip() if codigo is not None else ""
+    if not cod:
+        return None
+
+    df_prod = db.obtener_productos_df()
+    if df_prod.empty or "codigo" not in df_prod.columns:
+        return None
+
+    coincidencias = df_prod[df_prod["codigo"].fillna("").astype(str).str.strip() == cod]
+    if coincidencias.empty:
+        return None
+
+    return _normalizar_fila_producto(coincidencias.iloc[0])
+
+
+def buscar_productos_coincidencias(texto: str) -> pd.DataFrame:
+    """
+    Filtra productos cuyo nombre o codigo contenga texto (insensible a mayúsculas).
+    """
+    df_prod = db.obtener_productos_df()
+    if df_prod.empty:
+        return df_prod
+
+    q = str(texto).strip().lower() if texto is not None else ""
+    if not q:
+        return df_prod.reset_index(drop=True)
+
+    mask_nombre = df_prod["nombre"].fillna("").astype(str).str.lower().str.contains(q, regex=False, na=False)
+    mask_codigo = df_prod["codigo"].fillna("").astype(str).str.lower().str.contains(q, regex=False, na=False)
+    return df_prod[mask_nombre | mask_codigo].reset_index(drop=True)
+
+
+def _validar_y_preparar_producto(
     codigo: str,
     nombre: str,
     categoria: str,
@@ -367,17 +447,8 @@ def registrar_producto_manual(
     fecha_vencimiento: Any,
     proveedor: str = "Distribuidor General",
     imagen_url: str = "",
-) -> Tuple[bool, str]:
-    """
-    Registra o actualiza un producto individualmente desde el formulario web:
-    - Valida que codigo y nombre no estén vacíos.
-    - Valida que factor_conversion >= 1, costo_paquete > 0, precio_venta_unit > 0.
-    - Valida que precio_venta_unit sea mayor al costo unitario (costo_paquete / factor_conversion).
-    - Si stock_minimo es None o <= 0, asigna max(2, round(factor_conversion * 0.20)).
-    - Convierte fecha_vencimiento (date, YYYY-MM-DD o DD/MM/YYYY) al formato estándar YYYY-MM-DD.
-    - Construye un DataFrame de 1 fila con las 12 columnas exactas de productos y llama a db.guardar_productos_upsert(df).
-    - Devuelve (True, f"Producto {codigo} - {nombre} guardado correctamente.") o (False, "Mensaje de error específico").
-    """
+) -> Tuple[bool, Union[Dict[str, Any], str]]:
+    """Valida reglas comerciales y normaliza los 12 campos de un producto."""
     cod = str(codigo).strip() if codigo is not None else ""
     if not cod:
         return False, "El código del producto no puede estar vacío."
@@ -430,15 +501,14 @@ def registrar_producto_manual(
         except (ValueError, TypeError):
             stock_min = max(2, int(round(factor * 0.20)))
 
-    # Normalización de fecha de vencimiento a YYYY-MM-DD
     fecha_venc_norm, _ = _normalizar_fecha_vencimiento(fecha_vencimiento)
 
     cat_str = str(categoria).strip() if categoria and str(categoria).strip() else "Otros"
     unid_str = str(unidad_compra).strip() if unidad_compra and str(unidad_compra).strip() else "Unidad"
     prov_str = str(proveedor).strip() if proveedor and str(proveedor).strip() else "Distribuidor General"
-    img_str = str(imagen_url).strip() if imagen_url and str(imagen_url).strip().lower() not in ("nan", "none") else ""
+    img_str = str(imagen_url).strip() if imagen_url and str(imagen_url).strip().lower() not in ("nan", "none", "null") else ""
 
-    df_nuevo = pd.DataFrame([{
+    return True, {
         "codigo": cod,
         "nombre": nom,
         "categoria": cat_str,
@@ -451,14 +521,241 @@ def registrar_producto_manual(
         "fecha_vencimiento": fecha_venc_norm,
         "proveedor": prov_str,
         "imagen_url": img_str,
-    }], columns=COLUMNAS_INVENTARIO)
+    }
+
+
+def registrar_producto_manual(
+    codigo: str,
+    nombre: str,
+    categoria: str,
+    unidad_compra: str,
+    factor_conversion: int,
+    costo_paquete: float,
+    precio_venta_unit: float,
+    stock_actual: int,
+    stock_minimo: Optional[int],
+    fecha_vencimiento: Any,
+    proveedor: str = "Distribuidor General",
+    imagen_url: str = "",
+) -> Tuple[bool, str]:
+    """
+    Registra o actualiza un producto individualmente desde el formulario web:
+    - Valida que codigo y nombre no estén vacíos.
+    - Valida que factor_conversion >= 1, costo_paquete > 0, precio_venta_unit > 0.
+    - Valida que precio_venta_unit sea mayor al costo unitario (costo_paquete / factor_conversion).
+    - Si stock_minimo es None o <= 0, asigna max(2, round(factor_conversion * 0.20)).
+    - Convierte fecha_vencimiento (date, YYYY-MM-DD o DD/MM/YYYY) al formato estándar YYYY-MM-DD.
+    - Construye un DataFrame de 1 fila con las 12 columnas exactas de productos y llama a db.guardar_productos_upsert(df).
+    - Devuelve (True, f"Producto {codigo} - {nombre} guardado correctamente.") o (False, "Mensaje de error específico").
+    """
+    ok, resultado = _validar_y_preparar_producto(
+        codigo=codigo,
+        nombre=nombre,
+        categoria=categoria,
+        unidad_compra=unidad_compra,
+        factor_conversion=factor_conversion,
+        costo_paquete=costo_paquete,
+        precio_venta_unit=precio_venta_unit,
+        stock_actual=stock_actual,
+        stock_minimo=stock_minimo,
+        fecha_vencimiento=fecha_vencimiento,
+        proveedor=proveedor,
+        imagen_url=imagen_url,
+    )
+    if not ok:
+        return False, str(resultado)
+
+    datos = resultado  # type: ignore[assignment]
+    df_nuevo = pd.DataFrame([datos], columns=COLUMNAS_INVENTARIO)
 
     try:
         db.guardar_productos_upsert(df_nuevo)
     except Exception as e:
         return False, f"Error al guardar en la base de datos: {e}"
 
-    return True, f"Producto {cod} - {nom} guardado correctamente."
+    return True, f"Producto {datos['codigo']} - {datos['nombre']} guardado correctamente."
+
+
+def crear_producto_nuevo(
+    codigo: str,
+    nombre: str,
+    categoria: str,
+    unidad_compra: str,
+    factor_conversion: int,
+    costo_paquete: float,
+    precio_venta_unit: float,
+    stock_actual: int,
+    stock_minimo: Optional[int] = None,
+    fecha_vencimiento: Any = "",
+    proveedor: str = "Distribuidor General",
+    imagen_url: str = "",
+) -> Tuple[bool, str]:
+    """
+    Crea un producto nuevo validando que su código NO exista aún en 'productos',
+    lo inserta y registra el alta en el historial de auditoría.
+    """
+    ok, resultado = _validar_y_preparar_producto(
+        codigo=codigo,
+        nombre=nombre,
+        categoria=categoria,
+        unidad_compra=unidad_compra,
+        factor_conversion=factor_conversion,
+        costo_paquete=costo_paquete,
+        precio_venta_unit=precio_venta_unit,
+        stock_actual=stock_actual,
+        stock_minimo=stock_minimo,
+        fecha_vencimiento=fecha_vencimiento,
+        proveedor=proveedor,
+        imagen_url=imagen_url,
+    )
+    if not ok:
+        return False, str(resultado)
+
+    datos = resultado  # type: ignore[assignment]
+    if obtener_producto_por_codigo(datos["codigo"]) is not None:
+        return False, f"El producto con código '{datos['codigo']}' ya existe en el inventario."
+
+    df_nuevo = pd.DataFrame([datos], columns=COLUMNAS_INVENTARIO)
+    try:
+        db.guardar_productos_upsert(df_nuevo)
+        db.registrar_cambio_inventario(
+            codigo_producto=datos["codigo"],
+            nombre_producto=datos["nombre"],
+            accion="CREACION",
+            resumen_cambio=f"Creación de nuevo producto {datos['codigo']} - {datos['nombre']}",
+            estado_anterior_json="{}",
+            estado_nuevo_json=datos,
+        )
+    except Exception as e:
+        return False, f"Error al crear el producto: {e}"
+
+    return True, f"Producto {datos['codigo']} - {datos['nombre']} creado correctamente."
+
+
+def actualizar_producto_existente(
+    codigo: str,
+    nombre: str,
+    categoria: str,
+    unidad_compra: str,
+    factor_conversion: int,
+    costo_paquete: float,
+    precio_venta_unit: float,
+    stock_actual: int,
+    stock_minimo: Optional[int] = None,
+    fecha_vencimiento: Any = "",
+    proveedor: str = "Distribuidor General",
+    imagen_url: str = "",
+) -> Tuple[bool, str]:
+    """
+    Actualiza un producto existente validando que su código SÍ exista en 'productos',
+    guardando su estado previo y registrando la modificación en el historial de auditoría.
+    """
+    ok, resultado = _validar_y_preparar_producto(
+        codigo=codigo,
+        nombre=nombre,
+        categoria=categoria,
+        unidad_compra=unidad_compra,
+        factor_conversion=factor_conversion,
+        costo_paquete=costo_paquete,
+        precio_venta_unit=precio_venta_unit,
+        stock_actual=stock_actual,
+        stock_minimo=stock_minimo,
+        fecha_vencimiento=fecha_vencimiento,
+        proveedor=proveedor,
+        imagen_url=imagen_url,
+    )
+    if not ok:
+        return False, str(resultado)
+
+    datos = resultado  # type: ignore[assignment]
+    estado_previo = obtener_producto_por_codigo(datos["codigo"])
+    if estado_previo is None:
+        return False, f"El producto con código '{datos['codigo']}' no existe. No se puede actualizar."
+
+    estado_nuevo = dict(datos)
+    if not estado_nuevo.get("imagen_url") and estado_previo.get("imagen_url"):
+        estado_nuevo["imagen_url"] = estado_previo["imagen_url"]
+
+    cambios = []
+    for campo in COLUMNAS_INVENTARIO:
+        if campo == "codigo":
+            continue
+        val_ant = estado_previo.get(campo)
+        val_nvo = estado_nuevo.get(campo)
+        if str(val_ant or "") != str(val_nvo or ""):
+            cambios.append(f"{campo}: '{val_ant}' -> '{val_nvo}'")
+    resumen = (
+        "Campos modificados: " + "; ".join(cambios)
+        if cambios
+        else f"Actualización de producto {datos['codigo']} sin cambios de valores"
+    )
+
+    df_actualizado = pd.DataFrame([datos], columns=COLUMNAS_INVENTARIO)
+    try:
+        db.guardar_productos_upsert(df_actualizado)
+        db.registrar_cambio_inventario(
+            codigo_producto=datos["codigo"],
+            nombre_producto=datos["nombre"],
+            accion="ACTUALIZACION",
+            resumen_cambio=resumen,
+            estado_anterior_json=estado_previo,
+            estado_nuevo_json=estado_nuevo,
+        )
+    except Exception as e:
+        return False, f"Error al actualizar el producto: {e}"
+
+    return True, f"Producto {datos['codigo']} - {datos['nombre']} actualizado correctamente."
+
+
+def obtener_historial_cambios() -> pd.DataFrame:
+    """Devuelve el historial de cambios de inventario mediante db.obtener_historial_cambios_df()."""
+    return db.obtener_historial_cambios_df()
+
+
+def revertir_cambio_inventario(cambio_id: int) -> Tuple[bool, str]:
+    """
+    Revierte un cambio de inventario registrado en 'historial_cambios_inventario'
+    si aún no ha sido revertido (revertido == 0), restaurando el snapshot anterior.
+    """
+    df_hist = db.obtener_historial_cambios_df()
+    if df_hist.empty or "id" not in df_hist.columns:
+        return False, f"No se encontró el cambio de inventario #{cambio_id}."
+
+    fila_df = df_hist[df_hist["id"] == int(cambio_id)]
+    if fila_df.empty:
+        return False, f"No se encontró el cambio de inventario #{cambio_id}."
+
+    row = fila_df.iloc[0]
+    if int(row.get("revertido", 0)) != 0:
+        return False, f"El cambio #{cambio_id} ya fue revertido anteriormente."
+
+    codigo_prod = str(row.get("codigo_producto", "")).strip()
+    accion = str(row.get("accion", "")).strip().upper()
+    raw_anterior = row.get("estado_anterior_json", "")
+
+    if accion == "CREACION":
+        snapshot: Dict[str, Any] = {"codigo": codigo_prod, "accion": "CREACION"}
+    else:
+        try:
+            snapshot = json.loads(raw_anterior) if raw_anterior else {}
+        except (json.JSONDecodeError, TypeError):
+            snapshot = {}
+
+        if not isinstance(snapshot, dict) or not snapshot:
+            return False, f"El cambio #{cambio_id} no cuenta con un estado anterior válido para revertir."
+
+        snapshot = dict(snapshot)
+        if not snapshot.get("codigo"):
+            snapshot["codigo"] = codigo_prod
+        snapshot.pop("accion", None)
+
+    try:
+        db.restaurar_producto_snapshot(snapshot)
+        db.marcar_cambio_revertido(int(cambio_id))
+    except Exception as e:
+        return False, f"No se pudo revertir el cambio #{cambio_id}: {e}"
+
+    return True, f"Cambio #{cambio_id} ({accion}) del producto '{codigo_prod}' revertido correctamente."
 
 
 # =====================================================================
@@ -944,11 +1241,13 @@ def crear_pedido_cliente(
     return True, resultado
 
 
-def gestionar_pedido_duena(pedido_id: int, accion: str) -> bool:
+def gestionar_pedido_duena(pedido_id: int, accion: str) -> Union[bool, Dict[str, Any]]:
     """
     Gestiona el flujo de un pedido desde la perspectiva de la dueña:
     - Si accion == 'Entregado':
-      Registra cada ítem en db.registrar_venta(..., metodo_pago='Pedido Web') y cambia estado a 'Entregado'.
+      Registra cada ítem en db.registrar_venta(..., metodo_pago='Pedido Web'),
+      cambia estado a 'Entregado', emite la boleta mediante db.registrar_boleta
+      y devuelve un diccionario con 'ok', 'pedido_id', 'estado' y 'boleta'.
     - Si accion == 'Cancelado':
       Devuelve las unidades al inventario con db.devolver_stock y cambia estado a 'Cancelado'.
     """
@@ -963,17 +1262,22 @@ def gestionar_pedido_duena(pedido_id: int, accion: str) -> bool:
         raise ValueError(f"El pedido #{pedido_id} ya se encuentra en estado '{estado_actual}'.")
 
     detalle_json = row.get("detalle_json", "[]")
-    items = json.loads(detalle_json)
+    try:
+        items = json.loads(detalle_json) if detalle_json else []
+    except (json.JSONDecodeError, TypeError):
+        items = []
 
     accion_norm = str(accion).strip().capitalize()
 
     if accion_norm == "Entregado":
+        total_items = 0.0
         for item in items:
             cod = str(item.get("codigo", "")).strip()
             nom = str(item.get("nombre", "")).strip()
             cant = int(item.get("cantidad", 0))
             p_unit = float(item.get("precio_unit", 0.0))
             tot_item = round(cant * p_unit, 2)
+            total_items += tot_item
 
             db.registrar_venta(
                 codigo=cod,
@@ -984,7 +1288,31 @@ def gestionar_pedido_duena(pedido_id: int, accion: str) -> bool:
                 metodo_pago="Pedido Web",
             )
         db.actualizar_estado_pedido(int(pedido_id), "Entregado")
-        return True
+
+        cliente_nom = str(row.get("cliente", "")).strip() or "Cliente General"
+        codigo_yape = str(row.get("codigo_yape", "")).strip()
+        tiene_yape = bool(codigo_yape and codigo_yape.lower() not in ("nan", "none", ""))
+        metodo_boleta = "Yape" if tiene_yape else "Efectivo"
+        total_pedido = (
+            float(row.get("total", 0.0))
+            if pd.notna(row.get("total"))
+            else round(total_items, 2)
+        )
+
+        boleta = db.registrar_boleta(
+            cliente_nombre=cliente_nom,
+            cliente_dni="",
+            metodo_pago=metodo_boleta,
+            origen="Pedido Web",
+            items_json=items,
+            total=round(total_pedido, 2),
+        )
+        return {
+            "ok": True,
+            "pedido_id": int(pedido_id),
+            "estado": "Entregado",
+            "boleta": boleta,
+        }
 
     elif accion_norm == "Cancelado":
         for item in items:
@@ -1009,14 +1337,17 @@ def registrar_venta_mostrador(
     metodo_pago: str,
     dni_fiado: str = "",
     nombre_fiado: str = "",
+    cliente_nombre: str = "",
+    cliente_dni: str = "",
 ) -> Dict[str, Any]:
     """
     Valida stock disponible, descuenta unidades con db.descontar_stock, registra
-    la venta con db.registrar_venta y, si metodo_pago == 'Fiado', suma la deuda
-    en db.registrar_movimiento_fiado.
+    la venta con db.registrar_venta, emite la boleta con db.registrar_boleta y,
+    si metodo_pago == 'Fiado', suma la deuda en db.registrar_movimiento_fiado.
     """
+    cod_limpio = str(codigo).strip()
     df_prod = db.obtener_productos_df()
-    prod = df_prod[df_prod["codigo"] == str(codigo).strip()]
+    prod = df_prod[df_prod["codigo"] == cod_limpio]
     if prod.empty:
         raise ValueError(f"Producto con código '{codigo}' no existe.")
 
@@ -1033,13 +1364,18 @@ def registrar_venta_mostrador(
             f"Disponible: {stock_act}, Solicitado: {cantidad}."
         )
 
+    es_fiado = str(metodo_pago).strip().lower() == "fiado"
+    dni_limpio = str(dni_fiado).strip() or str(cliente_dni).strip()
+    if es_fiado and not dni_limpio:
+        raise ValueError("Para ventas al Fiado es obligatorio indicar el DNI del cliente.")
+
     precio_unit = float(row["precio_venta_unit"])
     total = round(cantidad * precio_unit, 2)
-    nombre = row["nombre"]
+    nombre = str(row["nombre"])
 
-    db.descontar_stock(str(codigo).strip(), cantidad)
+    db.descontar_stock(cod_limpio, cantidad)
     db.registrar_venta(
-        codigo=str(codigo).strip(),
+        codigo=cod_limpio,
         nombre=nombre,
         cantidad=cantidad,
         precio_unit=precio_unit,
@@ -1048,18 +1384,39 @@ def registrar_venta_mostrador(
     )
 
     deuda_total_fiado = None
-    if str(metodo_pago).strip().lower() == "fiado":
-        dni_limpio = str(dni_fiado).strip()
-        if not dni_limpio:
-            raise ValueError("Para ventas al Fiado es obligatorio indicar el DNI del cliente.")
+    if es_fiado:
         deuda_total_fiado = db.registrar_movimiento_fiado(
             dni=dni_limpio,
-            nombre=str(nombre_fiado).strip(),
+            nombre=str(nombre_fiado).strip() or str(cliente_nombre).strip(),
             monto=total,
         )
 
+    dni_boleta = str(cliente_dni).strip() or str(dni_fiado).strip()
+    nom_boleta = str(cliente_nombre).strip() or str(nombre_fiado).strip()
+    if not nom_boleta and dni_boleta:
+        info_fiado = db.consultar_fiado(dni_boleta)
+        if info_fiado and info_fiado.get("nombre"):
+            nom_boleta = str(info_fiado["nombre"]).strip()
+    if not nom_boleta:
+        nom_boleta = "Cliente General"
+
+    boleta = db.registrar_boleta(
+        cliente_nombre=nom_boleta,
+        cliente_dni=dni_boleta,
+        metodo_pago=str(metodo_pago).strip(),
+        origen="Mostrador",
+        items_json=[{
+            "codigo": cod_limpio,
+            "nombre": nombre,
+            "cantidad": cantidad,
+            "precio_unit": precio_unit,
+            "subtotal": total,
+        }],
+        total=total,
+    )
+
     return {
-        "codigo": str(codigo).strip(),
+        "codigo": cod_limpio,
         "nombre": nombre,
         "cantidad": cantidad,
         "precio_unit": precio_unit,
@@ -1067,6 +1424,7 @@ def registrar_venta_mostrador(
         "metodo_pago": metodo_pago,
         "stock_restante": stock_act - cantidad,
         "deuda_fiado_actual": deuda_total_fiado,
+        "boleta": boleta,
     }
 
 
@@ -1410,6 +1768,179 @@ def obtener_proveedores_df() -> pd.DataFrame:
     return obtener_proveedores()
 
 
+def obtener_boletas() -> pd.DataFrame:
+    """Devuelve todas las boletas emitidas a través de db.obtener_boletas_df()."""
+    return db.obtener_boletas_df()
+
+
+def obtener_boletas_df() -> pd.DataFrame:
+    """Alias compatible para obtener_boletas()."""
+    return obtener_boletas()
+
+
+def _valor_str_limpio(val: Any) -> str:
+    """Normaliza un valor de celda a string limpio, devolviendo '' para nulos."""
+    if val is None or pd.isna(val):
+        return ""
+    s = str(val).strip()
+    return "" if s.lower() in ("nan", "none", "null") else s
+
+
+def obtener_historial_clientes() -> pd.DataFrame:
+    """
+    Consolida las compras por cliente (nombre, DNI y teléfono) a partir de las
+    boletas emitidas y pedidos entregados, devolviendo cantidad de compras,
+    monto total acumulado y última fecha de compra.
+    """
+    columnas = [
+        "cliente_nombre",
+        "cliente_dni",
+        "telefono",
+        "cantidad_compras",
+        "monto_total",
+        "ultima_fecha_compra",
+    ]
+    df_boletas = db.obtener_boletas_df()
+    df_pedidos = db.obtener_pedidos_df()
+
+    # Mapear teléfono WhatsApp conocido por nombre de cliente desde pedidos
+    tel_por_nombre: Dict[str, str] = {}
+    if not df_pedidos.empty:
+        for _, p_row in df_pedidos.iterrows():
+            cli = _valor_str_limpio(p_row.get("cliente"))
+            wsp = _valor_str_limpio(p_row.get("whatsapp"))
+            if cli and wsp and cli.lower() != "cliente general":
+                tel_por_nombre[cli.lower()] = wsp
+
+    # Detectar si un nombre no genérico tiene un único DNI asociado en boletas
+    dnis_por_nombre: Dict[str, set] = {}
+    if not df_boletas.empty:
+        for _, b_row in df_boletas.iterrows():
+            nom = _valor_str_limpio(b_row.get("cliente_nombre"))
+            dni = _valor_str_limpio(b_row.get("cliente_dni"))
+            if nom and dni and nom.lower() != "cliente general":
+                dnis_por_nombre.setdefault(nom.lower(), set()).add(dni)
+    dni_unico_por_nombre = {
+        nom: next(iter(dnis))
+        for nom, dnis in dnis_por_nombre.items()
+        if len(dnis) == 1
+    }
+
+    registros_compra: List[Dict[str, Any]] = []
+    conteo_boletas_web: Dict[Tuple[str, float], int] = {}
+
+    if not df_boletas.empty:
+        for _, b_row in df_boletas.iterrows():
+            nom = _valor_str_limpio(b_row.get("cliente_nombre")) or "Cliente General"
+            dni = _valor_str_limpio(b_row.get("cliente_dni"))
+            if not dni and nom.lower() in dni_unico_por_nombre:
+                dni = dni_unico_por_nombre[nom.lower()]
+            tel = tel_por_nombre.get(nom.lower(), "") if nom.lower() != "cliente general" else ""
+            fecha = _valor_str_limpio(b_row.get("fecha"))
+            total_val = pd.to_numeric(b_row.get("total"), errors="coerce")
+            total = float(total_val) if pd.notna(total_val) else 0.0
+            origen = _valor_str_limpio(b_row.get("origen"))
+
+            if origen.lower() == "pedido web":
+                clave_web = (nom.lower(), round(total, 2))
+                conteo_boletas_web[clave_web] = conteo_boletas_web.get(clave_web, 0) + 1
+
+            registros_compra.append({
+                "nombre": nom,
+                "dni": dni,
+                "telefono": tel,
+                "fecha": fecha,
+                "total": total,
+            })
+
+    # Incluir pedidos entregados heredados que no cuenten aún con boleta emitida
+    if not df_pedidos.empty and "estado" in df_pedidos.columns:
+        entregados = df_pedidos[df_pedidos["estado"].fillna("").astype(str).str.strip() == "Entregado"]
+        for _, p_row in entregados.iterrows():
+            nom = _valor_str_limpio(p_row.get("cliente")) or "Cliente General"
+            tel = _valor_str_limpio(p_row.get("whatsapp"))
+            total_val = pd.to_numeric(p_row.get("total"), errors="coerce")
+            total = float(total_val) if pd.notna(total_val) else 0.0
+            clave_web = (nom.lower(), round(total, 2))
+            if conteo_boletas_web.get(clave_web, 0) > 0:
+                conteo_boletas_web[clave_web] -= 1
+                continue
+
+            dni = dni_unico_por_nombre.get(nom.lower(), "")
+            fecha = _valor_str_limpio(p_row.get("fecha_creacion"))
+            registros_compra.append({
+                "nombre": nom,
+                "dni": dni,
+                "telefono": tel,
+                "fecha": fecha,
+                "total": total,
+            })
+
+    if not registros_compra:
+        return pd.DataFrame(columns=columnas)
+
+    consolidado: Dict[str, Dict[str, Any]] = {}
+    for reg in registros_compra:
+        nom = reg["nombre"]
+        dni = reg["dni"]
+        tel = reg["telefono"]
+        fecha = reg["fecha"]
+        total = reg["total"]
+
+        if dni:
+            clave = f"DNI:{dni}"
+        elif tel:
+            clave = f"TEL:{tel}"
+        else:
+            clave = f"NOM:{nom.lower()}"
+
+        fecha_dt = pd.to_datetime(fecha, errors="coerce") if fecha else pd.NaT
+
+        if clave not in consolidado:
+            consolidado[clave] = {
+                "cliente_nombre": nom,
+                "cliente_dni": dni,
+                "telefono": tel,
+                "cantidad_compras": 1,
+                "monto_total": total,
+                "ultima_fecha_compra": fecha,
+                "_ultima_dt": fecha_dt,
+            }
+        else:
+            entry = consolidado[clave]
+            if entry["cliente_nombre"].lower() == "cliente general" and nom.lower() != "cliente general":
+                entry["cliente_nombre"] = nom
+            if not entry["cliente_dni"] and dni:
+                entry["cliente_dni"] = dni
+            if not entry["telefono"] and tel:
+                entry["telefono"] = tel
+            entry["cantidad_compras"] += 1
+            entry["monto_total"] += total
+
+            if pd.notna(fecha_dt) and (pd.isna(entry["_ultima_dt"]) or fecha_dt >= entry["_ultima_dt"]):
+                entry["_ultima_dt"] = fecha_dt
+                entry["ultima_fecha_compra"] = fecha
+            elif pd.isna(entry["_ultima_dt"]) and fecha > entry["ultima_fecha_compra"]:
+                entry["ultima_fecha_compra"] = fecha
+
+    filas = []
+    for entry in consolidado.values():
+        filas.append({
+            "cliente_nombre": entry["cliente_nombre"],
+            "cliente_dni": entry["cliente_dni"],
+            "telefono": entry["telefono"],
+            "cantidad_compras": int(entry["cantidad_compras"]),
+            "monto_total": round(float(entry["monto_total"]), 2),
+            "ultima_fecha_compra": entry["ultima_fecha_compra"],
+        })
+
+    df_res = pd.DataFrame(filas, columns=columnas)
+    return df_res.sort_values(
+        by=["monto_total", "cantidad_compras"],
+        ascending=[False, False],
+    ).reset_index(drop=True)
+
+
 # =====================================================================
 # 10. ANALÍTICA PARA GRÁFICOS DEL PANEL ADMINISTRATIVO
 # =====================================================================
@@ -1483,6 +2014,91 @@ def obtener_resumen_ventas_metodo() -> pd.DataFrame:
         .agg(Ingresos_Soles=("total", "sum"))
         .round(2)
     )
+    return resumen
+
+
+def obtener_ventas_por_dia_semana() -> pd.DataFrame:
+    """
+    Agrupa las ventas por día de la semana en español (Lunes a Domingo,
+    ordenado cronológicamente) sumando Ingresos_Soles.
+    """
+    dias_orden = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+    df_ventas = db.obtener_ventas_df()
+    if df_ventas.empty:
+        return pd.DataFrame(columns=["Ingresos_Soles"])
+
+    df_calc = df_ventas[["fecha", "total"]].copy()
+    df_calc["fecha_dt"] = pd.to_datetime(df_calc["fecha"], errors="coerce")
+    df_calc = df_calc.dropna(subset=["fecha_dt"])
+    if df_calc.empty:
+        return pd.DataFrame(columns=["Ingresos_Soles"])
+
+    df_calc["total"] = pd.to_numeric(df_calc["total"], errors="coerce").fillna(0.0)
+    mapa_dias = {idx: nombre for idx, nombre in enumerate(dias_orden)}
+    df_calc["dia_semana"] = df_calc["fecha_dt"].dt.dayofweek.map(mapa_dias)
+
+    resumen = (
+        df_calc.groupby("dia_semana", as_index=True)
+        .agg(Ingresos_Soles=("total", "sum"))
+        .reindex(dias_orden, fill_value=0.0)
+        .round(2)
+    )
+    resumen.index.name = "dia_semana"
+    return resumen
+
+
+def obtener_ventas_por_mes() -> pd.DataFrame:
+    """
+    Agrupa las ventas por mes (formato YYYY-MM) ordenado cronológicamente
+    sumando Ingresos_Soles.
+    """
+    df_ventas = db.obtener_ventas_df()
+    if df_ventas.empty:
+        return pd.DataFrame(columns=["Ingresos_Soles"])
+
+    df_calc = df_ventas[["fecha", "total"]].copy()
+    df_calc["fecha_dt"] = pd.to_datetime(df_calc["fecha"], errors="coerce")
+    df_calc = df_calc.dropna(subset=["fecha_dt"])
+    if df_calc.empty:
+        return pd.DataFrame(columns=["Ingresos_Soles"])
+
+    df_calc["mes"] = df_calc["fecha_dt"].dt.strftime("%Y-%m")
+    df_calc["total"] = pd.to_numeric(df_calc["total"], errors="coerce").fillna(0.0)
+
+    resumen = (
+        df_calc.groupby("mes", as_index=True)
+        .agg(Ingresos_Soles=("total", "sum"))
+        .round(2)
+        .sort_index(ascending=True)
+    )
+    resumen.index.name = "mes"
+    return resumen
+
+
+def obtener_top_productos_vendidos(top_n: int = 10) -> pd.DataFrame:
+    """
+    Agrupa las ventas por nombre_producto sumando Unidades_Vendidas e
+    Ingresos_Soles, ordenado descendentemente y limitado a top_n productos.
+    """
+    df_ventas = db.obtener_ventas_df()
+    if df_ventas.empty or int(top_n) <= 0:
+        return pd.DataFrame(columns=["Unidades_Vendidas", "Ingresos_Soles"])
+
+    df_calc = df_ventas[["nombre_producto", "cantidad", "total"]].copy()
+    df_calc["nombre_producto"] = df_calc["nombre_producto"].fillna("Sin nombre").astype(str).str.strip()
+    df_calc["cantidad"] = pd.to_numeric(df_calc["cantidad"], errors="coerce").fillna(0).astype(int)
+    df_calc["total"] = pd.to_numeric(df_calc["total"], errors="coerce").fillna(0.0)
+
+    resumen = (
+        df_calc.groupby("nombre_producto", as_index=True)
+        .agg(
+            Unidades_Vendidas=("cantidad", "sum"),
+            Ingresos_Soles=("total", "sum"),
+        )
+        .sort_values(by=["Unidades_Vendidas", "Ingresos_Soles"], ascending=[False, False])
+        .head(int(top_n))
+    )
+    resumen["Ingresos_Soles"] = resumen["Ingresos_Soles"].round(2)
     return resumen
 
 
