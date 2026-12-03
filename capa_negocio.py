@@ -1409,3 +1409,80 @@ def obtener_proveedores_df() -> pd.DataFrame:
     """Alias compatible para obtener_proveedores()."""
     return obtener_proveedores()
 
+
+# =====================================================================
+# 10. ANALÍTICA PARA GRÁFICOS DEL PANEL ADMINISTRATIVO
+# =====================================================================
+
+def obtener_resumen_financiero_categorias() -> pd.DataFrame:
+    """
+    Agrupa el inventario por categoría calculando el Capital_Invertido
+    (suma de valor_inventario) y la Venta_Potencial (suma de
+    stock_actual * precio_venta_unit), redondeado a 2 decimales, ordenado
+    descendentemente por Capital_Invertido e indexado por categoria.
+    """
+    df_panel = obtener_panel_dueno()
+    if df_panel.empty:
+        return pd.DataFrame(columns=["Capital_Invertido", "Venta_Potencial"])
+
+    df_calc = df_panel[["categoria", "valor_inventario", "stock_actual", "precio_venta_unit"]].copy()
+    df_calc["valor_inventario"] = pd.to_numeric(df_calc["valor_inventario"], errors="coerce").fillna(0.0)
+    df_calc["stock_actual"] = pd.to_numeric(df_calc["stock_actual"], errors="coerce").fillna(0.0)
+    df_calc["precio_venta_unit"] = pd.to_numeric(df_calc["precio_venta_unit"], errors="coerce").fillna(0.0)
+    df_calc["Venta_Potencial"] = df_calc["stock_actual"] * df_calc["precio_venta_unit"]
+
+    resumen = (
+        df_calc.groupby("categoria", as_index=True)
+        .agg(
+            Capital_Invertido=("valor_inventario", "sum"),
+            Venta_Potencial=("Venta_Potencial", "sum"),
+        )
+        .round(2)
+        .sort_values(by="Capital_Invertido", ascending=False)
+    )
+    return resumen
+
+
+def obtener_comparativa_stock_critico() -> pd.DataFrame:
+    """
+    Filtra los productos con estado_stock == 'REPONER URGENTE' y devuelve
+    un DataFrame indexado por nombre con las columnas numéricas
+    Stock_Actual y Punto_Reorden_ROP.
+    """
+    df_panel = obtener_panel_dueno()
+    if df_panel.empty:
+        return pd.DataFrame(columns=["Stock_Actual", "Punto_Reorden_ROP"])
+
+    criticos = df_panel[df_panel["estado_stock"] == "REPONER URGENTE"].copy()
+    resultado = criticos[["nombre", "stock_actual", "rop"]].rename(
+        columns={
+            "stock_actual": "Stock_Actual",
+            "rop": "Punto_Reorden_ROP",
+        }
+    )
+    resultado["Stock_Actual"] = pd.to_numeric(resultado["Stock_Actual"], errors="coerce").fillna(0)
+    resultado["Punto_Reorden_ROP"] = pd.to_numeric(resultado["Punto_Reorden_ROP"], errors="coerce").fillna(0)
+    return resultado.set_index("nombre")
+
+
+def obtener_resumen_ventas_metodo() -> pd.DataFrame:
+    """
+    Agrupa el historial de ventas por metodo_pago sumando total
+    (renombrado a Ingresos_Soles, redondeado a 2 decimales) e indexado
+    por metodo_pago.
+    """
+    df_ventas = db.obtener_ventas_df()
+    if df_ventas.empty:
+        return pd.DataFrame(columns=["Ingresos_Soles"])
+
+    df_calc = df_ventas[["metodo_pago", "total"]].copy()
+    df_calc["total"] = pd.to_numeric(df_calc["total"], errors="coerce").fillna(0.0)
+
+    resumen = (
+        df_calc.groupby("metodo_pago", as_index=True)
+        .agg(Ingresos_Soles=("total", "sum"))
+        .round(2)
+    )
+    return resumen
+
+
