@@ -1,19 +1,38 @@
+import html
+import json
+import time
+from datetime import date, datetime
+
 import streamlit as st
 import capa_negocio as negocio
-import time
 
 negocio.iniciar_sistema()
 
 st.set_page_config(
     page_title="MINIMARKET MARTITA",
     page_icon="🏪",
-    layout="wide"
+    layout="wide",
 )
+
+DIRECCION_OFICIAL = "Jesús Nazareno Mz. F Lte. 4"
+GOOGLE_MAPS_URL = "https://maps.app.goo.gl/5qUmrp5BfyxJqPDu5"
+
+CATEGORIAS_OFICIALES = [
+    "Abarrotes",
+    "Aceites",
+    "Carnes y Huevos",
+    "Cuidado Personal",
+    "Frescos",
+    "Galletas y Snacks",
+    "Limpieza",
+    "Lácteos",
+    "Mascotas",
+]
 
 # Diccionario de imágenes/emojis representativos por categoría
 IMAGENES_CATEGORIAS = {
     "Todas": "🏪",
-    "Ofertas FEFO": "⚡",
+    "Ofertas -20%": "⚡",
     "Abarrotes": "🌾",
     "Aceites": "🌻",
     "Carnes y Huevos": "🥩",
@@ -22,7 +41,7 @@ IMAGENES_CATEGORIAS = {
     "Galletas y Snacks": "🍪",
     "Limpieza": "✨",
     "Lácteos": "🥛",
-    "Mascotas": "🐶"
+    "Mascotas": "🐶",
 }
 
 # Inicialización de variables de sesión
@@ -44,6 +63,231 @@ if "cat_activa" not in st.session_state:
 if "ver_carrito" not in st.session_state:
     st.session_state.ver_carrito = False
 
+if "ultima_venta_pos" not in st.session_state:
+    st.session_state.ultima_venta_pos = None
+
+if "ultima_entrega_web" not in st.session_state:
+    st.session_state.ultima_entrega_web = None
+
+if "msg_inv_auditoria" not in st.session_state:
+    st.session_state.msg_inv_auditoria = None
+
+if "msg_fiado_admin" not in st.session_state:
+    st.session_state.msg_fiado_admin = None
+
+if "edit_form_ver" not in st.session_state:
+    st.session_state.edit_form_ver = 0
+
+if "new_form_ver" not in st.session_state:
+    st.session_state.new_form_ver = 0
+
+
+# =====================================================================
+# HELPERS DE FORMATO Y DIÁLOGOS MODALES
+# =====================================================================
+def _parsear_fecha_segura(valor) -> date:
+    """Convierte cadenas YYYY-MM-DD o DD/MM/YYYY a datetime.date; fallback hoy."""
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    texto = str(valor or "").strip().split(" ")[0]
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d"):
+        try:
+            return datetime.strptime(texto, fmt).date()
+        except ValueError:
+            continue
+    return date.today()
+
+
+def _generar_comprobante_pedido(p_info: dict) -> str:
+    """Genera un comprobante de texto formateado para la reserva del cliente."""
+    items = p_info.get("items") or []
+    lineas_detalle = []
+    for it in items:
+        cant = int(it.get("cantidad", 1))
+        nom = str(it.get("nombre", it.get("codigo", "Producto")))
+        p_unit = float(it.get("precio_unit", 0.0))
+        sub = cant * p_unit
+        lineas_detalle.append(f"  - {cant}x {nom} (S/ {p_unit:.2f}) = S/ {sub:.2f}")
+
+    detalle_txt = "\n".join(lineas_detalle) if lineas_detalle else "  (Detalle registrado en tienda)"
+    codigo_yape = str(p_info.get("codigo_yape", "") or "").strip()
+    yape_linea = f"\nOp. Yape     : {codigo_yape}" if codigo_yape else ""
+
+    return (
+        f"================================================\n"
+        f"MINIMARKET MARTITA — {DIRECCION_OFICIAL}\n"
+        f"COMPROBANTE DE RESERVA WEB\n"
+        f"================================================\n"
+        f"Reserva N°   : #{p_info.get('id', '')}\n"
+        f"Cliente      : {p_info.get('cliente', 'Cliente')}\n"
+        f"WhatsApp     : {p_info.get('whatsapp', '-')}\n"
+        f"Método Pago  : {p_info.get('metodo_pago', 'Efectivo')}{yape_linea}\n"
+        f"Hora Límite  : {p_info.get('hora_limite', '')}\n"
+        f"------------------------------------------------\n"
+        f"DETALLE DE PRODUCTOS:\n"
+        f"{detalle_txt}\n"
+        f"------------------------------------------------\n"
+        f"TOTAL A PAGAR: S/ {float(p_info.get('total', 0.0)):.2f}\n"
+        f"================================================\n"
+        f"Modalidad: Solo recojo en tienda\n"
+        f"¡Gracias por tu preferencia!\n"
+    )
+
+
+def _parsear_items_boleta(items_raw) -> list:
+    """Normaliza items_json desde lista o cadena JSON."""
+    if isinstance(items_raw, list):
+        return items_raw
+    if isinstance(items_raw, str) and items_raw.strip():
+        try:
+            data = json.loads(items_raw)
+            return data if isinstance(data, list) else []
+        except (ValueError, TypeError):
+            return []
+    return []
+
+
+def _generar_texto_boleta(boleta: dict) -> str:
+    """Formatea una boleta B001-... en texto plano descargable."""
+    items = _parsear_items_boleta(boleta.get("items_json"))
+    lineas = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        cant = int(it.get("cantidad", 1))
+        nom = str(it.get("nombre", it.get("codigo", "Producto")))
+        p_unit = float(it.get("precio_unit", 0.0))
+        sub = float(it.get("subtotal", cant * p_unit))
+        lineas.append(f"  - {cant}x {nom} (S/ {p_unit:.2f}) = S/ {sub:.2f}")
+
+    detalle_txt = "\n".join(lineas) if lineas else "  (Sin detalle de ítems)"
+    dni_txt = str(boleta.get("cliente_dni", "") or "").strip() or "-"
+
+    return (
+        f"================================================\n"
+        f"MINIMARKET MARTITA — {DIRECCION_OFICIAL}\n"
+        f"BOLETA DE VENTA\n"
+        f"================================================\n"
+        f"Boleta N°    : {boleta.get('numero_boleta', '')}\n"
+        f"Fecha        : {boleta.get('fecha', '')}\n"
+        f"Origen       : {boleta.get('origen', '')}\n"
+        f"Cliente      : {boleta.get('cliente_nombre', 'Cliente General')}\n"
+        f"DNI          : {dni_txt}\n"
+        f"Método Pago  : {boleta.get('metodo_pago', '')}\n"
+        f"------------------------------------------------\n"
+        f"DETALLE:\n"
+        f"{detalle_txt}\n"
+        f"------------------------------------------------\n"
+        f"TOTAL        : S/ {float(boleta.get('total', 0.0)):.2f}\n"
+        f"================================================\n"
+        f"¡Gracias por su compra!\n"
+    )
+
+
+@st.dialog("Confirmar Creación de Producto")
+def _dialog_confirmar_creacion(datos_nuevo: dict):
+    st.markdown("Verifica los datos antes de registrar el nuevo producto:")
+    st.markdown(
+        f"- **Código:** `{datos_nuevo['codigo']}`\n"
+        f"- **Nombre:** {datos_nuevo['nombre']}\n"
+        f"- **Categoría:** {datos_nuevo['categoria']}\n"
+        f"- **Proveedor:** {datos_nuevo['proveedor']}\n"
+        f"- **Unidad / Factor:** {datos_nuevo['unidad_compra']} (x{datos_nuevo['factor_conversion']})\n"
+        f"- **Costo Paquete:** S/ {datos_nuevo['costo_paquete']:.2f}\n"
+        f"- **Precio Venta Unit.:** S/ {datos_nuevo['precio_venta_unit']:.2f}\n"
+        f"- **Stock Actual / Mínimo:** {datos_nuevo['stock_actual']} / {datos_nuevo['stock_minimo'] or 'Auto'}\n"
+        f"- **Vencimiento:** {datos_nuevo['fecha_vencimiento']}"
+    )
+    c_ok, c_cancel = st.columns(2)
+    with c_ok:
+        if st.button("Confirmar", type="primary", use_container_width=True, key="dlg_crear_confirm"):
+            exito, mensaje = negocio.crear_producto_nuevo(**datos_nuevo)
+            if exito:
+                st.session_state.msg_inv_auditoria = ("success", f"✅ {mensaje}")
+                st.session_state.new_form_ver += 1
+                st.rerun()
+            else:
+                st.error(f"❌ {mensaje}")
+    with c_cancel:
+        if st.button("Cancelar", use_container_width=True, key="dlg_crear_cancel"):
+            st.rerun()
+
+
+@st.dialog("Confirmar Actualización")
+def _dialog_confirmar_actualizacion(estado_previo: dict, datos_edit: dict):
+    st.markdown(f"Vas a actualizar el producto **`{datos_edit['codigo']}` — {datos_edit['nombre']}**:")
+    campos_label = [
+        ("nombre", "Nombre"),
+        ("categoria", "Categoría"),
+        ("proveedor", "Proveedor"),
+        ("unidad_compra", "Unidad de Compra"),
+        ("factor_conversion", "Factor Conversión"),
+        ("costo_paquete", "Costo Paquete"),
+        ("precio_venta_unit", "Precio Venta Unit."),
+        ("stock_actual", "Stock Actual"),
+        ("stock_minimo", "Stock Mínimo"),
+        ("fecha_vencimiento", "Fecha Vencimiento"),
+        ("imagen_url", "Imagen URL"),
+    ]
+    cambios_vis = []
+    for clave, etiqueta in campos_label:
+        v_ant = estado_previo.get(clave, "")
+        v_nvo = datos_edit.get(clave, "")
+        if clave == "fecha_vencimiento":
+            v_nvo_cmp = str(v_nvo)
+        else:
+            v_nvo_cmp = v_nvo
+        if str(v_ant or "") != str(v_nvo_cmp or ""):
+            cambios_vis.append(f"- **{etiqueta}:** `{v_ant or '-'}` → `{v_nvo_cmp or '-'}`")
+
+    if cambios_vis:
+        st.markdown("\n".join(cambios_vis))
+    else:
+        st.info("No se detectaron cambios respecto a los valores actuales.")
+
+    c_ok, c_cancel = st.columns(2)
+    with c_ok:
+        if st.button("Confirmar", type="primary", use_container_width=True, key="dlg_edit_confirm"):
+            exito, mensaje = negocio.actualizar_producto_existente(**datos_edit)
+            if exito:
+                detalle_txt = f" ({len(cambios_vis)} campo(s) modificado(s))" if cambios_vis else ""
+                st.session_state.msg_inv_auditoria = ("success", f"✅ {mensaje}{detalle_txt}")
+                st.session_state.edit_form_ver += 1
+                st.rerun()
+            else:
+                st.error(f"❌ {mensaje}")
+    with c_cancel:
+        if st.button("Cancelar", use_container_width=True, key="dlg_edit_cancel"):
+            st.rerun()
+
+
+@st.dialog("Confirmar Reversión")
+def _dialog_confirmar_reversion(cambio_row: dict):
+    cambio_id = int(cambio_row["id"])
+    st.markdown(
+        f"¿Deseas revertir el cambio **#{cambio_id}**?\n\n"
+        f"- **Acción:** {cambio_row.get('accion', '')}\n"
+        f"- **Producto:** `{cambio_row.get('codigo_producto', '')}` — {cambio_row.get('nombre_producto', '')}\n"
+        f"- **Detalle:** {cambio_row.get('resumen_cambio', '')}"
+    )
+    c_ok, c_cancel = st.columns(2)
+    with c_ok:
+        if st.button("Confirmar", type="primary", use_container_width=True, key=f"dlg_rev_ok_{cambio_id}"):
+            exito, mensaje = negocio.revertir_cambio_inventario(cambio_id)
+            if exito:
+                st.session_state.msg_inv_auditoria = ("success", f"↩️ {mensaje}")
+                st.session_state.edit_form_ver += 1
+                st.session_state.new_form_ver += 1
+                st.rerun()
+            else:
+                st.error(f"❌ {mensaje}")
+    with c_cancel:
+        if st.button("Cancelar", use_container_width=True, key=f"dlg_rev_cancel_{cambio_id}"):
+            st.rerun()
+
+
 # Inyección de estilos CSS limpios, paleta oficial y bordes neutros
 st.markdown("""
 <style>
@@ -62,15 +306,7 @@ st.markdown("""
         max-width: 1400px;
     }
 
-    /* Regla de bordes neutros - PROHIBIDO bordes verdes */
-    .tienda-header-container {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding-bottom: 0.5rem;
-    }
-
+    /* Encabezado tienda */
     .brand-title {
         font-size: 1.5rem;
         font-weight: 800;
@@ -87,18 +323,56 @@ st.markdown("""
         font-weight: 500;
     }
 
-    /* Barra de recojo */
-    .pickup-strip {
-        background-color: #F8F9FA;
-        border: 1px solid #E5E7EB;
-        border-radius: 12px;
-        padding: 0.65rem 1rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 0.6rem;
-        margin-bottom: 1.2rem;
-        font-size: 0.88rem;
+    /* Botones de categoría como tarjetas centradas de 1 solo clic */
+    div[class*="st-key-btn_cat_sel_"] button {
+        min-height: 98px !important;
+        height: auto !important;
+        border-radius: 14px !important;
+        padding: 0.55rem 0.25rem !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        transition: all 0.18s ease !important;
+    }
+    div[class*="st-key-btn_cat_sel_"] button[kind="primary"],
+    div[class*="st-key-btn_cat_sel_"] button[data-testid="stBaseButton-primary"] {
+        background-color: #1D6517 !important;
+        border: 1px solid #1D6517 !important;
+        color: #FFFFFF !important;
+    }
+    div[class*="st-key-btn_cat_sel_"] button[kind="secondary"],
+    div[class*="st-key-btn_cat_sel_"] button[data-testid="stBaseButton-secondary"] {
+        background-color: #F5F6F5 !important;
+        border: 1px solid #E5E7EB !important;
+        color: #054204 !important;
+    }
+    div[class*="st-key-btn_cat_sel_"] button[kind="secondary"]:hover,
+    div[class*="st-key-btn_cat_sel_"] button[data-testid="stBaseButton-secondary"]:hover {
+        background-color: #E8F3E8 !important;
+        border-color: #C7DEC7 !important;
+    }
+    div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 0.3rem !important;
+        width: 100% !important;
+    }
+    div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p {
+        margin: 0 !important;
+        line-height: 1.15 !important;
+        text-align: center !important;
+    }
+    div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p:first-child {
+        font-size: 1.7rem !important;
+        line-height: 1 !important;
+    }
+    div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p:last-child {
+        font-size: 0.74rem !important;
+        font-weight: 700 !important;
     }
 
     /* Tarjeta de producto */
@@ -119,7 +393,7 @@ st.markdown("""
         box-shadow: 0 4px 12px rgba(0,0,0,0.05);
     }
 
-    .badge-fefo {
+    .badge-oferta {
         background-color: #79B425;
         color: #FFFFFF;
         font-size: 0.72rem;
@@ -170,23 +444,8 @@ st.markdown("""
         font-weight: normal;
     }
 
-    /* Botón agregar */
-    div[data-testid="stButton"] > button.btn-agregar {
-        background-color: #1D6517 !important;
-        color: #FFFFFF !important;
-        border: none !important;
-        border-radius: 8px !important;
-        font-weight: 700 !important;
-        font-size: 0.85rem !important;
-        padding: 0.35rem 0.75rem !important;
-    }
-    div[data-testid="stButton"] > button.btn-agregar:hover {
-        background-color: #154c11 !important;
-        color: #FFFFFF !important;
-    }
-
     /* Botón carrito en header */
-    div[data-testid="stButton"] > button[key="btn_toggle_carrito"] {
+    div.st-key-btn_toggle_carrito button {
         background-color: #FFFFFF !important;
         border: 1px solid #E5E7EB !important;
         color: #054204 !important;
@@ -194,14 +453,15 @@ st.markdown("""
         border-radius: 10px !important;
     }
 
-    /* Modal / Popover mapa */
-    .map-btn-link {
-        color: #55A6C3 !important;
-        font-weight: 700;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.3rem;
+    /* Alerta de pedidos en admin */
+    .order-alert {
+        background-color: #FEF3C7;
+        border: 1px solid #F59E0B;
+        color: #92400E;
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.8rem;
+        font-size: 0.9rem;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -211,26 +471,38 @@ st.markdown("""
 # MODO 1: VISTA PÚBLICA PARA CLIENTES
 # =====================================================================
 def pagina_tienda():
+    if st.session_state.cat_activa not in IMAGENES_CATEGORIAS:
+        st.session_state.cat_activa = "Todas"
+
+    # Aplicar sugerencia seleccionada antes de instanciar st.text_input
+    if "_filtro_nombre_pendiente" in st.session_state:
+        st.session_state.filtro_nombre_cliente = st.session_state.pop("_filtro_nombre_pendiente")
+
+    df_cat_completo = negocio.obtener_catalogo_cliente()
 
     # -------------------------------------------------------------
     # 1. ENCABEZADO (HEADER) EN UNA SOLA FILA LIMPIA
     # -------------------------------------------------------------
-    c_brand, c_cats, c_search, c_cart = st.columns([3.0, 1.4, 4.2, 1.8], vertical_alignment="center")
+    c_brand, c_cats, c_search, c_cart = st.columns([3.0, 1.4, 4.2, 1.8], vertical_alignment="top")
 
     with c_brand:
-        st.markdown("""
-        <div style="line-height: 1.1;">
-            <div class="brand-title">🏪 MINIMARKET MARTITA</div>
-            <div class="brand-sub">Fresco, rápido y cerca de ti</div>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            '<div style="line-height: 1.1; padding-top: 0.2rem;">'
+            '<div class="brand-title">🏪 MINIMARKET MARTITA</div>'
+            '<div class="brand-sub">Fresco, rápido y cerca de ti</div>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
 
     with c_cats:
         popover_cats = st.popover("☰ Categorías", use_container_width=True)
         with popover_cats:
-            st.markdown("<p style='font-size:0.85rem; font-weight:700; color:#054204; margin-bottom:0.4rem;'>Filtrar por categoría</p>", unsafe_allow_html=True)
+            st.markdown(
+                "<p style='font-size:0.85rem; font-weight:700; color:#054204; margin-bottom:0.4rem;'>Filtrar por categoría</p>",
+                unsafe_allow_html=True,
+            )
             for c_nom, c_icon in IMAGENES_CATEGORIAS.items():
-                es_activa = (st.session_state.cat_activa == c_nom)
+                es_activa = st.session_state.cat_activa == c_nom
                 prefix = "✓ " if es_activa else ""
                 if st.button(f"{prefix}{c_icon} {c_nom}", key=f"pop_cat_{c_nom}", use_container_width=True):
                     st.session_state.cat_activa = c_nom
@@ -241,8 +513,31 @@ def pagina_tienda():
             "Buscar productos",
             placeholder="¿Qué estás buscando hoy? Ej: Leche, arroz, galletas...",
             label_visibility="collapsed",
-            key="filtro_nombre_cliente"
+            key="filtro_nombre_cliente",
         )
+        texto_busqueda = filtro_nombre.strip().lower()
+        if texto_busqueda and not df_cat_completo.empty:
+            sugerencias = [
+                row
+                for row in df_cat_completo.to_dict(orient="records")
+                if texto_busqueda in str(row.get("nombre", "")).lower()
+            ][:6]
+            coincidencia_unica_exacta = (
+                len(sugerencias) == 1
+                and str(sugerencias[0].get("nombre", "")).strip().lower() == texto_busqueda
+            )
+            if sugerencias and not coincidencia_unica_exacta:
+                with st.container(border=True):
+                    for idx_sug, sug in enumerate(sugerencias):
+                        sug_nombre = str(sug.get("nombre", ""))
+                        sug_precio = float(sug.get("precio_final", 0.0))
+                        if st.button(
+                            f"🔍 {sug_nombre} — S/ {sug_precio:.2f}",
+                            key=f"btn_sug_{idx_sug}_{sug.get('codigo', idx_sug)}",
+                            use_container_width=True,
+                        ):
+                            st.session_state._filtro_nombre_pendiente = sug_nombre
+                            st.rerun()
 
     with c_cart:
         total_items_carrito = sum(item.get("cantidad", 1) for item in st.session_state.carrito)
@@ -254,23 +549,19 @@ def pagina_tienda():
     # -------------------------------------------------------------
     # 2. BANNER PRINCIPAL DINÁMICO AUTO-ROTATIVO (HTML/JS 3s)
     # -------------------------------------------------------------
-    # Extraemos producto FEFO real de negocio para el Slide 2
-    df_cat_completo = negocio.obtener_catalogo_cliente()
     prod_oferta_nombre = "Leche Gloria Azul 400g"
     prod_oferta_precio = "S/ 3.36"
     prod_oferta_regular = "S/ 4.20"
     prod_oferta_stock = "6"
-    prod_oferta_id = ""
 
     if not df_cat_completo.empty and "en_oferta" in df_cat_completo.columns:
-        df_fefo_real = df_cat_completo[df_cat_completo["en_oferta"] == True]
-        if not df_fefo_real.empty:
-            primer_fefo = df_fefo_real.iloc[0]
-            prod_oferta_nombre = str(primer_fefo.get("nombre", prod_oferta_nombre))
-            prod_oferta_precio = f"S/ {float(primer_fefo.get('precio_final', 3.36)):.2f}"
-            prod_oferta_regular = f"S/ {float(primer_fefo.get('precio_venta_unit', 4.20)):.2f}"
-            prod_oferta_stock = str(int(primer_fefo.get("stock_actual", 6)))
-            prod_oferta_id = str(primer_fefo.get("codigo") or primer_fefo.get("id") or "")
+        df_oferta_real = df_cat_completo[df_cat_completo["en_oferta"] == True]
+        if not df_oferta_real.empty:
+            primer_oferta = df_oferta_real.iloc[0]
+            prod_oferta_nombre = str(primer_oferta.get("nombre", prod_oferta_nombre))
+            prod_oferta_precio = f"S/ {float(primer_oferta.get('precio_final', 3.36)):.2f}"
+            prod_oferta_regular = f"S/ {float(primer_oferta.get('precio_venta_unit', 4.20)):.2f}"
+            prod_oferta_stock = str(int(primer_oferta.get("stock_actual", 6)))
 
     banner_carousel_html = f"""
     <!DOCTYPE html>
@@ -301,7 +592,6 @@ def pagina_tienda():
             opacity: 1;
             visibility: visible;
         }}
-        /* Slide 1 */
         .slide-1 {{
             background: linear-gradient(135deg, #1D6517 0%, #134B0F 55%, #054204 100%);
             color: #FFFFFF;
@@ -349,7 +639,6 @@ def pagina_tienda():
             text-decoration: none;
             box-shadow: 0 4px 10px rgba(0,0,0,0.15);
         }}
-        /* Slide 2: Oferta FEFO Dividida */
         .slide-2 {{
             display: flex;
             width: 100%;
@@ -375,7 +664,6 @@ def pagina_tienda():
             padding: 2rem;
             text-align: center;
         }}
-        /* Slide 3 */
         .slide-3 {{
             background: linear-gradient(135deg, #054204 0%, #134B0F 50%, #1D6517 100%);
             color: #FFFFFF;
@@ -384,7 +672,6 @@ def pagina_tienda():
             align-items: center;
             justify-content: space-between;
         }}
-        /* Puntos indicadores */
         .indicators {{
             position: absolute;
             bottom: 14px;
@@ -414,10 +701,10 @@ def pagina_tienda():
             <!-- Slide 1 -->
             <div class="slide slide-1 active" id="slide-0">
                 <div class="slide-1-content">
-                    <div class="slide-badge">📍 Yanahuara • Arequipa</div>
+                    <div class="slide-badge">📍 {DIRECCION_OFICIAL}</div>
                     <div class="slide-title">Todo fresco y cerca de ti:<br>pide online y recoge en 1 hora</div>
                     <div class="slide-desc">Arma tu canasta desde casa, recibe tu código PIN de 4 dígitos y pasa directo por mostrador sin colas.</div>
-                    <div class="slide-btn">Ver Ofertas FEFO ⚡</div>
+                    <div class="slide-btn">Ver Ofertas -20% ⚡</div>
                 </div>
                 <div style="font-size: 6.5rem; opacity: 0.95; padding-right: 1.5rem;">🥦🍎🥛</div>
             </div>
@@ -425,15 +712,15 @@ def pagina_tienda():
             <!-- Slide 2 -->
             <div class="slide slide-2" id="slide-1">
                 <div class="slide-2-left">
-                    <div class="slide-badge" style="background:#79B425; color:#FFFFFF;">⚡ OFERTA RELÁMPAGO FEFO • -20% DCTO</div>
-                    <div class="slide-title" style="font-size: 1.85rem;">{prod_oferta_nombre} a solo {prod_oferta_precio}</div>
-                    <div class="slide-desc">Precio regular {prod_oferta_regular}. Últimas {prod_oferta_stock} unidades con descuento especial del día por fecha próxima.</div>
+                    <div class="slide-badge" style="background:#79B425; color:#FFFFFF;">⚡ OFERTA RELÁMPAGO • -20%</div>
+                    <div class="slide-title" style="font-size: 1.85rem;">{html.escape(prod_oferta_nombre)} a solo {prod_oferta_precio}</div>
+                    <div class="slide-desc">Precio regular {prod_oferta_regular}. Últimas {prod_oferta_stock} unidades con descuento especial del día.</div>
                     <div><span class="slide-btn" style="background:#79B425; color:#FFFFFF;">¡Aprovechar Ahora!</span></div>
                 </div>
                 <div class="slide-2-right">
                     <div style="font-size: 0.75rem; font-weight:800; color:#55A6C3; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0.4rem;">STOCK LIMITADO</div>
                     <div style="font-size: 2.3rem; font-weight:900; color:#1D6517; line-height:1;">{prod_oferta_precio}</div>
-                    <div style="font-size: 0.9rem; color:#6B7280; margin-top:0.3rem;">Reserva con Yape, Plin o Efectivo</div>
+                    <div style="font-size: 0.9rem; color:#6B7280; margin-top:0.3rem;">Reserva con Yape o Efectivo</div>
                     <div style="font-size: 3.5rem; margin-top: 0.6rem;">🏷️</div>
                 </div>
             </div>
@@ -488,65 +775,57 @@ def pagina_tienda():
     # -------------------------------------------------------------
     col_strip_txt, col_strip_map = st.columns([7.5, 2.5], vertical_alignment="center")
     with col_strip_txt:
-        st.markdown("""
-        <div style="background-color: #F8F9FA; border: 1px solid #E5E7EB; border-radius: 12px; padding: 0.65rem 1rem; display: flex; align-items: center; gap: 0.6rem; font-size: 0.88rem; color: #374151;">
-            <span>🏪</span>
-            <span><strong>Modalidad:</strong> Solo recojo en tienda (listo en 1 hora con código PIN)</span>
-            <span style="color:#D1D5DB;">•</span>
-            <span style="color:#6B7280;">Av. Ejército 412, Yanahuara, Arequipa</span>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            f'<div style="background-color: #F8F9FA; border: 1px solid #E5E7EB; border-radius: 12px; padding: 0.65rem 1rem; display: flex; align-items: center; gap: 0.6rem; font-size: 0.88rem; color: #374151;">'
+            f'<span>🏪</span>'
+            f'<span><strong>Modalidad:</strong> Solo recojo en tienda (listo en 1 hora con código PIN)</span>'
+            f'<span style="color:#D1D5DB;">•</span>'
+            f'<span style="color:#6B7280;">{DIRECCION_OFICIAL}</span>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
     with col_strip_map:
         popover_mapa = st.popover("📍 Ver ubicación en el mapa", use_container_width=True)
         with popover_mapa:
-            st.markdown("""
-            <div style="text-align: center; padding: 0.5rem;">
-                <p style="font-weight: 700; color: #054204; margin-bottom: 0.3rem;">Minimarket Martita</p>
-                <p style="font-size: 0.85rem; color: #4B5563; margin-bottom: 0.6rem;">Av. Ejército 412, Yanahuara, Arequipa<br><span style="color:#1D6517; font-weight:600;">Atención: Lun a Dom 7:00 am - 10:00 pm</span></p>
-                <a href="https://maps.google.com/?q=Yanahuara,Arequipa" target="_blank" style="display:inline-block; background-color:#55A6C3; color:#FFFFFF; padding:0.4rem 1rem; border-radius:8px; text-decoration:none; font-size:0.85rem; font-weight:700;">Abrir en Google Maps ↗</a>
-            </div>
-            """, unsafe_allow_html=True)
+            st.markdown(
+                f'<div style="text-align: center; padding: 0.5rem;">'
+                f'<p style="font-weight: 700; color: #054204; margin-bottom: 0.3rem;">Minimarket Martita</p>'
+                f'<p style="font-size: 0.85rem; color: #4B5563; margin-bottom: 0.6rem;">{DIRECCION_OFICIAL}<br>'
+                f'<span style="color:#1D6517; font-weight:600;">Atención: Lun a Dom 7:00 am - 10:00 pm</span></p>'
+                f'<a href="{GOOGLE_MAPS_URL}" target="_blank" style="display:inline-block; background-color:#55A6C3; color:#FFFFFF; padding:0.4rem 1rem; border-radius:8px; text-decoration:none; font-size:0.85rem; font-weight:700;">Abrir en Google Maps ↗</a>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
 
     # -------------------------------------------------------------
-    # 4. SELECTOR HORIZONTAL DE CATEGORÍAS CENTRADAS
+    # 4. SELECTOR HORIZONTAL DE CATEGORÍAS EN 1 SOLO CLIC
     # -------------------------------------------------------------
     lista_categorias = list(IMAGENES_CATEGORIAS.keys())
     cat_cols = st.columns(len(lista_categorias))
 
     for i, cat_name in enumerate(lista_categorias):
         cat_icon = IMAGENES_CATEGORIAS.get(cat_name, "📦")
-        es_seleccionada = (st.session_state.cat_activa == cat_name)
-        
-        # Estilo de tarjeta centrada
-        bg_card = "#1D6517" if es_seleccionada else "#F5F6F5"
-        color_text = "#FFFFFF" if es_seleccionada else "#054204"
-        border_style = "1px solid #1D6517" if es_seleccionada else "1px solid #E5E7EB"
-
+        es_seleccionada = st.session_state.cat_activa == cat_name
         with cat_cols[i]:
-            card_html = f"""
-            <div style="background-color: {bg_card}; border: {border_style}; border-radius: 14px; min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0.5rem 0.3rem; margin-bottom: 0.3rem; transition: all 0.2s ease;">
-                <div style="font-size: 1.8rem; line-height: 1; margin-bottom: 0.35rem;">{cat_icon}</div>
-                <div style="font-size: 0.76rem; font-weight: 700; color: {color_text}; line-height: 1.15; padding: 0 2px;">{cat_name}</div>
-            </div>
-            """
-            st.markdown(card_html, unsafe_allow_html=True)
-            # Botón invisible/discreto para seleccionar la categoría
-            btn_lbl = "✓" if es_seleccionada else "Elegir"
-            if st.button(btn_lbl, key=f"btn_cat_sel_{cat_name}", use_container_width=True):
+            if st.button(
+                f"{cat_icon}\n\n{cat_name}",
+                key=f"btn_cat_sel_{i}",
+                type="primary" if es_seleccionada else "secondary",
+                use_container_width=True,
+            ):
                 st.session_state.cat_activa = cat_name
                 st.rerun()
 
     st.markdown("<div style='height: 1.2rem;'></div>", unsafe_allow_html=True)
 
     # -------------------------------------------------------------
-    # 5. FILTRADO Y OBTENCIÓN DEL CATÁLOGO
+    # 5. FILTRADO DEL CATÁLOGO
     # -------------------------------------------------------------
-    df_catalogo = negocio.obtener_catalogo_cliente()
+    df_catalogo = df_cat_completo.copy() if not df_cat_completo.empty else df_cat_completo
 
-    # Filtrado en Python puro sobre el DataFrame retornado
     if not df_catalogo.empty:
-        if st.session_state.cat_activa == "Ofertas FEFO":
+        if st.session_state.cat_activa == "Ofertas -20%":
             if "en_oferta" in df_catalogo.columns:
                 df_catalogo = df_catalogo[df_catalogo["en_oferta"] == True]
         elif st.session_state.cat_activa != "Todas":
@@ -555,7 +834,7 @@ def pagina_tienda():
 
         if filtro_nombre.strip() and "nombre" in df_catalogo.columns:
             query = filtro_nombre.strip().lower()
-            df_catalogo = df_catalogo[df_catalogo["nombre"].astype(str).str.lower().str.contains(query, na=False)]
+            df_catalogo = df_catalogo[df_catalogo["nombre"].astype(str).str.lower().str.contains(query, regex=False, na=False)]
 
     # -------------------------------------------------------------
     # 6. DISTRIBUCIÓN DINÁMICA: 5 COLUMNAS O 3 COLUMNAS + CARRITO
@@ -566,20 +845,24 @@ def pagina_tienda():
         col_grid = st.container()
         col_cart = None
 
-    # Renderizado del Grid de Productos
     with col_grid:
         cant_prods = len(df_catalogo) if not df_catalogo.empty else 0
-        titulo_seccion = "Todos los productos" if st.session_state.cat_activa == "Todas" else f"Categoría: {st.session_state.cat_activa}"
-        
-        st.markdown(f"""
-        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 0.8rem;">
-            <div style="display:flex; align-items:baseline; gap: 0.6rem;">
-                <h3 style="margin:0; font-size:1.3rem; font-weight:800; color:#054204;">{titulo_seccion}</h3>
-                <span style="font-size:0.85rem; color:#6B7280; font-weight:600;">{cant_prods} productos</span>
-            </div>
-            <div style="font-size:0.75rem; color:#9CA3AF;">Precios incluyen IGV • Stock en tienda actualizado al instante</div>
-        </div>
-        """, unsafe_allow_html=True)
+        titulo_seccion = (
+            "Todos los productos"
+            if st.session_state.cat_activa == "Todas"
+            else f"Categoría: {st.session_state.cat_activa}"
+        )
+
+        st.markdown(
+            f'<div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 0.8rem;">'
+            f'<div style="display:flex; align-items:baseline; gap: 0.6rem;">'
+            f'<h3 style="margin:0; font-size:1.3rem; font-weight:800; color:#054204;">{html.escape(titulo_seccion)}</h3>'
+            f'<span style="font-size:0.85rem; color:#6B7280; font-weight:600;">{cant_prods} productos</span>'
+            f'</div>'
+            f'<div style="font-size:0.75rem; color:#9CA3AF;">Precios incluyen IGV • Stock en tienda actualizado al instante</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
         if df_catalogo.empty:
             st.info("No se encontraron productos disponibles con los filtros seleccionados.")
@@ -598,45 +881,36 @@ def pagina_tienda():
                     p_reg = float(p.get("precio_venta_unit", 0.0))
                     p_fin = float(p.get("precio_final", p_reg))
                     p_stock = int(p.get("stock_actual", 0))
-                    p_fefo = bool(p.get("en_oferta", False))
+                    p_oferta = bool(p.get("en_oferta", False))
                     p_img = str(p.get("imagen_url", "")).strip() if p.get("imagen_url") is not None else ""
 
                     with grid_cols[c_idx]:
-                        # Contenedor de imagen / ícono
-                        img_tag = f'<img src="{p_img}" style="max-height:80px; max-width:90%; object-fit:contain; border-radius:8px;">'
+                        img_tag = f'<img src="{html.escape(p_img)}" style="max-height:80px; max-width:90%; object-fit:contain; border-radius:8px;">'
                         icon_tag = f'<span style="font-size: 3rem;">{IMAGENES_CATEGORIAS.get(p_cat, "📦")}</span>'
                         img_visual = img_tag if p_img.startswith("http") else icon_tag
-                        
-                        # Badge FEFO
-                        fefo_html = '<div class="badge-fefo">⚡ -20% FEFO</div>' if p_fefo else '<div style="height:22px;"></div>'
 
-                        # Precios
-                        if p_fefo and p_fin < p_reg:
+                        oferta_html = '<div class="badge-oferta">⚡ -20%</div>' if p_oferta else '<div style="height:22px;"></div>'
+
+                        if p_oferta and p_fin < p_reg:
                             precio_html = f'<span class="prod-price">S/ {p_fin:.2f}</span><span class="prod-price-old">S/ {p_reg:.2f}</span>'
                         else:
                             precio_html = f'<span class="prod-price">S/ {p_fin:.2f}</span>'
 
-                        card_content = f"""
-                        <div class="prod-card">
-                            <div>
-                                {fefo_html}
-                                <div class="prod-img-box">
-                                    {img_visual}
-                                </div>
-                                <div class="prod-title">{p_nombre}</div>
-                                <div class="prod-stock">Disp: {p_stock} unid.</div>
-                            </div>
-                            <div style="margin-top: 0.5rem; margin-bottom: 0.6rem;">
-                                {precio_html}
-                            </div>
-                        </div>
-                        """
+                        card_content = (
+                            '<div class="prod-card">'
+                            '<div>'
+                            f'{oferta_html}'
+                            f'<div class="prod-img-box">{img_visual}</div>'
+                            f'<div class="prod-title">{html.escape(p_nombre)}</div>'
+                            f'<div class="prod-stock">Disp: {p_stock} unid.</div>'
+                            '</div>'
+                            f'<div style="margin-top: 0.5rem; margin-bottom: 0.6rem;">{precio_html}</div>'
+                            '</div>'
+                        )
                         st.markdown(card_content, unsafe_allow_html=True)
 
-                        # Botón agregar al carrito
                         if p_stock > 0:
                             if st.button("+ Agregar", key=f"btn_add_{p_id}_{row_start}_{c_idx}", use_container_width=True):
-                                # Lógica pura de Python para actualizar carrito
                                 item_existente = next((it for it in st.session_state.carrito if it["id"] == p_id), None)
                                 cant_en_carrito = item_existente["cantidad"] if item_existente else 0
 
@@ -651,7 +925,7 @@ def pagina_tienda():
                                             "precio_regular": p_reg,
                                             "cantidad": 1,
                                             "stock_max": p_stock,
-                                            "en_oferta": p_fefo
+                                            "en_oferta": p_oferta,
                                         })
                                     st.session_state.ver_carrito = True
                                     st.rerun()
@@ -665,31 +939,32 @@ def pagina_tienda():
     # -------------------------------------------------------------
     if st.session_state.ver_carrito and col_cart is not None:
         with col_cart:
-            # Cabecera del carrito
             c_cart_tit, c_cart_close = st.columns([4, 1], vertical_alignment="center")
             with c_cart_tit:
-                st.markdown(f"""
-                <div style="display:flex; align-items:baseline; gap:0.4rem;">
-                    <h3 style="margin:0; font-size:1.25rem; font-weight:800; color:#054204;">Tu Carrito</h3>
-                    <span style="background-color:#79B425; color:#FFFFFF; font-size:0.75rem; font-weight:700; padding:0.15rem 0.5rem; border-radius:9999px;">{total_items_carrito} items</span>
-                </div>
-                """, unsafe_allow_html=True)
+                st.markdown(
+                    '<div style="display:flex; align-items:baseline; gap:0.4rem;">'
+                    '<h3 style="margin:0; font-size:1.25rem; font-weight:800; color:#054204;">Tu Carrito</h3>'
+                    f'<span style="background-color:#79B425; color:#FFFFFF; font-size:0.75rem; font-weight:700; padding:0.15rem 0.5rem; border-radius:9999px;">{total_items_carrito} items</span>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
             with c_cart_close:
                 if st.button("✕", key="btn_cerrar_carrito", help="Ocultar carrito"):
                     st.session_state.ver_carrito = False
                     st.rerun()
 
-            st.markdown("""
-            <div style="background-color:#FFFBEB; border:1px solid #FEF3C7; border-radius:10px; padding:0.5rem 0.8rem; font-size:0.78rem; color:#92400E; margin-top:0.4rem; margin-bottom:0.8rem;">
-                🏠 <strong>Solo recojo:</strong> Av. Ejército 412 (1h)
-            </div>
-            """, unsafe_allow_html=True)
+            st.markdown(
+                '<div style="background-color:#FFFBEB; border:1px solid #FEF3C7; border-radius:10px; padding:0.5rem 0.8rem; font-size:0.78rem; color:#92400E; margin-top:0.4rem; margin-bottom:0.8rem;">'
+                f'🏠 <strong>Solo recojo:</strong> {DIRECCION_OFICIAL} (1h)'
+                '</div>',
+                unsafe_allow_html=True,
+            )
 
             if not st.session_state.carrito:
                 st.info("Tu carrito está vacío. Agrega productos desde el catálogo.")
             else:
                 subtotal_general = 0.0
-                ahorro_fefo_total = 0.0
+                ahorro_descuentos_total = 0.0
 
                 for idx_c, it in enumerate(st.session_state.carrito):
                     c_id = it["id"]
@@ -702,14 +977,15 @@ def pagina_tienda():
                     sub_item = c_cant * c_pfin
                     subtotal_general += sub_item
                     if it.get("en_oferta", False) and c_preg > c_pfin:
-                        ahorro_fefo_total += c_cant * (c_preg - c_pfin)
+                        ahorro_descuentos_total += c_cant * (c_preg - c_pfin)
 
-                    st.markdown(f"""
-                    <div style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; padding:0.55rem; margin-bottom:0.4rem;">
-                        <div style="font-size:0.85rem; font-weight:700; color:#054204; line-height:1.2;">{c_nom}</div>
-                        <div style="font-size:0.85rem; font-weight:800; color:#1D6517; margin-top:0.15rem;">S/ {sub_item:.2f} <span style="font-size:0.72rem; color:#6B7280; font-weight:normal;">(S/ {c_pfin:.2f} c/u)</span></div>
-                    </div>
-                    """, unsafe_allow_html=True)
+                    st.markdown(
+                        '<div style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; padding:0.55rem; margin-bottom:0.4rem;">'
+                        f'<div style="font-size:0.85rem; font-weight:700; color:#054204; line-height:1.2;">{html.escape(c_nom)}</div>'
+                        f'<div style="font-size:0.85rem; font-weight:800; color:#1D6517; margin-top:0.15rem;">S/ {sub_item:.2f} <span style="font-size:0.72rem; color:#6B7280; font-weight:normal;">(S/ {c_pfin:.2f} c/u)</span></div>'
+                        '</div>',
+                        unsafe_allow_html=True,
+                    )
 
                     c_btn_m, c_btn_q, c_btn_p, c_btn_del = st.columns([1, 1, 1, 1])
                     with c_btn_m:
@@ -720,7 +996,10 @@ def pagina_tienda():
                                 st.session_state.carrito.pop(idx_c)
                             st.rerun()
                     with c_btn_q:
-                        st.markdown(f"<div style='text-align:center; font-size:0.85rem; font-weight:700; padding-top:0.3rem;'>{c_cant}</div>", unsafe_allow_html=True)
+                        st.markdown(
+                            f"<div style='text-align:center; font-size:0.85rem; font-weight:700; padding-top:0.3rem;'>{c_cant}</div>",
+                            unsafe_allow_html=True,
+                        )
                     with c_btn_p:
                         if st.button("➕", key=f"cart_inc_{c_id}_{idx_c}"):
                             if c_cant + 1 <= c_max:
@@ -733,38 +1012,47 @@ def pagina_tienda():
                             st.session_state.carrito.pop(idx_c)
                             st.rerun()
 
-                # Resumen de totales
+                # Resumen de totales sin ninguna sangría inicial en las cadenas HTML
                 st.markdown("<hr style='margin: 0.8rem 0; border: none; border-top: 1px solid #E5E7EB;'>", unsafe_allow_html=True)
-                
-                ahorro_html = f"""
-                <div style="display:flex; justify-content:space-between; font-size:0.82rem; color:#79B425; font-weight:700; margin-bottom:0.25rem;">
-                    <span>Ahorro por ofertas FEFO</span>
-                    <span>- S/ {ahorro_fefo_total:.2f}</span>
-                </div>
-                """ if ahorro_fefo_total > 0 else ""
 
-                st.markdown(f"""
-                <div style="background:#F8F9FA; border:1px solid #E5E7EB; border-radius:10px; padding:0.7rem; margin-bottom:0.8rem;">
-                    <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:#4B5563; margin-bottom:0.25rem;">
-                        <span>Subtotal productos</span>
-                        <span>S/ {subtotal_general + ahorro_fefo_total:.2f}</span>
-                    </div>
-                    {ahorro_html}
-                    <div style="display:flex; justify-content:space-between; font-size:1.1rem; font-weight:800; color:#054204; margin-top:0.4rem; padding-top:0.4rem; border-top:1px dashed #E5E7EB;">
-                        <span>Total a pagar</span>
-                        <span style="color:#1D6517;">S/ {subtotal_general:.2f}</span>
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
+                ahorro_html = (
+                    '<div style="display:flex; justify-content:space-between; font-size:0.82rem; color:#79B425; font-weight:700; margin-bottom:0.25rem;">'
+                    '<span>Ahorro por descuentos (-20%)</span>'
+                    f'<span>- S/ {ahorro_descuentos_total:.2f}</span>'
+                    '</div>'
+                    if ahorro_descuentos_total > 0
+                    else ""
+                )
+
+                resumen_totales_html = (
+                    '<div style="background:#F8F9FA; border:1px solid #E5E7EB; border-radius:10px; padding:0.7rem; margin-bottom:0.8rem;">'
+                    '<div style="display:flex; justify-content:space-between; font-size:0.85rem; color:#4B5563; margin-bottom:0.25rem;">'
+                    '<span>Subtotal productos</span>'
+                    f'<span>S/ {subtotal_general + ahorro_descuentos_total:.2f}</span>'
+                    '</div>'
+                    f'{ahorro_html}'
+                    '<div style="display:flex; justify-content:space-between; font-size:1.1rem; font-weight:800; color:#054204; margin-top:0.4rem; padding-top:0.4rem; border-top:1px dashed #E5E7EB;">'
+                    '<span>Total a pagar</span>'
+                    f'<span style="color:#1D6517;">S/ {subtotal_general:.2f}</span>'
+                    '</div>'
+                    '</div>'
+                )
+                st.markdown(resumen_totales_html, unsafe_allow_html=True)
 
                 # Formulario ágil de reserva
-                st.markdown("<div style='font-size:0.82rem; font-weight:800; color:#054204; margin-bottom:0.4rem; text-transform:uppercase; letter-spacing:0.5px;'>Datos para tu recojo en 1 hora</div>", unsafe_allow_html=True)
-                
+                st.markdown(
+                    "<div style='font-size:0.82rem; font-weight:800; color:#054204; margin-bottom:0.4rem; text-transform:uppercase; letter-spacing:0.5px;'>Datos para tu recojo en 1 hora</div>",
+                    unsafe_allow_html=True,
+                )
+
                 with st.form("form_reserva_cliente", clear_on_submit=False):
                     f_nombre = st.text_input("Tu Nombre Completo *", placeholder="Ej: Camila Luna")
                     f_fono = st.text_input("Tu WhatsApp *", placeholder="Ej: 987654321")
-                    f_metodo = st.radio("Método de pago en tienda", ["Yape", "Plin", "Efectivo"], horizontal=True)
-                    f_operacion = st.text_input("Código de operación Yape/Plin (opcional)", placeholder="Si ya pagaste, ingresa los últimos 4 dígitos")
+                    f_metodo = st.radio("Método de pago en tienda", ["Efectivo", "Yape"], horizontal=True)
+                    f_operacion = st.text_input(
+                        "Código de operación Yape (opcional)",
+                        placeholder="Si ya pagaste por Yape, ingresa los últimos 4 dígitos",
+                    )
 
                     btn_confirmar = st.form_submit_button("✅ Confirmar Reserva (Recojo en 1h)", use_container_width=True)
 
@@ -772,11 +1060,30 @@ def pagina_tienda():
                         if not f_nombre.strip() or not f_fono.strip():
                             st.error("Por favor ingresa tu Nombre y WhatsApp para procesar la reserva.")
                         else:
-                            carrito = [{"codigo": it["id"], "nombre": it["nombre"], "cantidad": it["cantidad"], "precio_unit": it["precio_final"]} for it in st.session_state.carrito]
-                            exito, resultado = negocio.crear_pedido_cliente(nombre=f_nombre.strip(), whatsapp=f_fono.strip(), carrito=carrito, codigo_yape=f_operacion.strip())
+                            carrito = [
+                                {
+                                    "codigo": it["id"],
+                                    "nombre": it["nombre"],
+                                    "cantidad": it["cantidad"],
+                                    "precio_unit": it["precio_final"],
+                                }
+                                for it in st.session_state.carrito
+                            ]
+                            exito, resultado = negocio.crear_pedido_cliente(
+                                nombre=f_nombre.strip(),
+                                whatsapp=f_fono.strip(),
+                                carrito=carrito,
+                                codigo_yape=f_operacion.strip(),
+                            )
 
                             if exito:
-                                st.session_state.ultimo_pedido = resultado
+                                pedido_guardado = dict(resultado)
+                                pedido_guardado["cliente"] = f_nombre.strip()
+                                pedido_guardado["whatsapp"] = f_fono.strip()
+                                pedido_guardado["metodo_pago"] = f_metodo
+                                pedido_guardado["codigo_yape"] = f_operacion.strip()
+                                pedido_guardado["items"] = carrito
+                                st.session_state.ultimo_pedido = pedido_guardado
                                 st.session_state.carrito = []
                                 st.success("¡Tu pedido fue reservado con éxito!")
                                 st.rerun()
@@ -787,15 +1094,26 @@ def pagina_tienda():
             if st.session_state.ultimo_pedido is not None:
                 p_info = st.session_state.ultimo_pedido
                 st.markdown("<hr style='margin: 0.8rem 0; border: none; border-top: 1px solid #E5E7EB;'>", unsafe_allow_html=True)
-                st.markdown(f"""
-                <div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:12px; padding:0.8rem; margin-bottom:0.6rem;">
-                    <div style="font-size:0.9rem; font-weight:800; color:#065F46;">✅ ¡Reserva #{p_info.get('id')} Confirmada!</div>
-                    <div style="font-size:0.82rem; color:#047857; margin-top:0.25rem;">
-                        <strong>Hora límite de recojo:</strong> {p_info.get('hora_limite', 'En 30 minutos')}<br>
-                        <strong>Total:</strong> S/ {float(p_info.get('total', 0.0)):.2f}
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
+                st.markdown(
+                    '<div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:12px; padding:0.8rem; margin-bottom:0.6rem;">'
+                    f'<div style="font-size:0.9rem; font-weight:800; color:#065F46;">✅ ¡Reserva #{p_info.get("id")} Confirmada!</div>'
+                    '<div style="font-size:0.82rem; color:#047857; margin-top:0.25rem;">'
+                    f'<strong>Hora límite de recojo:</strong> {p_info.get("hora_limite", "En 30 minutos")}<br>'
+                    f'<strong>Total:</strong> S/ {float(p_info.get("total", 0.0)):.2f}'
+                    '</div>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
+
+                comprobante_txt = _generar_comprobante_pedido(p_info)
+                st.download_button(
+                    "🧾 Descargar Comprobante / Boleta",
+                    data=comprobante_txt,
+                    file_name=f"comprobante_reserva_{p_info.get('id', 'pedido')}.txt",
+                    mime="text/plain",
+                    use_container_width=True,
+                    key="btn_descargar_comprobante_tienda",
+                )
 
                 if p_info.get("link_whatsapp"):
                     st.link_button("📲 Avisar a la Bodega por WhatsApp", p_info["link_whatsapp"], use_container_width=True)
@@ -816,7 +1134,10 @@ def pagina_tienda():
     st.markdown("<hr style='border: none; border-top: 1px solid #E5E7EB; margin-bottom: 1.2rem;'>", unsafe_allow_html=True)
 
     with st.expander("💳 Consultar mi Cuenta / Fiado", expanded=False):
-        st.markdown("<p style='font-size:0.88rem; color:#4B5563;'>Ingresa tu DNI para consultar tu estado de cuenta de fiados pendientes y saldo disponible.</p>", unsafe_allow_html=True)
+        st.markdown(
+            "<p style='font-size:0.88rem; color:#4B5563;'>Ingresa tu DNI para consultar tu estado de cuenta de fiados pendientes y saldo disponible.</p>",
+            unsafe_allow_html=True,
+        )
         col_dni, col_btn_dni = st.columns([3, 1], vertical_alignment="bottom")
         with col_dni:
             dni_input = st.text_input("DNI del Cliente", max_chars=8, placeholder="Ej: 12345678", key="txt_dni_fiado")
@@ -832,19 +1153,20 @@ def pagina_tienda():
                     deuda_actual = float(res_fiado["deuda_actual"])
                     limite_credito = float(res_fiado["limite_credito"])
                     saldo_disponible = max(0.0, limite_credito - deuda_actual)
-                    st.markdown(f"""
-                    <div style="background:#F8F9FA; border:1px solid #E5E7EB; border-radius:10px; padding:0.8rem; margin-top:0.6rem;">
-                        <div style="font-weight:700; color:#054204;">Cliente: {res_fiado.get('nombre', '')}</div>
-                        <div style="font-size:0.9rem; margin-top:0.3rem;">Deuda pendiente: <strong style="color:#DC2626;">S/ {deuda_actual:.2f}</strong></div>
-                        <div style="font-size:0.9rem;">Límite de crédito: <strong>S/ {limite_credito:.2f}</strong></div>
-                        <div style="font-size:0.9rem;">Saldo disponible para fiar: <strong style="color:#1D6517;">S/ {saldo_disponible:.2f}</strong></div>
-                    </div>
-                    """, unsafe_allow_html=True)
+                    st.markdown(
+                        '<div style="background:#F8F9FA; border:1px solid #E5E7EB; border-radius:10px; padding:0.8rem; margin-top:0.6rem;">'
+                        f'<div style="font-weight:700; color:#054204;">Cliente: {html.escape(str(res_fiado.get("nombre", "")))}</div>'
+                        f'<div style="font-size:0.9rem; margin-top:0.3rem;">Deuda pendiente: <strong style="color:#DC2626;">S/ {deuda_actual:.2f}</strong></div>'
+                        f'<div style="font-size:0.9rem;">Límite de crédito: <strong>S/ {limite_credito:.2f}</strong></div>'
+                        f'<div style="font-size:0.9rem;">Saldo disponible para fiar: <strong style="color:#1D6517;">S/ {saldo_disponible:.2f}</strong></div>'
+                        '</div>',
+                        unsafe_allow_html=True,
+                    )
                 else:
                     st.info("No se encontró registro de cliente con ese DNI.")
 
     st.markdown(
-        "<div style='font-size:0.75rem; color:#9CA3AF; margin-top: 0.8rem;'>© 2026 MINIMARKET MARTITA • Sistema de Bodega Inteligente • Yanahuara, Arequipa</div>",
+        f"<div style='font-size:0.75rem; color:#9CA3AF; margin-top: 0.8rem;'>© 2026 MINIMARKET MARTITA • Sistema de Bodega Inteligente • {DIRECCION_OFICIAL}</div>",
         unsafe_allow_html=True,
     )
 
@@ -857,12 +1179,13 @@ def pagina_admin():
         st.markdown("<div style='height: 3rem;'></div>", unsafe_allow_html=True)
         _, col_login, _ = st.columns([1, 1.4, 1])
         with col_login:
-            st.markdown("""
-            <div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 1.4rem; margin-bottom: 0.8rem; box-shadow: 0 4px 15px rgba(0,0,0,0.06); text-align: center;">
-                <div style="font-weight:800; font-size:1.2rem; color:#054204; margin-bottom:0.25rem;">🔐 Administración — Minimarket Martita</div>
-                <div style="font-size:0.82rem; color:#6B7280;">Ingresa tus credenciales para gestionar el Minimarket</div>
-            </div>
-            """, unsafe_allow_html=True)
+            st.markdown(
+                '<div style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 1.4rem; margin-bottom: 0.8rem; box-shadow: 0 4px 15px rgba(0,0,0,0.06); text-align: center;">'
+                '<div style="font-weight:800; font-size:1.2rem; color:#054204; margin-bottom:0.25rem;">🔐 Administración — Minimarket Martita</div>'
+                '<div style="font-size:0.82rem; color:#6B7280;">Ingresa tus credenciales para gestionar el Minimarket</div>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
 
             with st.form("form_login_admin"):
                 u_input = st.text_input("Usuario", placeholder="admin")
@@ -880,8 +1203,11 @@ def pagina_admin():
     # 1. Cabecera con control de sesión y auto-actualización
     col_cab_t, col_cab_auto, col_cab_out = st.columns([5, 3, 2])
     with col_cab_t:
-        st.markdown("<h3 class='titulo-bodega' style='margin:0; padding:0; color: #111827; font-weight: 800;'>🏪 Bodega Express — Panel Dueña</h3>", unsafe_allow_html=True)
-        st.caption("Gestión integral de operaciones, inventario, pedidos web y finanzas.")
+        st.markdown(
+            "<h3 class='titulo-bodega' style='margin:0; padding:0; color: #111827; font-weight: 800;'>🏪 Minimarket Martita — Panel Dueña</h3>",
+            unsafe_allow_html=True,
+        )
+        st.caption(f"Gestión integral de operaciones, inventario, pedidos web y finanzas • {DIRECCION_OFICIAL}")
     with col_cab_auto:
         auto_refresh = st.checkbox("🔄 Auto-actualizar pedidos (30s)", value=False, key="chk_auto_refresh")
     with col_cab_out:
@@ -891,15 +1217,19 @@ def pagina_admin():
 
     st.write("")
 
-    # Organización en 3 pestañas táctiles
-    tab1, tab2, tab3 = st.tabs([
-        "🛒 1. Mostrador (POS) y Pedidos",
-        "📊 2. Inventario, Excel y Consultas",
-        "🎯 3. Simulador y Compra Óptima",
+    # Organización en 5 pestañas
+    tab1, tab2, tab3, tab4, tab5 = st.tabs([
+        "🛒 1. Mostrador (POS) y Pedidos Web",
+        "📦 2. Inventario (Crear, Editar y Auditoría)",
+        "🧾 3. Boletas, Clientes y Fiados",
+        "📊 4. Analítica de Ventas",
+        "🎯 5. Simulador y Compra Óptima",
     ])
 
+    dialogo_abierto = False
+
     # -----------------------------------------------------------------
-    # PESTAÑA 1: MOSTRADOR (POS) Y PEDIDOS
+    # PESTAÑA 1: MOSTRADOR (POS) Y PEDIDOS WEB
     # -----------------------------------------------------------------
     with tab1:
         st.markdown("#### ⚡ Venta Rápida Presencial (POS Mostrador)")
@@ -908,7 +1238,6 @@ def pagina_admin():
         if df_prod_panel.empty:
             st.warning("No hay productos registrados en el inventario. Por favor sube una plantilla Excel en la pestaña 2.")
         else:
-            # Lista formateada de productos disponibles
             opciones_productos = []
             mapa_productos = {}
             for _, r in df_prod_panel.iterrows():
@@ -922,9 +1251,9 @@ def pagina_admin():
             with c_pos2:
                 prod_data = mapa_productos[prod_seleccionado_lbl]
                 stock_limite = max(1, int(prod_data["stock_actual"]))
-                pos_cantidad = st.number_input("Cantidad:", min_value=1, max_value=max(1, stock_limite), value=1, step=1, key="pos_cant")
+                pos_cantidad = st.number_input("Cantidad:", min_value=1, max_value=stock_limite, value=1, step=1, key="pos_cant")
             with c_pos3:
-                pos_metodo = st.selectbox("Método de Pago:", ["Efectivo", "Yape/Plin", "Fiado"], key="pos_metodo")
+                pos_metodo = st.selectbox("Método de Pago:", ["Efectivo", "Yape", "Fiado"], key="pos_metodo")
 
             dni_fiado_val = ""
             nom_fiado_val = ""
@@ -946,23 +1275,70 @@ def pagina_admin():
                         dni_fiado=dni_fiado_val.strip(),
                         nombre_fiado=nom_fiado_val.strip(),
                     )
-                    st.success(
-                        f"✅ Venta registrada: {res_venta['cantidad']}x {res_venta['nombre']} | Total: S/ {res_venta['total']:.2f} ({res_venta['metodo_pago']}). Stock restante: {res_venta['stock_restante']}"
-                    )
-                    if res_venta.get("deuda_fiado_actual") is not None:
-                        st.info(f"💳 Saldo fiado total de {dni_fiado_val}: S/ {res_venta['deuda_fiado_actual']:.2f}")
+                    res_venta["dni_fiado_ref"] = dni_fiado_val.strip()
+                    st.session_state.ultima_venta_pos = res_venta
                     st.rerun()
                 except Exception as e:
                     st.error(f"Error al registrar venta: {e}")
+
+        if st.session_state.ultima_venta_pos is not None:
+            rv = st.session_state.ultima_venta_pos
+            boleta_pos = rv.get("boleta")
+            num_boleta_pos = boleta_pos.get("numero_boleta") if isinstance(boleta_pos, dict) else None
+            msg_boleta = f" | Boleta emitida: **{num_boleta_pos}**" if num_boleta_pos else ""
+            st.success(
+                f"✅ Venta registrada: {rv['cantidad']}x {rv['nombre']} | Total: S/ {rv['total']:.2f} ({rv['metodo_pago']}). Stock restante: {rv['stock_restante']}{msg_boleta}"
+            )
+            if rv.get("deuda_fiado_actual") is not None:
+                st.info(f"💳 Saldo fiado total de {rv.get('dni_fiado_ref', '')}: S/ {rv['deuda_fiado_actual']:.2f}")
+            if isinstance(boleta_pos, dict):
+                c_dl_pos, c_clr_pos = st.columns([3, 1])
+                with c_dl_pos:
+                    st.download_button(
+                        label=f"🧾 Descargar Boleta {num_boleta_pos or ''}",
+                        data=_generar_texto_boleta(boleta_pos),
+                        file_name=f"{num_boleta_pos or 'boleta_pos'}.txt",
+                        mime="text/plain",
+                        use_container_width=True,
+                        key="btn_dl_boleta_pos",
+                    )
+                with c_clr_pos:
+                    if st.button("Ocultar", key="btn_ocultar_boleta_pos", use_container_width=True):
+                        st.session_state.ultima_venta_pos = None
+                        st.rerun()
 
         st.write("")
         st.markdown("---")
 
         # Lista de Pedidos Web por Recoger
         st.markdown("#### 📦 Pedidos Web por Recoger")
+
+        if st.session_state.ultima_entrega_web is not None:
+            ent = st.session_state.ultima_entrega_web
+            bol_ent = ent.get("boleta") if isinstance(ent, dict) else None
+            num_bol_ent = bol_ent.get("numero_boleta", "") if isinstance(bol_ent, dict) else ""
+            st.success(
+                f"✅ ¡Pedido #{ent.get('pedido_id')} marcado como Entregado! Venta registrada."
+                + (f" Boleta generada: **{num_bol_ent}**" if num_bol_ent else "")
+            )
+            if isinstance(bol_ent, dict):
+                c_dl_web, c_clr_web = st.columns([3, 1])
+                with c_dl_web:
+                    st.download_button(
+                        label=f"🧾 Descargar Boleta {num_bol_ent}",
+                        data=_generar_texto_boleta(bol_ent),
+                        file_name=f"{num_bol_ent or 'boleta_web'}.txt",
+                        mime="text/plain",
+                        use_container_width=True,
+                        key="btn_dl_boleta_web_entrega",
+                    )
+                with c_clr_web:
+                    if st.button("Ocultar", key="btn_ocultar_entrega_web", use_container_width=True):
+                        st.session_state.ultima_entrega_web = None
+                        st.rerun()
+
         df_pedidos = negocio.obtener_pedidos()
 
-        # Alerta si hay pedidos en estado 'Reservado'
         pedidos_reservados = []
         if not df_pedidos.empty and "estado" in df_pedidos.columns:
             for _, ped_row in df_pedidos.iterrows():
@@ -971,29 +1347,25 @@ def pagina_admin():
 
         if pedidos_reservados:
             st.markdown(
-                f"""
-                <div class='order-alert'>
-                    <strong>🔔 ¡Alerta de Pedidos Web!</strong> Hay <strong>{len(pedidos_reservados)}</strong> pedido(s) en estado <strong>'Reservado'</strong> pendientes de entrega.
-                </div>
-                """,
+                f'<div class="order-alert">'
+                f'<strong>🔔 ¡Alerta de Pedidos Web!</strong> Hay <strong>{len(pedidos_reservados)}</strong> pedido(s) en estado <strong>\'Reservado\'</strong> pendientes de entrega.'
+                f'</div>',
                 unsafe_allow_html=True,
             )
 
         if df_pedidos.empty:
             st.info("No hay pedidos web registrados en el historial.")
         else:
-            # Mostrar cada pedido en tarjetas ordenadas
             for _, p_row in df_pedidos.iterrows():
                 p_id = int(p_row["id"])
                 p_estado = str(p_row.get("estado", "")).strip()
-                p_cli = p_row.get("cliente", "")
-                p_wsp = p_row.get("whatsapp", "")
+                p_cli = str(p_row.get("cliente", ""))
+                p_wsp = str(p_row.get("whatsapp", ""))
                 p_tot = float(p_row.get("total", 0.0))
-                p_items = p_row.get("resumen_items", "")
+                p_items = str(p_row.get("resumen_items", "") or "")
                 p_yape = str(p_row.get("codigo_yape", "")).strip()
                 p_fecha = str(p_row.get("fecha_creacion", ""))
 
-                # Color de estado
                 color_estado = "#64748b"
                 if p_estado == "Reservado":
                     color_estado = "#f59e0b"
@@ -1002,36 +1374,51 @@ def pagina_admin():
                 elif p_estado in ("Cancelado", "Expirado"):
                     color_estado = "#ef4444"
 
-                with st.container():
-                    st.markdown(
-                        f"""
-                        <div style='background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; margin-bottom: 10px;'>
-                            <div style='display: flex; justify-content: space-between; align-items: center;'>
-                                <strong>Pedido #{p_id} — {p_cli}</strong>
-                                <span style='background: {color_estado}; color: white; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: bold;'>{p_estado}</span>
-                            </div>
-                            <div style='font-size: 0.85rem; color: #475569; margin-top: 4px;'>
-                                📱 Tel: <strong>{p_wsp}</strong> | 📅 {p_fecha} | 💰 <strong>S/ {p_tot:.2f}</strong>
-                            </div>
-                            <div style='font-size: 0.85rem; color: #1e293b; margin-top: 4px;'>
-                                🛒 <em>{p_items}</em>
-                            </div>
-                            <div style='font-size: 0.8rem; color: #64748b; margin-top: 2px;'>
-                                📲 Yape/Plin: <strong>{p_yape if p_yape and p_yape.lower() not in ('nan', 'none', '') else 'Sin código (Pago en efectivo)'}</strong>
-                            </div>
-                        </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
+                items_lista = [it.strip() for it in p_items.split(",") if it.strip()]
+                if items_lista:
+                    lis_html = "".join(f"<li>{html.escape(it)}</li>" for it in items_lista)
+                    items_ul_html = f'<ul style="margin: 4px 0 4px 18px; padding: 0; color: #1e293b;">{lis_html}</ul>'
+                else:
+                    items_ul_html = '<div style="color:#64748b; margin-top:4px;">Sin detalle de ítems</div>'
 
-                    # Botones de acción táctiles si el pedido está Reservado
+                yape_txt = (
+                    html.escape(p_yape)
+                    if p_yape and p_yape.lower() not in ("nan", "none", "")
+                    else "Sin código (Pago en efectivo)"
+                )
+
+                with st.container():
+                    pedido_card_html = (
+                        '<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; margin-bottom: 10px;">'
+                        '<div style="display: flex; justify-content: space-between; align-items: center;">'
+                        f'<strong>Pedido #{p_id} — {html.escape(p_cli)}</strong>'
+                        f'<span style="background: {color_estado}; color: white; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: bold;">{html.escape(p_estado)}</span>'
+                        '</div>'
+                        '<div style="font-size: 0.85rem; color: #475569; margin-top: 4px;">'
+                        f'📱 Tel: <strong>{html.escape(p_wsp)}</strong> | 📅 {html.escape(p_fecha)} | 💰 <strong>S/ {p_tot:.2f}</strong>'
+                        '</div>'
+                        '<div style="font-size: 0.85rem; color: #1e293b; margin-top: 6px;">'
+                        '<strong>🛒 Productos:</strong>'
+                        f'{items_ul_html}'
+                        '</div>'
+                        '<div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">'
+                        f'📲 Yape: <strong>{yape_txt}</strong>'
+                        '</div>'
+                        '</div>'
+                    )
+                    st.markdown(pedido_card_html, unsafe_allow_html=True)
+
                     if p_estado == "Reservado":
                         c_entregar, c_cancelar = st.columns(2)
                         with c_entregar:
                             if st.button("✅ Confirmar Entrega", key=f"btn_entregar_{p_id}", type="primary", use_container_width=True):
                                 try:
-                                    negocio.gestionar_pedido_duena(p_id, "Entregado")
-                                    st.success(f"¡Pedido #{p_id} marcado como Entregado! Venta registrada.")
+                                    res_ent = negocio.gestionar_pedido_duena(p_id, "Entregado")
+                                    st.session_state.ultima_entrega_web = (
+                                        res_ent
+                                        if isinstance(res_ent, dict)
+                                        else {"pedido_id": p_id, "estado": "Entregado"}
+                                    )
                                     st.rerun()
                                 except Exception as e:
                                     st.error(f"Error al entregar pedido: {e}")
@@ -1044,50 +1431,20 @@ def pagina_admin():
                                 except Exception as e:
                                     st.error(f"Error al cancelar: {e}")
 
-        st.write("")
-        st.markdown("---")
-
-        # Formulario rápido para registrar abonos de fiados
-        st.markdown("#### 💳 Registrar Abono a Cuenta Fiada")
-        c_ab1, c_ab2, c_ab3 = st.columns([2, 2, 2])
-        with c_ab1:
-            abono_dni = st.text_input("DNI del Cliente *", max_chars=12, key="abono_dni_input")
-        with c_ab2:
-            abono_nom = st.text_input("Nombre del Cliente", key="abono_nom_input")
-        with c_ab3:
-            abono_monto = st.number_input("Monto del Abono (S/) *", min_value=0.50, value=10.0, step=1.0, key="abono_monto_input")
-
-        if st.button("📥 Registrar Abono", type="primary", use_container_width=True, key="btn_abono_submit"):
-            if not abono_dni.strip():
-                st.warning("Debes ingresar el DNI del cliente.")
-            else:
-                try:
-                    nueva_deuda = negocio.abonar_fiado(
-                        dni=abono_dni.strip(),
-                        nombre=abono_nom.strip(),
-                        monto_abono=float(abono_monto),
-                    )
-                    st.success(f"✅ Abono de S/ {abono_monto:.2f} registrado con éxito. Nueva deuda actual de {abono_dni.strip()}: S/ {nueva_deuda:.2f}")
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Error al registrar abono: {e}")
-
-        st.write("")
-        st.markdown("---")
-        st.markdown("#### 💰 Ingresos por Método de Pago")
-        df_pagos = negocio.obtener_resumen_ventas_metodo()
-        if not df_pagos.empty:
-            st.bar_chart(df_pagos)
-        else:
-            st.info("Aún no hay ventas registradas para mostrar ingresos por método de pago.")
-
     # -----------------------------------------------------------------
-    # PESTAÑA 2: INVENTARIO, EXCEL Y CONSULTAS
+    # PESTAÑA 2: INVENTARIO (CREAR, EDITAR Y AUDITORÍA)
     # -----------------------------------------------------------------
     with tab2:
+        if st.session_state.msg_inv_auditoria is not None:
+            tipo_msg, texto_msg = st.session_state.msg_inv_auditoria
+            st.session_state.msg_inv_auditoria = None
+            if tipo_msg == "success":
+                st.success(texto_msg)
+            else:
+                st.error(texto_msg)
+
         df_panel = negocio.obtener_panel_dueno()
 
-        # 4 Tarjetas KPI (st.metric) calculadas con funciones puras de Python
         total_skus = len(df_panel)
         capital_total = sum(float(r["valor_inventario"]) for _, r in df_panel.iterrows()) if not df_panel.empty else 0.0
         alertas_rop = sum(1 for _, r in df_panel.iterrows() if r.get("estado_stock") == "REPONER URGENTE") if not df_panel.empty else 0
@@ -1098,19 +1455,11 @@ def pagina_admin():
         k1.metric("Total Productos", f"{total_skus} SKUs")
         k2.metric("Capital Invertido", f"S/ {capital_total:,.2f}")
         k3.metric("Alertas ROP", f"{alertas_rop} por reponer")
-        k4.metric("Vencidos / FEFO", f"{vencidos_urgentes} en riesgo")
-
-        st.write("")
-        st.markdown("#### 📊 Valorización de Inventario por Categoría")
-        df_val = negocio.obtener_resumen_financiero_categorias()
-        if not df_val.empty:
-            st.bar_chart(df_val)
-        else:
-            st.info("No hay datos de inventario para mostrar la valorización por categoría.")
+        k4.metric("Vencidos / Alerta", f"{vencidos_urgentes} en riesgo")
 
         st.write("")
 
-        # Bloque desplegable para descargar el Excel semilla y subir el .xlsx
+        # Desplegable Plantilla Semilla / Importación Masiva Excel
         with st.expander("📥 / 📤 Plantilla Semilla e Importación Masiva Excel"):
             st.markdown("Descarga la plantilla oficial estandarizada de 12 columnas o sube tu archivo actualizado:")
             c_desc, c_sub = st.columns([1, 1])
@@ -1131,11 +1480,11 @@ def pagina_admin():
                     if st.button("🚀 Procesar e Importar Inventario", type="primary", use_container_width=True):
                         try:
                             res_procesamiento = negocio.procesar_excel_inventario(archivo_excel.getvalue())
-                            st.success(
-                                f"✅ Archivo procesado correctamente:\n"
-                                f"• Filas procesadas: {res_procesamiento['procesados']}\n"
-                                f"• Filas corregidas/limpiadas: {res_procesamiento['corregidos']}\n"
-                                f"• Costos estimados automáticamente: {res_procesamiento['costos_estimados']}"
+                            st.session_state.msg_inv_auditoria = (
+                                "success",
+                                f"✅ Archivo procesado: {res_procesamiento['procesados']} filas procesadas, "
+                                f"{res_procesamiento['corregidos']} corregidas, "
+                                f"{res_procesamiento['costos_estimados']} costos estimados.",
                             )
                             st.rerun()
                         except Exception as e:
@@ -1143,71 +1492,250 @@ def pagina_admin():
 
         st.write("")
 
-        # Desplegable para agregar o actualizar productos manualmente
-        with st.expander("➕ Agregar o Actualizar Producto", expanded=False):
-            with st.form("form_producto_manual"):
-                st.markdown("##### 📝 Registro / Actualización Individual de Producto")
-                st.caption("Completa los datos del producto. Si el código ya existe, se actualizará su información.")
+        # Bloque 1: Registrar Producto Nuevo
+        ver_new = st.session_state.new_form_ver
+        with st.expander("➕ Registrar Producto Nuevo", expanded=False):
+            st.caption("Crea un producto nuevo en el catálogo. El código no debe existir previamente en inventario.")
+            codigo_sugerido = negocio.sugerir_siguiente_codigo()
 
-                c_m1, c_m2, c_m3 = st.columns([2, 4, 3])
-                with c_m1:
-                    codigo_sugerido = negocio.sugerir_siguiente_codigo()
-                    cod_man = st.text_input("Código *", value=codigo_sugerido, key="man_prod_cod", help="Código único del producto (ej: P054)")
-                with c_m2:
-                    nom_man = st.text_input("Nombre del Producto *", placeholder="Ej: Arroz Extra Costeño 1kg", key="man_prod_nom")
-                with c_m3:
-                    cat_man = st.selectbox(
-                        "Categoría *",
-                        ["Abarrotes", "Aceites", "Carnes y Huevos", "Cuidado Personal", "Frescos", "Galletas y Snacks", "Limpieza", "Lácteos", "Mascotas"],
-                        key="man_prod_cat",
-                    )
+            c_n1, c_n2, c_n3 = st.columns([2, 4, 3])
+            with c_n1:
+                cod_new = st.text_input(
+                    "Código *",
+                    value=codigo_sugerido,
+                    key=f"new_prod_cod_{ver_new}",
+                    help="Código único del producto (ej: P054)",
+                )
+            with c_n2:
+                nom_new = st.text_input(
+                    "Nombre del Producto *",
+                    placeholder="Ej: Arroz Extra Costeño 1kg",
+                    key=f"new_prod_nom_{ver_new}",
+                )
+            with c_n3:
+                cat_new = st.selectbox("Categoría *", CATEGORIAS_OFICIALES, key=f"new_prod_cat_{ver_new}")
 
-                c_m4, c_m5, c_m6 = st.columns(3)
-                with c_m4:
-                    prov_man = st.text_input("Proveedor", value="Distribuidor General", key="man_prod_prov")
-                with c_m5:
-                    unid_man = st.text_input("Unidad de Compra", value="Unidad", placeholder="Caja, Fardo, Paquete, Unidad", key="man_prod_unid")
-                with c_m6:
-                    factor_man = st.number_input("Factor de Conversión (unid/paquete) *", min_value=1, value=1, step=1, key="man_prod_factor")
+            cod_new_limpio = cod_new.strip()
+            prod_ya_existe = negocio.obtener_producto_por_codigo(cod_new_limpio) if cod_new_limpio else None
+            if prod_ya_existe is not None:
+                st.warning(
+                    f"⚠️ El código '{cod_new_limpio}' ya existe ({prod_ya_existe.get('nombre', '')}). "
+                    "Bloqueamos la creación para evitar sobrescribirlo; usa '✏️ Actualizar Producto Existente'."
+                )
 
-                c_m7, c_m8, c_m9 = st.columns(3)
-                with c_m7:
-                    costo_man = st.number_input("Costo Paquete (S/) *", min_value=0.01, value=10.00, step=1.00, format="%.2f", key="man_prod_costo")
-                with c_m8:
-                    precio_man = st.number_input("Precio Venta Unitario (S/) *", min_value=0.01, value=12.00, step=0.50, format="%.2f", key="man_prod_precio")
-                with c_m9:
-                    stock_act_man = st.number_input("Stock Actual (unid) *", min_value=0, value=10, step=1, key="man_prod_stock_act")
+            c_n4, c_n5, c_n6 = st.columns(3)
+            with c_n4:
+                prov_new = st.text_input("Proveedor", value="Distribuidor General", key=f"new_prod_prov_{ver_new}")
+            with c_n5:
+                unid_new = st.text_input(
+                    "Unidad de Compra",
+                    value="Unidad",
+                    placeholder="Caja, Fardo, Paquete, Unidad",
+                    key=f"new_prod_unid_{ver_new}",
+                )
+            with c_n6:
+                factor_new = st.number_input(
+                    "Factor de Conversión (unid/paquete) *",
+                    min_value=1,
+                    value=1,
+                    step=1,
+                    key=f"new_prod_factor_{ver_new}",
+                )
 
-                c_m10, c_m11, c_m12 = st.columns(3)
-                with c_m10:
-                    stock_min_man = st.number_input("Stock Mínimo (referencial)", min_value=0, value=2, step=1, key="man_prod_stock_min")
-                with c_m11:
-                    venc_man = st.date_input("Fecha de Vencimiento *", key="man_prod_venc")
-                with c_m12:
-                    img_man = st.text_input("URL de Imagen (opcional)", placeholder="https://...", key="man_prod_img")
+            c_n7, c_n8, c_n9 = st.columns(3)
+            with c_n7:
+                costo_new = st.number_input(
+                    "Costo Paquete (S/) *",
+                    min_value=0.01,
+                    value=10.00,
+                    step=1.00,
+                    format="%.2f",
+                    key=f"new_prod_costo_{ver_new}",
+                )
+            with c_n8:
+                precio_new = st.number_input(
+                    "Precio Venta Unitario (S/) *",
+                    min_value=0.01,
+                    value=12.00,
+                    step=0.50,
+                    format="%.2f",
+                    key=f"new_prod_precio_{ver_new}",
+                )
+            with c_n9:
+                stock_act_new = st.number_input(
+                    "Stock Actual (unid) *",
+                    min_value=0,
+                    value=10,
+                    step=1,
+                    key=f"new_prod_stock_act_{ver_new}",
+                )
 
-                btn_guardar_manual = st.form_submit_button("💾 Guardar Producto", type="primary", use_container_width=True)
-                if btn_guardar_manual:
-                    exito, mensaje = negocio.registrar_producto_manual(
-                        codigo=cod_man.strip(),
-                        nombre=nom_man.strip(),
-                        categoria=cat_man,
-                        unidad_compra=unid_man.strip(),
-                        factor_conversion=int(factor_man),
-                        costo_paquete=float(costo_man),
-                        precio_venta_unit=float(precio_man),
-                        stock_actual=int(stock_act_man),
-                        stock_minimo=int(stock_min_man) if stock_min_man > 0 else None,
-                        fecha_vencimiento=venc_man,
-                        proveedor=prov_man.strip(),
-                        imagen_url=img_man.strip(),
-                    )
-                    if exito:
-                        st.success(f"✅ {mensaje}")
-                        time.sleep(1)
-                        st.rerun()
-                    else:
-                        st.error(f"❌ {mensaje}")
+            c_n10, c_n11, c_n12 = st.columns(3)
+            with c_n10:
+                stock_min_new = st.number_input(
+                    "Stock Mínimo (referencial)",
+                    min_value=0,
+                    value=2,
+                    step=1,
+                    key=f"new_prod_stock_min_{ver_new}",
+                )
+            with c_n11:
+                venc_new = st.date_input("Fecha de Vencimiento *", key=f"new_prod_venc_{ver_new}")
+            with c_n12:
+                img_new = st.text_input("URL de Imagen (opcional)", placeholder="https://...", key=f"new_prod_img_{ver_new}")
+
+            if st.button(
+                "💾 Registrar Producto",
+                type="primary",
+                use_container_width=True,
+                disabled=(prod_ya_existe is not None),
+                key="btn_registrar_prod_nuevo",
+            ):
+                if not cod_new_limpio:
+                    st.error("El código del producto es obligatorio.")
+                elif not nom_new.strip():
+                    st.error("El nombre del producto es obligatorio.")
+                elif negocio.obtener_producto_por_codigo(cod_new_limpio) is not None:
+                    st.warning(f"⚠️ El código '{cod_new_limpio}' ya existe en el inventario.")
+                else:
+                    datos_nuevo = {
+                        "codigo": cod_new_limpio,
+                        "nombre": nom_new.strip(),
+                        "categoria": cat_new,
+                        "unidad_compra": unid_new.strip() or "Unidad",
+                        "factor_conversion": int(factor_new),
+                        "costo_paquete": float(costo_new),
+                        "precio_venta_unit": float(precio_new),
+                        "stock_actual": int(stock_act_new),
+                        "stock_minimo": int(stock_min_new) if stock_min_new > 0 else None,
+                        "fecha_vencimiento": venc_new,
+                        "proveedor": prov_new.strip() or "Distribuidor General",
+                        "imagen_url": img_new.strip(),
+                    }
+                    dialogo_abierto = True
+                    _dialog_confirmar_creacion(datos_nuevo)
+
+        # Bloque 2: Actualizar Producto Existente
+        ver_edit = st.session_state.edit_form_ver
+        with st.expander("✏️ Actualizar Producto Existente", expanded=False):
+            st.caption("Busca por nombre o código y selecciona un producto para precargar y editar sus datos.")
+            busq_edit = st.text_input(
+                "Buscar producto por nombre o código:",
+                placeholder="Ej: Leche, P001, arroz...",
+                key="edit_busqueda_prod",
+            )
+            df_coinc = negocio.buscar_productos_coincidencias(busq_edit)
+
+            if df_coinc.empty:
+                st.info("No se encontraron productos coincidentes.")
+            else:
+                opciones_edit = [f"{r['codigo']} — {r['nombre']}" for _, r in df_coinc.iterrows()]
+                sel_edit = st.selectbox("Coincidencias encontradas:", opciones_edit, key="edit_select_prod")
+                cod_edit_sel = sel_edit.split(" — ")[0].strip()
+                prod_sel = negocio.obtener_producto_por_codigo(cod_edit_sel)
+
+                if prod_sel is not None:
+                    suf = f"{cod_edit_sel}_{ver_edit}"
+                    cat_actual = prod_sel.get("categoria", "")
+                    idx_cat = CATEGORIAS_OFICIALES.index(cat_actual) if cat_actual in CATEGORIAS_OFICIALES else 0
+
+                    c_e1, c_e2, c_e3 = st.columns([2, 4, 3])
+                    with c_e1:
+                        st.text_input("Código", value=prod_sel["codigo"], disabled=True, key=f"edit_cod_{suf}")
+                    with c_e2:
+                        nom_edit = st.text_input("Nombre del Producto *", value=prod_sel["nombre"], key=f"edit_nom_{suf}")
+                    with c_e3:
+                        cat_edit = st.selectbox("Categoría *", CATEGORIAS_OFICIALES, index=idx_cat, key=f"edit_cat_{suf}")
+
+                    c_e4, c_e5, c_e6 = st.columns(3)
+                    with c_e4:
+                        prov_edit = st.text_input(
+                            "Proveedor",
+                            value=prod_sel.get("proveedor") or "Distribuidor General",
+                            key=f"edit_prov_{suf}",
+                        )
+                    with c_e5:
+                        unid_edit = st.text_input(
+                            "Unidad de Compra",
+                            value=prod_sel.get("unidad_compra") or "Unidad",
+                            key=f"edit_unid_{suf}",
+                        )
+                    with c_e6:
+                        factor_edit = st.number_input(
+                            "Factor de Conversión (unid/paquete) *",
+                            min_value=1,
+                            value=max(1, int(prod_sel.get("factor_conversion", 1))),
+                            step=1,
+                            key=f"edit_factor_{suf}",
+                        )
+
+                    c_e7, c_e8, c_e9 = st.columns(3)
+                    with c_e7:
+                        costo_edit = st.number_input(
+                            "Costo Paquete (S/) *",
+                            min_value=0.01,
+                            value=max(0.01, float(prod_sel.get("costo_paquete", 1.0))),
+                            step=0.50,
+                            format="%.2f",
+                            key=f"edit_costo_{suf}",
+                        )
+                    with c_e8:
+                        precio_edit = st.number_input(
+                            "Precio Venta Unitario (S/) *",
+                            min_value=0.01,
+                            value=max(0.01, float(prod_sel.get("precio_venta_unit", 1.5))),
+                            step=0.20,
+                            format="%.2f",
+                            key=f"edit_precio_{suf}",
+                        )
+                    with c_e9:
+                        stock_act_edit = st.number_input(
+                            "Stock Actual (unid) *",
+                            min_value=0,
+                            value=max(0, int(prod_sel.get("stock_actual", 0))),
+                            step=1,
+                            key=f"edit_stock_act_{suf}",
+                        )
+
+                    c_e10, c_e11, c_e12 = st.columns(3)
+                    with c_e10:
+                        stock_min_edit = st.number_input(
+                            "Stock Mínimo (referencial)",
+                            min_value=0,
+                            value=max(0, int(prod_sel.get("stock_minimo", 2))),
+                            step=1,
+                            key=f"edit_stock_min_{suf}",
+                        )
+                    with c_e11:
+                        fecha_pre = _parsear_fecha_segura(prod_sel.get("fecha_vencimiento", ""))
+                        venc_edit = st.date_input("Fecha de Vencimiento *", value=fecha_pre, key=f"edit_venc_{suf}")
+                    with c_e12:
+                        img_edit = st.text_input(
+                            "URL de Imagen (opcional)",
+                            value=prod_sel.get("imagen_url") or "",
+                            key=f"edit_img_{suf}",
+                        )
+
+                    if st.button("💾 Guardar Cambios", type="primary", use_container_width=True, key="btn_guardar_cambios_prod"):
+                        if not nom_edit.strip():
+                            st.error("El nombre del producto no puede estar vacío.")
+                        else:
+                            datos_edit = {
+                                "codigo": cod_edit_sel,
+                                "nombre": nom_edit.strip(),
+                                "categoria": cat_edit,
+                                "unidad_compra": unid_edit.strip() or "Unidad",
+                                "factor_conversion": int(factor_edit),
+                                "costo_paquete": float(costo_edit),
+                                "precio_venta_unit": float(precio_edit),
+                                "stock_actual": int(stock_act_edit),
+                                "stock_minimo": int(stock_min_edit) if stock_min_edit > 0 else None,
+                                "fecha_vencimiento": venc_edit,
+                                "proveedor": prov_edit.strip() or "Distribuidor General",
+                                "imagen_url": img_edit.strip(),
+                            }
+                            dialogo_abierto = True
+                            _dialog_confirmar_actualizacion(prod_sel, datos_edit)
 
         st.write("")
 
@@ -1215,7 +1743,6 @@ def pagina_admin():
         st.markdown("#### ⚙️ Operaciones Rápidas de Inventario")
         f_rep, f_prec, f_merm = st.columns(3)
 
-        # Formulario 1: Reponer Compra
         with f_rep:
             with st.container():
                 st.markdown("<div style='background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px;'>", unsafe_allow_html=True)
@@ -1230,7 +1757,8 @@ def pagina_admin():
                     if st.button("Registrar Ingreso", key="btn_rep_submit", use_container_width=True):
                         try:
                             nuevo_stk, alerta_m = negocio.registrar_compra_mercaderia(cod_rep_val, int(cajas_rep), float(costo_rep))
-                            st.success(f"Stock actualizado a {nuevo_stk} unid. {alerta_m}")
+                            st.session_state.msg_inv_auditoria = ("success", f"Stock de {cod_rep_val} actualizado a {nuevo_stk} unid. {alerta_m}")
+                            st.session_state.edit_form_ver += 1
                             st.rerun()
                         except Exception as e:
                             st.error(f"Error: {e}")
@@ -1238,7 +1766,6 @@ def pagina_admin():
                     st.caption("Sin productos.")
                 st.markdown("</div>", unsafe_allow_html=True)
 
-        # Formulario 2: Cambiar Precio de Venta
         with f_prec:
             with st.container():
                 st.markdown("<div style='background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px;'>", unsafe_allow_html=True)
@@ -1247,7 +1774,7 @@ def pagina_admin():
                     codigos_prec_list = [f"{r['codigo']} — {r['nombre']}" for _, r in df_panel.iterrows()]
                     cod_prec_sel = st.selectbox("Producto:", codigos_prec_list, key="prec_cod_sel")
                     cod_prec_val = cod_prec_sel.split(" — ")[0].strip()
-                    
+
                     prod_match = None
                     for _, r in df_panel.iterrows():
                         if r["codigo"] == cod_prec_val:
@@ -1262,7 +1789,8 @@ def pagina_admin():
                     if st.button("Actualizar Precio", key="btn_prec_submit", use_container_width=True):
                         try:
                             negocio.cambiar_precio_publico(cod_prec_val, float(nuevo_p_val))
-                            st.success("¡Precio actualizado exitosamente!")
+                            st.session_state.msg_inv_auditoria = ("success", f"¡Precio de {cod_prec_val} actualizado a S/ {float(nuevo_p_val):.2f}!")
+                            st.session_state.edit_form_ver += 1
                             st.rerun()
                         except Exception as e:
                             st.error(f"Error: {e}")
@@ -1270,7 +1798,6 @@ def pagina_admin():
                     st.caption("Sin productos.")
                 st.markdown("</div>", unsafe_allow_html=True)
 
-        # Formulario 3: Reportar Merma / Vencido
         with f_merm:
             with st.container():
                 st.markdown("<div style='background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px;'>", unsafe_allow_html=True)
@@ -1285,7 +1812,8 @@ def pagina_admin():
                     if st.button("Registrar Pérdida", key="btn_merm_submit", use_container_width=True):
                         try:
                             perdida = negocio.reportar_merma_producto(cod_merm_val, int(cant_merm), motivo_merm)
-                            st.warning(f"Merma registrada. Pérdida calculada: S/ {perdida:.2f}")
+                            st.session_state.msg_inv_auditoria = ("success", f"Merma registrada en {cod_merm_val}. Pérdida calculada: S/ {perdida:.2f}")
+                            st.session_state.edit_form_ver += 1
                             st.rerun()
                         except Exception as e:
                             st.error(f"Error: {e}")
@@ -1300,7 +1828,6 @@ def pagina_admin():
         st.markdown("#### 💬 Consola de Consultas Inteligentes")
         st.caption("Haz preguntas en lenguaje natural sobre stock, vencimientos, márgenes o valor de inventario.")
 
-        # 4 botones rápidos
         b_q1, b_q2, b_q3, b_q4 = st.columns(4)
         pregunta_ejecutar = ""
         with b_q1:
@@ -1316,7 +1843,6 @@ def pagina_admin():
             if st.button("💰 ¿Cuánto capital tengo?", use_container_width=True, key="btn_q_capital"):
                 pregunta_ejecutar = "¿Cuánto capital tengo invertido en inventario?"
 
-        # Cuadro de texto libre
         txt_libre = st.text_input(
             "Escribe tu consulta personalizada:",
             placeholder="Ej: ¿Qué productos de limpieza tenemos?, ¿Cuánto arroz queda?...",
@@ -1329,11 +1855,7 @@ def pagina_admin():
         if pregunta_ejecutar:
             resp_texto, df_resultado = negocio.responder_consulta(pregunta_ejecutar)
             st.markdown(
-                f"""
-                <div style='background: #eff6ff; border-left: 4px solid #3b82f6; padding: 12px 16px; border-radius: 8px; margin: 12px 0;'>
-                    {resp_texto}
-                </div>
-                """,
+                f'<div style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 12px 16px; border-radius: 8px; margin: 12px 0;">{resp_texto}</div>',
                 unsafe_allow_html=True,
             )
             if not df_resultado.empty:
@@ -1349,13 +1871,233 @@ def pagina_admin():
         else:
             st.dataframe(df_panel, use_container_width=True)
 
+        st.write("")
+        st.markdown("---")
+
+        # Historial de Cambios e Inventario (Auditoría Reversible)
+        st.markdown("#### 🕘 Historial de Cambios e Inventario (Auditoría Reversible)")
+        df_hist = negocio.obtener_historial_cambios()
+        if df_hist.empty:
+            st.info("Aún no hay cambios registrados en el historial de auditoría.")
+        else:
+            registros_hist = list(reversed(df_hist.to_dict(orient="records")))
+            for h_row in registros_hist:
+                c_id = int(h_row["id"])
+                c_fecha = str(h_row.get("fecha", ""))
+                c_cod = str(h_row.get("codigo_producto", ""))
+                c_nom = str(h_row.get("nombre_producto", ""))
+                c_acc = str(h_row.get("accion", ""))
+                c_res = str(h_row.get("resumen_cambio", ""))
+                es_revertido = int(h_row.get("revertido", 0)) != 0
+
+                badge_rev = (
+                    '<span style="background:#E5E7EB; color:#4B5563; padding:2px 8px; border-radius:6px; font-size:0.75rem; font-weight:700;">Revertido</span>'
+                    if es_revertido
+                    else '<span style="background:#DCFCE7; color:#166534; padding:2px 8px; border-radius:6px; font-size:0.75rem; font-weight:700;">Activo</span>'
+                )
+
+                col_h_info, col_h_btn = st.columns([5, 1.3], vertical_alignment="center")
+                with col_h_info:
+                    st.markdown(
+                        '<div style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; padding:0.7rem 0.9rem; margin-bottom:0.4rem;">'
+                        '<div style="display:flex; justify-content:space-between; align-items:center;">'
+                        f'<span><strong>#{c_id} • {html.escape(c_acc)}</strong> — <code>{html.escape(c_cod)}</code> {html.escape(c_nom)}</span>'
+                        f'{badge_rev}'
+                        '</div>'
+                        f'<div style="font-size:0.82rem; color:#4B5563; margin-top:0.25rem;">{html.escape(c_res)}</div>'
+                        f'<div style="font-size:0.75rem; color:#9CA3AF; margin-top:0.15rem;">📅 {html.escape(c_fecha)}</div>'
+                        '</div>',
+                        unsafe_allow_html=True,
+                    )
+                with col_h_btn:
+                    if not es_revertido:
+                        if st.button("↩️ Revertir", key=f"btn_rev_cambio_{c_id}", use_container_width=True):
+                            dialogo_abierto = True
+                            _dialog_confirmar_reversion(h_row)
+                    else:
+                        st.button("Revertido", disabled=True, key=f"btn_rev_dis_{c_id}", use_container_width=True)
+
     # -----------------------------------------------------------------
-    # PESTAÑA 3: SIMULADOR Y COMPRA ÓPTIMA
+    # PESTAÑA 3: BOLETAS, CLIENTES Y FIADOS
     # -----------------------------------------------------------------
     with tab3:
+        if st.session_state.msg_fiado_admin is not None:
+            st.success(st.session_state.msg_fiado_admin)
+            st.session_state.msg_fiado_admin = None
+
+        # 1. Historial de Boletas
+        st.markdown("#### 🧾 Historial de Boletas")
+        df_boletas = negocio.obtener_boletas()
+        if df_boletas.empty:
+            st.info("Aún no se han emitido boletas.")
+        else:
+            boletas_recs = list(reversed(df_boletas.to_dict(orient="records")))
+            cols_vista = [c for c in ["numero_boleta", "fecha", "cliente_nombre", "cliente_dni", "metodo_pago", "origen", "total"] if c in df_boletas.columns]
+            st.dataframe(df_boletas.iloc[::-1][cols_vista] if cols_vista else df_boletas.iloc[::-1], use_container_width=True)
+
+            opciones_bol = [
+                f"{b.get('numero_boleta', '')} — {b.get('cliente_nombre', 'Cliente General')} | S/ {float(b.get('total', 0.0)):.2f} ({b.get('fecha', '')})"
+                for b in boletas_recs
+            ]
+            sel_bol_lbl = st.selectbox("Selecciona una boleta para ver su detalle y descargar:", opciones_bol, key="sel_boleta_detalle")
+            idx_bol = opciones_bol.index(sel_bol_lbl)
+            bol_sel = boletas_recs[idx_bol]
+
+            c_b_det, c_b_dl = st.columns([3, 1.3], vertical_alignment="top")
+            with c_b_det:
+                items_bol = _parsear_items_boleta(bol_sel.get("items_json"))
+                items_bol_html = "".join(
+                    f"<li>{int(it.get('cantidad', 1))}x {html.escape(str(it.get('nombre', it.get('codigo', ''))))} — S/ {float(it.get('precio_unit', 0.0)):.2f} c/u</li>"
+                    for it in items_bol
+                    if isinstance(it, dict)
+                )
+                st.markdown(
+                    '<div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:0.9rem;">'
+                    f'<div style="font-weight:800; color:#054204;">Boleta {html.escape(str(bol_sel.get("numero_boleta", "")))}</div>'
+                    f'<div style="font-size:0.85rem; color:#475569; margin-top:0.25rem;">'
+                    f'👤 <strong>Cliente:</strong> {html.escape(str(bol_sel.get("cliente_nombre", "Cliente General")))} '
+                    f'| DNI: <strong>{html.escape(str(bol_sel.get("cliente_dni", "") or "-"))}</strong><br>'
+                    f'💳 <strong>Método:</strong> {html.escape(str(bol_sel.get("metodo_pago", "")))} '
+                    f'| 🏷️ <strong>Origen:</strong> {html.escape(str(bol_sel.get("origen", "")))} '
+                    f'| 📅 {html.escape(str(bol_sel.get("fecha", "")))}'
+                    '</div>'
+                    f'<ul style="margin:0.5rem 0 0.5rem 1.2rem; font-size:0.86rem;">{items_bol_html or "<li>Sin detalle</li>"}</ul>'
+                    f'<div style="font-weight:800; color:#1D6517;">Total: S/ {float(bol_sel.get("total", 0.0)):.2f}</div>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
+            with c_b_dl:
+                num_b = str(bol_sel.get("numero_boleta", "boleta"))
+                st.download_button(
+                    label=f"⬇️ Descargar {num_b}",
+                    data=_generar_texto_boleta(bol_sel),
+                    file_name=f"{num_b}.txt",
+                    mime="text/plain",
+                    use_container_width=True,
+                    key=f"btn_dl_bol_{num_b}",
+                )
+
+        st.write("")
+        st.markdown("---")
+
+        # 2. Historial de Clientes y Compras
+        st.markdown("#### 👥 Historial de Clientes y Compras")
+        df_clientes = negocio.obtener_historial_clientes()
+        if df_clientes.empty:
+            st.info("Aún no se registran compras asociadas a clientes.")
+        else:
+            st.dataframe(df_clientes, use_container_width=True)
+
+        st.write("")
+        st.markdown("---")
+
+        # 3. Consulta de Saldo por DNI y Abono a Cuenta Fiada
+        st.markdown("#### 🔍 Consulta de Saldo Fiado por DNI")
+        c_cdni, c_cbtn = st.columns([3, 1], vertical_alignment="bottom")
+        with c_cdni:
+            dni_cons_admin = st.text_input("DNI del Cliente a consultar:", max_chars=12, placeholder="Ej: 12345678", key="admin_cons_dni")
+        with c_cbtn:
+            btn_cons_admin = st.button("Consultar Saldo", use_container_width=True, key="btn_admin_cons_dni")
+
+        if btn_cons_admin:
+            if not dni_cons_admin.strip():
+                st.warning("Ingresa un número de DNI para consultar.")
+            else:
+                info_f = negocio.consultar_fiado(dni_cons_admin.strip())
+                if info_f is not None:
+                    deuda_act = float(info_f["deuda_actual"])
+                    lim_cred = float(info_f["limite_credito"])
+                    disp_cred = max(0.0, lim_cred - deuda_act)
+                    st.info(
+                        f"👤 **{info_f.get('nombre', '')}** (DNI {info_f.get('dni', '')}) — "
+                        f"Deuda actual: **S/ {deuda_act:.2f}** | Límite: S/ {lim_cred:.2f} | Disponible: S/ {disp_cred:.2f}"
+                    )
+                else:
+                    st.info("No se encontró cuenta de fiado registrada con ese DNI.")
+
+        st.write("")
+        st.markdown("#### 💳 Registrar Abono a Cuenta Fiada")
+        c_ab1, c_ab2, c_ab3 = st.columns([2, 2, 2])
+        with c_ab1:
+            abono_dni = st.text_input("DNI del Cliente *", max_chars=12, key="abono_dni_input")
+        with c_ab2:
+            abono_nom = st.text_input("Nombre del Cliente", key="abono_nom_input")
+        with c_ab3:
+            abono_monto = st.number_input("Monto del Abono (S/) *", min_value=0.50, value=10.0, step=1.0, key="abono_monto_input")
+
+        if st.button("📥 Registrar Abono", type="primary", use_container_width=True, key="btn_abono_submit"):
+            if not abono_dni.strip():
+                st.warning("Debes ingresar el DNI del cliente.")
+            else:
+                try:
+                    nueva_deuda = negocio.abonar_fiado(
+                        dni=abono_dni.strip(),
+                        nombre=abono_nom.strip(),
+                        monto_abono=float(abono_monto),
+                    )
+                    st.session_state.msg_fiado_admin = (
+                        f"✅ Abono de S/ {abono_monto:.2f} registrado con éxito. "
+                        f"Nueva deuda actual de {abono_dni.strip()}: S/ {nueva_deuda:.2f}"
+                    )
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Error al registrar abono: {e}")
+
+    # -----------------------------------------------------------------
+    # PESTAÑA 4: ANALÍTICA DE VENTAS
+    # -----------------------------------------------------------------
+    with tab4:
+        st.markdown("#### 📈 Tablero de Analítica Comercial e Inventario")
+
+        col_g1, col_g2 = st.columns(2)
+        with col_g1:
+            st.markdown("##### 📅 Ventas por Día de la Semana")
+            df_dia_sem = negocio.obtener_ventas_por_dia_semana()
+            if not df_dia_sem.empty:
+                st.bar_chart(df_dia_sem)
+            else:
+                st.info("Aún no hay ventas registradas por día de la semana.")
+
+        with col_g2:
+            st.markdown("##### 📆 Ventas por Mes")
+            df_mes = negocio.obtener_ventas_por_mes()
+            if not df_mes.empty:
+                st.bar_chart(df_mes)
+            else:
+                st.info("Aún no hay ventas registradas por mes.")
+
+        st.write("")
+        col_g3, col_g4 = st.columns(2)
+        with col_g3:
+            st.markdown("##### 🏆 Top Productos Más Vendidos")
+            df_top = negocio.obtener_top_productos_vendidos()
+            if not df_top.empty:
+                st.bar_chart(df_top)
+            else:
+                st.info("Aún no hay ventas registradas para calcular el Top de productos.")
+
+        with col_g4:
+            st.markdown("##### 💰 Ingresos por Método de Pago")
+            df_pagos = negocio.obtener_resumen_ventas_metodo()
+            if not df_pagos.empty:
+                st.bar_chart(df_pagos)
+            else:
+                st.info("Aún no hay ventas registradas para mostrar ingresos por método de pago.")
+
+        st.write("")
+        st.markdown("##### 📦 Valorización de Inventario por Categoría")
+        df_val = negocio.obtener_resumen_financiero_categorias()
+        if not df_val.empty:
+            st.bar_chart(df_val)
+        else:
+            st.info("No hay datos de inventario para mostrar la valorización por categoría.")
+
+    # -----------------------------------------------------------------
+    # PESTAÑA 5: SIMULADOR Y COMPRA ÓPTIMA
+    # -----------------------------------------------------------------
+    with tab5:
         df_panel_sim = negocio.obtener_panel_dueno()
 
-        # 1. Simulador de Precios y Márgenes
         st.markdown("#### 🎯 Simulador de Precios, Elasticidad y Márgenes")
         st.caption("Evalúa el impacto en la utilidad mensual antes de cambiar precios en tienda.")
 
@@ -1420,7 +2162,6 @@ def pagina_admin():
         st.write("")
         st.markdown("---")
 
-        # 2. Compra Óptima con Presupuesto
         st.markdown("#### 🧠 Compra Óptima de Reposición con Presupuesto")
         st.caption("Algoritmo industrial que prioriza quiebres de stock (ROP) y rentabilidad dentro de tu presupuesto.")
 
@@ -1436,7 +2177,7 @@ def pagina_admin():
         with c_btn_opt:
             st.write("")
             st.write("")
-            btn_calcular_opt = st.button("⚙️ Calcular Compra Óptima", type="primary", use_container_width=True, key="btn_calc_optima")
+            st.button("⚙️ Calcular Compra Óptima", type="primary", use_container_width=True, key="btn_calc_optima")
 
         df_rec, total_gastado, vuelto, msgs_prov = negocio.calcular_compra_optima(float(presupuesto_val))
 
@@ -1452,7 +2193,6 @@ def pagina_admin():
         else:
             st.dataframe(df_rec, use_container_width=True)
 
-            # Mensajes listos para copiar y enviar por WhatsApp a cada proveedor
             st.write("")
             st.markdown("##### 📲 Mensajes Listos para WhatsApp a Proveedores:")
             for prov_nombre, mensaje_texto in msgs_prov.items():
@@ -1469,16 +2209,17 @@ def pagina_admin():
         else:
             st.success("✅ No hay productos en alerta crítica de stock (todos superan su Punto de Reorden ROP).")
 
-    # -----------------------------------------------------------------
-    # Auto-actualización periódica si fue activada
-    # -----------------------------------------------------------------
-    if auto_refresh:
+    # Auto-actualización periódica si fue activada (evitando bloquear modales)
+    if auto_refresh and not dialogo_abierto:
         time.sleep(30)
         st.rerun()
 
 
-pg = st.navigation([
-    st.Page(pagina_tienda, title="MINIMARKET MARTITA", icon="🏪", default=True),
-    st.Page(pagina_admin, title="Administración — Minimarket Martita", icon="🔐", url_path="admin"),
-], position="hidden")
+pg = st.navigation(
+    [
+        st.Page(pagina_tienda, title="MINIMARKET MARTITA", icon="🏪", default=True),
+        st.Page(pagina_admin, title="Administración — Minimarket Martita", icon="🔐", url_path="admin"),
+    ],
+    position="hidden",
+)
 pg.run()
