@@ -1,8 +1,15 @@
+import base64
 import html
+import io
 import json
+import os
+import re
 import time
+import unicodedata
+import urllib.request
 from datetime import date, datetime
 
+from PIL import Image, ImageChops
 import streamlit as st
 import capa_negocio as negocio
 
@@ -131,9 +138,160 @@ def _generar_comprobante_pedido(p_info: dict) -> str:
         f"------------------------------------------------\n"
         f"TOTAL A PAGAR: S/ {float(p_info.get('total', 0.0)):.2f}\n"
         f"================================================\n"
-        f"Modalidad: Solo recojo en tienda\n"
+        f"Modalidad: Solo recojo en tienda (máx. 1 hora con PIN; luego se libera)\n"
         f"¡Gracias por tu preferencia!\n"
     )
+
+
+def _slug_categoria(nombre_categoria: str) -> str:
+    """Normaliza el nombre de categoría a slug en minúsculas sin tildes."""
+    txt = str(nombre_categoria or "").strip().lower()
+    if "oferta" in txt:
+        return "ofertas"
+    txt = unicodedata.normalize("NFKD", txt).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]+", "_", txt).strip("_")
+
+
+def _recortar_imagen_bytes(raw_bytes: bytes):
+    """Recorta bordes transparentes (alpha > 15) y blancos (RGB > 18) y devuelve Base64 PNG."""
+    try:
+        with Image.open(io.BytesIO(raw_bytes)) as img_src:
+            img = img_src.convert("RGBA")
+
+        # 1. Recorte de bordes transparentes (alpha > 15)
+        alpha = img.getchannel("A")
+        mask_alpha = alpha.point(lambda a: 255 if a > 15 else 0)
+        bbox_alpha = mask_alpha.getbbox()
+        if bbox_alpha:
+            img = img.crop(bbox_alpha)
+
+        # 2. Recorte de bordes blancos / casi blancos (tolerancia RGB > 18)
+        white_bg = Image.new("RGBA", img.size, (255, 255, 255, 255))
+        comp_rgb = Image.alpha_composite(white_bg, img).convert("RGB")
+        diff = ImageChops.difference(comp_rgb, Image.new("RGB", img.size, (255, 255, 255)))
+        r_ch, g_ch, b_ch = diff.split()
+        mask_rgb = ImageChops.lighter(ImageChops.lighter(r_ch, g_ch), b_ch).point(
+            lambda p: 255 if p > 18 else 0
+        )
+        bbox_rgb = mask_rgb.getbbox()
+        if bbox_rgb:
+            img = img.crop(bbox_rgb)
+
+        out = io.BytesIO()
+        img.save(out, format="PNG", optimize=True)
+        b64 = base64.b64encode(out.getvalue()).decode("ascii")
+        return f"data:image/png;base64,{b64}"
+    except Exception:
+        return None
+
+
+@st.cache_data(show_spinner=False, ttl=3600)
+def obtener_imagen_recortada_b64(origen: str):
+    """Carga una imagen local o URL (timeout=3), recorta bordes vacíos y retorna Base64."""
+    src = str(origen or "").strip()
+    if not src:
+        return None
+
+    raw_bytes = None
+    try:
+        if os.path.isfile(src):
+            with open(src, "rb") as f:
+                raw_bytes = f.read()
+        elif src.startswith(("http://", "https://")):
+            try:
+                req = urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=3) as resp:
+                    raw_bytes = resp.read()
+            except Exception:
+                # Fallback local si la URL apunta a assets/productos/ o assets/categorias/
+                for marker in ("assets/productos/", "assets/categorias/"):
+                    if marker in src:
+                        rel_local = marker + src.split(marker, 1)[1].split("?")[0]
+                        if os.path.isfile(rel_local):
+                            with open(rel_local, "rb") as f:
+                                raw_bytes = f.read()
+                        break
+    except Exception:
+        return None
+
+    if not raw_bytes:
+        return None
+    return _recortar_imagen_bytes(raw_bytes)
+
+
+@st.cache_data(show_spinner=False, ttl=3600)
+def obtener_imagen_categoria_b64(nombre_categoria: str):
+    """Busca imagen de categoría en assets/categorias/ o GitHub, recorta y retorna Base64."""
+    slug = _slug_categoria(nombre_categoria)
+    if not slug:
+        return None
+
+    slug_compacto = slug.replace("_", "")
+    ext_validas = (".png", ".webp", ".jpg", ".jpeg")
+    dir_cats = os.path.join("assets", "categorias")
+
+    try:
+        if os.path.isdir(dir_cats):
+            for fname in sorted(os.listdir(dir_cats)):
+                stem, ext = os.path.splitext(fname)
+                if ext.lower() not in ext_validas:
+                    continue
+                stem_norm = unicodedata.normalize("NFKD", stem).encode("ascii", "ignore").decode("ascii").lower()
+                stem_compacto = re.sub(r"[^a-z0-9]", "", stem_norm)
+                if stem_norm == slug or stem_compacto == slug_compacto:
+                    res = obtener_imagen_recortada_b64(os.path.join(dir_cats, fname))
+                    if res:
+                        return res
+    except Exception:
+        pass
+
+    url_remota = f"https://raw.githubusercontent.com/ArgelPretell/bodega-express-3capas/main/assets/categorias/{slug}.png"
+    return obtener_imagen_recortada_b64(url_remota)
+
+
+@st.cache_data(show_spinner=False, ttl=3600)
+def obtener_imagen_banner_b64(nombre_base: str):
+    """Carga banner_1 / banner_2 desde assets/banners/ o GitHub y retorna Base64."""
+    ext_validas = (".jpg", ".jpeg", ".png", ".webp")
+    dir_banners = os.path.join("assets", "banners")
+    raw_bytes = None
+
+    try:
+        if os.path.isdir(dir_banners):
+            for fname in sorted(os.listdir(dir_banners)):
+                stem, ext = os.path.splitext(fname)
+                if ext.lower() in ext_validas and stem.lower() == nombre_base.lower():
+                    with open(os.path.join(dir_banners, fname), "rb") as f:
+                        raw_bytes = f.read()
+                    break
+    except Exception:
+        raw_bytes = None
+
+    if raw_bytes is None:
+        for ext in (".jpg", ".png", ".webp"):
+            url = f"https://raw.githubusercontent.com/ArgelPretell/bodega-express-3capas/main/assets/banners/{nombre_base}{ext}"
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=3) as resp:
+                    raw_bytes = resp.read()
+                if raw_bytes:
+                    break
+            except Exception:
+                continue
+
+    if not raw_bytes:
+        return None
+
+    try:
+        with Image.open(io.BytesIO(raw_bytes)) as img_src:
+            img = img_src.convert("RGB")
+            img.thumbnail((1280, 600), Image.Resampling.LANCZOS)
+            out = io.BytesIO()
+            img.save(out, format="JPEG", quality=82, optimize=True)
+            b64 = base64.b64encode(out.getvalue()).decode("ascii")
+            return f"data:image/jpeg;base64,{b64}"
+    except Exception:
+        return None
 
 
 def _parsear_items_boleta(items_raw) -> list:
@@ -291,19 +449,98 @@ def _dialog_confirmar_reversion(cambio_row: dict):
 # Inyección de estilos CSS limpios, paleta oficial y bordes neutros
 st.markdown("""
 <style>
-    /* Ocultar barra superior nativa de Streamlit y pie de página */
-    header[data-testid="stHeader"], #MainMenu, footer, .stDeployButton {
+    /* Ocultar barra superior nativa de Streamlit y pie de página sin dejar espacio blanco */
+    header[data-testid="stHeader"], #MainMenu, footer, .stDeployButton, div[data-testid="stToolbar"], div[data-testid="stDecoration"] {
         display: none !important;
+        height: 0px !important;
+        min-height: 0px !important;
         visibility: hidden !important;
     }
 
-    /* Reducir espacio superior */
-    .block-container {
-        padding-top: 1rem !important;
+    html, body, .stApp, div[data-testid="stAppViewContainer"] {
+        overflow-x: hidden !important;
+    }
+
+    /* Eliminar espacio superior en contenedor principal */
+    .stApp, .main, .main .block-container, div[data-testid="stAppViewContainer"], div[data-testid="stMainBlockContainer"], .block-container {
+        padding-top: 0 !important;
+        margin-top: 0 !important;
+    }
+    .block-container, div[data-testid="stMainBlockContainer"] {
         padding-bottom: 2rem !important;
         padding-left: 1.5rem !important;
         padding-right: 1.5rem !important;
         max-width: 1400px;
+    }
+
+    /* Franja verde superior de ancho completo */
+    .top-green-bar {
+        width: 100vw;
+        margin-left: calc(50% - 50vw);
+        height: 34px;
+        background-color: #2E6B24;
+        color: #FFFFFF;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 0.82rem;
+        font-weight: 600;
+        padding: 0 1rem;
+        margin-bottom: 0.85rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    @media (max-width: 768px) {
+        .top-green-bar {
+            font-size: 0.72rem;
+            height: auto;
+            min-height: 34px;
+            padding: 0.35rem 0.75rem;
+            white-space: normal;
+        }
+    }
+
+    /* Header 100% alineado en una sola fila y botón de categorías verde */
+    div[data-testid="stHorizontalBlock"]:has(.brand-title) {
+        align-items: center !important;
+        gap: 0.75rem !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"] {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        margin: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"] button {
+        background-color: #2E6B24 !important;
+        border: 1px solid #2E6B24 !important;
+        color: #FFFFFF !important;
+        font-weight: 700 !important;
+        border-radius: 10px !important;
+        height: 42px !important;
+        min-height: 42px !important;
+        margin: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"] button:hover {
+        background-color: #23531B !important;
+        border-color: #23531B !important;
+        color: #FFFFFF !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"] button svg {
+        fill: #FFFFFF !important;
+        color: #FFFFFF !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stTextInput"] label {
+        display: none !important;
+        margin: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stTextInput"] > div > div {
+        height: 42px !important;
+        min-height: 42px !important;
     }
 
     /* Encabezado tienda */
@@ -325,10 +562,11 @@ st.markdown("""
 
     /* Botones de categoría como tarjetas centradas de 1 solo clic */
     div[class*="st-key-btn_cat_sel_"] button {
-        min-height: 98px !important;
+        min-width: 126px !important;
+        min-height: 146px !important;
         height: auto !important;
         border-radius: 14px !important;
-        padding: 0.55rem 0.25rem !important;
+        padding: 0.45rem 0.25rem !important;
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
@@ -366,9 +604,13 @@ st.markdown("""
         line-height: 1.15 !important;
         text-align: center !important;
     }
-    div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p:first-child {
-        font-size: 1.7rem !important;
+    div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p:not(:last-child) {
+        font-size: 2.8rem !important;
         line-height: 1 !important;
+        height: 94px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
     }
     div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p:last-child {
         font-size: 0.74rem !important;
@@ -407,11 +649,20 @@ st.markdown("""
     }
 
     .prod-img-box {
-        height: 88px;
+        height: 180px;
+        padding: 4px;
         display: flex;
         align-items: center;
         justify-content: center;
         margin-bottom: 0.5rem;
+    }
+    .prod-img-box img {
+        max-height: 100%;
+        max-width: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 8px;
     }
 
     .prod-title {
@@ -451,6 +702,9 @@ st.markdown("""
         color: #054204 !important;
         font-weight: 700 !important;
         border-radius: 10px !important;
+        height: 42px !important;
+        min-height: 42px !important;
+        margin: 0 !important;
     }
 
     /* Alerta de pedidos en admin */
@@ -462,6 +716,120 @@ st.markdown("""
         padding: 0.75rem 1rem;
         margin-bottom: 0.8rem;
         font-size: 0.9rem;
+    }
+
+    /* Responsive Tablet (768px - 1024px): carrito fijo a la derecha (34%) + catálogo 2 cols (66%) */
+    @media (min-width: 768px) and (max-width: 1024px) {
+        div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) {
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch !important;
+            gap: 0.5rem !important;
+            padding-bottom: 0.35rem !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) > div[data-testid="stColumn"] {
+            flex: 0 0 118px !important;
+            min-width: 118px !important;
+            width: 118px !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.martita-cart-anchor) {
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: flex-start !important;
+        }
+        div[data-testid="stColumn"]:has(.martita-grid-anchor) {
+            flex: 0 0 66% !important;
+            width: 66% !important;
+            max-width: 66% !important;
+            min-width: 0 !important;
+        }
+        div[data-testid="stColumn"]:has(.martita-cart-anchor) {
+            flex: 0 0 34% !important;
+            width: 34% !important;
+            max-width: 34% !important;
+            min-width: 0 !important;
+            position: sticky !important;
+            top: 42px !important;
+            align-self: flex-start !important;
+        }
+        div[data-testid="stColumn"]:has(.martita-grid-anchor) div[data-testid="stHorizontalBlock"]:has(.prod-card) {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            gap: 0.65rem !important;
+        }
+        div[data-testid="stColumn"]:has(.martita-grid-anchor) div[data-testid="stHorizontalBlock"]:has(.prod-card) > div[data-testid="stColumn"] {
+            flex: 0 0 calc(50% - 0.35rem) !important;
+            width: calc(50% - 0.35rem) !important;
+            max-width: calc(50% - 0.35rem) !important;
+            min-width: 0 !important;
+        }
+    }
+
+    /* Responsive Celular (max-width: 767px): logo compacto, categorías scroll táctil 78x78, 2 cols productos, carrito drawer derecho */
+    @media (max-width: 767px) {
+        .block-container, div[data-testid="stMainBlockContainer"] {
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+        }
+        .brand-title {
+            font-size: 13.5px !important;
+            line-height: 1.1 !important;
+        }
+        .brand-sub {
+            font-size: 9.5px !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) {
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch !important;
+            gap: 0.5rem !important;
+            padding-bottom: 0.35rem !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) > div[data-testid="stColumn"] {
+            flex: 0 0 106px !important;
+            min-width: 106px !important;
+            width: 106px !important;
+        }
+        div[class*="st-key-btn_cat_sel_"] button {
+            min-width: 102px !important;
+            min-height: 122px !important;
+        }
+        div[class*="st-key-btn_cat_sel_"] button::before {
+            width: 78px !important;
+            height: 78px !important;
+            border-radius: 50% !important;
+        }
+        div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p:not(:last-child) {
+            height: 78px !important;
+            font-size: 2.2rem !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.prod-card) {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            gap: 0.55rem !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.prod-card) > div[data-testid="stColumn"] {
+            flex: 0 0 calc(50% - 0.3rem) !important;
+            width: calc(50% - 0.3rem) !important;
+            max-width: calc(50% - 0.3rem) !important;
+            min-width: 0 !important;
+        }
+        div[data-testid="stColumn"]:has(.martita-cart-anchor) {
+            position: fixed !important;
+            top: 34px !important;
+            right: 0 !important;
+            width: min(88vw, 330px) !important;
+            max-width: min(88vw, 330px) !important;
+            height: calc(100vh - 34px) !important;
+            z-index: 9999 !important;
+            overflow-y: auto !important;
+            background: #FFFFFF !important;
+            padding: 1rem !important;
+            border-left: 1px solid #E5E7EB !important;
+            box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18) !important;
+        }
     }
 </style>
 """, unsafe_allow_html=True)
@@ -481,13 +849,21 @@ def pagina_tienda():
     df_cat_completo = negocio.obtener_catalogo_cliente()
 
     # -------------------------------------------------------------
+    # 0. FRANJA VERDE SUPERIOR DE ANCHO COMPLETO
+    # -------------------------------------------------------------
+    st.markdown(
+        f'<div class="top-green-bar">📍 {DIRECCION_OFICIAL} • Solo recojo en tienda • Reserva válida hasta máximo 1 hora con PIN (luego se libera)</div>',
+        unsafe_allow_html=True,
+    )
+
+    # -------------------------------------------------------------
     # 1. ENCABEZADO (HEADER) EN UNA SOLA FILA LIMPIA
     # -------------------------------------------------------------
-    c_brand, c_cats, c_search, c_cart = st.columns([3.0, 1.4, 4.2, 1.8], vertical_alignment="top")
+    c_brand, c_cats, c_search, c_cart = st.columns([3.0, 1.4, 4.2, 1.8], vertical_alignment="center")
 
     with c_brand:
         st.markdown(
-            '<div style="line-height: 1.1; padding-top: 0.2rem;">'
+            '<div style="line-height: 1.1; margin: 0; padding: 0;">'
             '<div class="brand-title">🏪 MINIMARKET MARTITA</div>'
             '<div class="brand-sub">Fresco, rápido y cerca de ti</div>'
             '</div>',
@@ -547,228 +923,200 @@ def pagina_tienda():
             st.rerun()
 
     # -------------------------------------------------------------
-    # 2. BANNER PRINCIPAL DINÁMICO AUTO-ROTATIVO (HTML/JS 3s)
+    # 2. CARRUSEL RESPONSIVE (BANNERS DE MARCA + OFERTAS DINÁMICAS)
     # -------------------------------------------------------------
-    prod_oferta_nombre = "Leche Gloria Azul 400g"
-    prod_oferta_precio = "S/ 3.36"
-    prod_oferta_regular = "S/ 4.20"
-    prod_oferta_stock = "6"
+    brand_slides = [
+        {
+            "tipo": "brand",
+            "tag": "FRESCURA Y RAPIDEZ EN TU BARRIO",
+            "titulo_html": 'Tu compra diaria,<br><span style="color:#2E6B24">lista para recoger</span>',
+            "subtitulo": f"Separa online con tu PIN en {DIRECCION_OFICIAL}",
+            "badge": "Reserva válida hasta máx. 1 hora con PIN",
+            "sello_circular": "RECOJO SIN COLAS",
+            "b64": obtener_imagen_banner_b64("banner_1"),
+        },
+        {
+            "tipo": "brand",
+            "tag": "DESPENSA COMPLETA • PRECIOS JUSTOS",
+            "titulo_html": 'Todo para tu hogar <span style="color:#2E6B24">en un solo lugar</span>',
+            "subtitulo": "Stock actualizado en abarrotes, lácteos y limpieza • Paga con Efectivo o Yape",
+            "badge": "Solo recojo en tienda • Reserva válida hasta máx. 1 hora con PIN",
+            "sello_circular": "",
+            "b64": obtener_imagen_banner_b64("banner_2"),
+        },
+    ]
 
-    if not df_cat_completo.empty and "en_oferta" in df_cat_completo.columns:
-        df_oferta_real = df_cat_completo[df_cat_completo["en_oferta"] == True]
-        if not df_oferta_real.empty:
-            primer_oferta = df_oferta_real.iloc[0]
-            prod_oferta_nombre = str(primer_oferta.get("nombre", prod_oferta_nombre))
-            prod_oferta_precio = f"S/ {float(primer_oferta.get('precio_final', 3.36)):.2f}"
-            prod_oferta_regular = f"S/ {float(primer_oferta.get('precio_venta_unit', 4.20)):.2f}"
-            prod_oferta_stock = str(int(primer_oferta.get("stock_actual", 6)))
+    oferta_slides = []
+    if not df_cat_completo.empty:
+        df_con_stock = (
+            df_cat_completo[df_cat_completo["stock_actual"] > 0]
+            if "stock_actual" in df_cat_completo.columns
+            else df_cat_completo
+        )
+        if "en_oferta" in df_con_stock.columns:
+            df_ofertas = df_con_stock[df_con_stock["en_oferta"] == True]
+            for row in df_ofertas.head(4).to_dict(orient="records"):
+                row["tipo"] = "product"
+                oferta_slides.append(row)
 
-    banner_carousel_html = f"""
-    <!DOCTYPE html>
-    <html>
-    <head>
-    <meta charset="utf-8">
-    <style>
-        * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
-        body {{ background: transparent; overflow: hidden; }}
-        .carousel-wrapper {{
-            position: relative;
-            width: 100%;
-            height: 315px;
-            border-radius: 20px;
-            overflow: hidden;
-            border: 1px solid #E5E7EB;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.04);
-        }}
-        .slide {{
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.6s ease-in-out, visibility 0.6s ease-in-out;
-            display: flex;
-        }}
-        .slide.active {{
-            opacity: 1;
-            visibility: visible;
-        }}
-        .slide-1 {{
-            background: linear-gradient(135deg, #1D6517 0%, #134B0F 55%, #054204 100%);
-            color: #FFFFFF;
-            padding: 2.2rem 3rem;
-            align-items: center;
-            justify-content: space-between;
-        }}
-        .slide-1-content {{
-            max-width: 65%;
-        }}
-        .slide-badge {{
-            display: inline-block;
-            background: rgba(255,255,255,0.18);
-            border: 1px solid rgba(255,255,255,0.3);
-            color: #C0DE7B;
-            padding: 0.3rem 0.8rem;
-            border-radius: 9999px;
-            font-size: 0.8rem;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-            margin-bottom: 0.8rem;
-            text-transform: uppercase;
-        }}
-        .slide-title {{
-            font-size: 2.1rem;
-            font-weight: 800;
-            line-height: 1.18;
-            margin-bottom: 0.7rem;
-            letter-spacing: -0.5px;
-        }}
-        .slide-desc {{
-            font-size: 0.95rem;
-            color: #E2E8F0;
-            line-height: 1.4;
-            margin-bottom: 1.4rem;
-        }}
-        .slide-btn {{
-            display: inline-block;
-            background: #C0DE7B;
-            color: #054204;
-            font-weight: 800;
-            font-size: 0.9rem;
-            padding: 0.65rem 1.4rem;
-            border-radius: 9999px;
-            text-decoration: none;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
-        }}
-        .slide-2 {{
-            display: flex;
-            width: 100%;
-            height: 100%;
-        }}
-        .slide-2-left {{
-            flex: 1.6;
-            background: linear-gradient(135deg, #1D6517 0%, #154c11 100%);
-            color: #FFFFFF;
-            padding: 2.2rem 2.8rem;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }}
-        .slide-2-right {{
-            flex: 1;
-            background: #F5F6F5;
-            border-left: 1px solid #E5E7EB;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 2rem;
-            text-align: center;
-        }}
-        .slide-3 {{
-            background: linear-gradient(135deg, #054204 0%, #134B0F 50%, #1D6517 100%);
-            color: #FFFFFF;
-            padding: 2.2rem 3rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }}
-        .indicators {{
-            position: absolute;
-            bottom: 14px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            gap: 8px;
-            z-index: 10;
-        }}
-        .dot {{
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            background: rgba(255,255,255,0.4);
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }}
-        .dot.active {{
-            width: 24px;
-            border-radius: 12px;
-            background: #C0DE7B;
-        }}
-    </style>
-    </head>
-    <body>
-        <div class="carousel-wrapper">
-            <!-- Slide 1 -->
-            <div class="slide slide-1 active" id="slide-0">
-                <div class="slide-1-content">
-                    <div class="slide-badge">📍 {DIRECCION_OFICIAL}</div>
-                    <div class="slide-title">Todo fresco y cerca de ti:<br>pide online y recoge en 1 hora</div>
-                    <div class="slide-desc">Arma tu canasta desde casa, recibe tu código PIN de 4 dígitos y pasa directo por mostrador sin colas.</div>
-                    <div class="slide-btn">Ver Ofertas -20% ⚡</div>
-                </div>
-                <div style="font-size: 6.5rem; opacity: 0.95; padding-right: 1.5rem;">🥦🍎🥛</div>
-            </div>
+        if not oferta_slides and not df_con_stock.empty:
+            for row in df_con_stock.head(2).to_dict(orient="records"):
+                row["tipo"] = "product"
+                oferta_slides.append(row)
 
-            <!-- Slide 2 -->
-            <div class="slide slide-2" id="slide-1">
-                <div class="slide-2-left">
-                    <div class="slide-badge" style="background:#79B425; color:#FFFFFF;">⚡ OFERTA RELÁMPAGO • -20%</div>
-                    <div class="slide-title" style="font-size: 1.85rem;">{html.escape(prod_oferta_nombre)} a solo {prod_oferta_precio}</div>
-                    <div class="slide-desc">Precio regular {prod_oferta_regular}. Últimas {prod_oferta_stock} unidades con descuento especial del día.</div>
-                    <div><span class="slide-btn" style="background:#79B425; color:#FFFFFF;">¡Aprovechar Ahora!</span></div>
-                </div>
-                <div class="slide-2-right">
-                    <div style="font-size: 0.75rem; font-weight:800; color:#55A6C3; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0.4rem;">STOCK LIMITADO</div>
-                    <div style="font-size: 2.3rem; font-weight:900; color:#1D6517; line-height:1;">{prod_oferta_precio}</div>
-                    <div style="font-size: 0.9rem; color:#6B7280; margin-top:0.3rem;">Reserva con Yape o Efectivo</div>
-                    <div style="font-size: 3.5rem; margin-top: 0.6rem;">🏷️</div>
-                </div>
-            </div>
+    slides_data = brand_slides + oferta_slides
+    num_slides = len(slides_data)
+    duracion_slide_seg = 4.0
+    duracion_total_seg = num_slides * duracion_slide_seg
 
-            <!-- Slide 3 -->
-            <div class="slide slide-3" id="slide-2">
-                <div class="slide-1-content">
-                    <div class="slide-badge">⏱️ Recojo Exprés</div>
-                    <div class="slide-title">Sin colas ni esperas:<br>Tu pedido listo en 30 minutos</div>
-                    <div class="slide-desc">Avisa por WhatsApp con tu comprobante y retira tu bolsa empacada al instante en caja rápida.</div>
-                    <div class="slide-btn">Hacer Pedido Ahora 🛒</div>
-                </div>
-                <div style="font-size: 6.5rem; opacity: 0.95; padding-right: 1.5rem;">🛍️📲⚡</div>
-            </div>
+    if num_slides >= 2:
+        slot_pct = 100.0 / num_slides
+        fade_pct = min(4.0, slot_pct * 0.15)
+        fade_seg = (fade_pct / 100.0) * duracion_total_seg
+        keyframes_css = (
+            f"@keyframes martitaHeroFade {{"
+            f"0% {{ opacity: 0; z-index: 1; }}"
+            f"{fade_pct:.3f}% {{ opacity: 1; z-index: 2; }}"
+            f"{slot_pct:.3f}% {{ opacity: 1; z-index: 2; }}"
+            f"{slot_pct + fade_pct:.3f}% {{ opacity: 0; z-index: 1; }}"
+            f"100% {{ opacity: 0; z-index: 1; }}"
+            f"}}"
+        )
+    else:
+        fade_seg = 0.0
+        keyframes_css = ""
 
-            <!-- Indicadores -->
-            <div class="indicators">
-                <div class="dot active" onclick="gotoSlide(0)"></div>
-                <div class="dot" onclick="gotoSlide(1)"></div>
-                <div class="dot" onclick="gotoSlide(2)"></div>
-            </div>
-        </div>
+    banner_css = (
+        "<style>"
+        ".martita-hero-wrap { position: relative; width: 100%; height: 280px; background: #F2F5F0; border: 1px solid #DCE5D8; border-radius: 20px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); }"
+        ".martita-hero-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 1.6rem 2.4rem; gap: 1.5rem; opacity: 0; z-index: 1; overflow: hidden; }"
+        ".martita-hero-left { position: relative; z-index: 3; flex: 1.4; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; }"
+        ".martita-hero-tag { display: inline-block; align-self: flex-start; background: #1D6517; color: #FFFFFF; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.5px; padding: 0.28rem 0.85rem; border-radius: 9999px; text-transform: uppercase; }"
+        ".martita-hero-title { font-size: 1.72rem; font-weight: 800; color: #054204; line-height: 1.18; letter-spacing: -0.4px; margin: 0; }"
+        ".martita-hero-prices { display: flex; align-items: baseline; gap: 0.65rem; margin-top: 0.1rem; }"
+        ".martita-hero-price-now { font-size: 2rem; font-weight: 900; color: #1D6517; line-height: 1; }"
+        ".martita-hero-price-old { font-size: 1.02rem; color: #6B7280; text-decoration: line-through; font-weight: 600; }"
+        ".martita-hero-note { font-size: 0.8rem; color: #134B0F; font-weight: 600; background: rgba(231, 239, 227, 0.94); border: 1px solid #DCE5D8; border-radius: 10px; padding: 0.4rem 0.75rem; align-self: flex-start; }"
+        ".martita-hero-right { position: relative; z-index: 3; flex: 0 0 220px; display: flex; align-items: center; justify-content: center; }"
+        ".martita-hero-img-card { position: relative; width: 198px; height: 198px; background: #FFFFFF; border-radius: 50%; border: 1px solid #DCE5D8; box-shadow: 0 10px 26px rgba(5, 66, 4, 0.09); display: flex; align-items: center; justify-content: center; padding: 16px; }"
+        ".martita-hero-img-card img { max-width: 100%; max-height: 100%; object-fit: contain; }"
+        ".martita-hero-seal { position: absolute; top: 6px; right: 4px; background: #1D6517; color: #FFFFFF; font-size: 0.8rem; font-weight: 900; padding: 0.32rem 0.62rem; border-radius: 9999px; box-shadow: 0 4px 10px rgba(29, 101, 23, 0.25); }"
+        ".martita-brand-bg { position: absolute; top: 0; right: 0; width: 58%; height: 100%; object-fit: cover; object-position: center; z-index: 1; }"
+        ".martita-brand-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, #F2F5F0 0%, rgba(242, 245, 240, 0.96) 44%, rgba(242, 245, 240, 0.28) 100%); z-index: 2; }"
+        ".martita-brand-seal { position: relative; z-index: 3; width: 104px; height: 104px; border-radius: 50%; background: #2E6B24; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.78rem; font-weight: 900; line-height: 1.18; letter-spacing: 0.4px; padding: 0.7rem; box-shadow: 0 8px 20px rgba(46, 107, 36, 0.28); border: 3px solid #DCE5D8; }"
+        f"{keyframes_css}"
+        ".martita-hero-wrap:hover .martita-hero-slide { animation-play-state: paused !important; }"
+        "@media (min-width: 768px) and (max-width: 1024px) {"
+        " .martita-hero-wrap { height: 240px; }"
+        " .martita-hero-slide { padding: 1.25rem 1.7rem; gap: 1rem; }"
+        " .martita-hero-title { font-size: 1.4rem; }"
+        " .martita-hero-price-now { font-size: 1.68rem; }"
+        " .martita-hero-right { flex: 0 0 175px; }"
+        " .martita-hero-img-card { width: 162px; height: 162px; padding: 14px; }"
+        "}"
+        "@media (max-width: 767px) {"
+        " .martita-hero-wrap { width: 100vw; margin-left: calc(50% - 50vw); border-radius: 0; border-left: none; border-right: none; height: auto; min-height: 250px; }"
+        " .martita-hero-slide { flex-direction: row; padding: 1.15rem 1rem; gap: 0.75rem; justify-content: space-between; align-items: center; }"
+        " .martita-hero-left { flex: 1.35; }"
+        " .martita-hero-title { font-size: clamp(16px, 4.5vw, 20px); }"
+        " .martita-hero-price-now { font-size: 1.48rem; }"
+        " .martita-hero-note { font-size: 0.72rem; padding: 0.32rem 0.6rem; }"
+        " .martita-hero-right { flex: 0 0 116px; }"
+        " .martita-hero-img-card { width: 112px; height: 112px; padding: 10px; }"
+        " .martita-brand-seal { width: 82px; height: 82px; font-size: 0.66rem; }"
+        " .martita-brand-bg { width: 65%; opacity: 0.92; }"
+        " .martita-brand-overlay { background: linear-gradient(90deg, #F2F5F0 64%, rgba(242, 245, 240, 0.35) 100%); }"
+        "}"
+        "</style>"
+    )
 
-        <script>
-            let current = 0;
-            const total = 3;
-            function showSlide(idx) {{
-                for (let i = 0; i < total; i++) {{
-                    const s = document.getElementById('slide-' + i);
-                    const d = document.getElementsByClassName('dot')[i];
-                    if (s) s.className = (i === idx) ? 'slide ' + s.classList[1] + ' active' : 'slide ' + s.classList[1];
-                    if (d) d.className = (i === idx) ? 'dot active' : 'dot';
-                }}
-            }}
-            function nextSlide() {{
-                current = (current + 1) % total;
-                showSlide(current);
-            }}
-            function gotoSlide(idx) {{
-                current = idx;
-                showSlide(current);
-            }}
-            setInterval(nextSlide, 3000);
-        </script>
-    </body>
-    </html>
-    """
-    st.components.v1.html(banner_carousel_html, height=325)
+    slides_html_parts = []
+    for idx_s, s_item in enumerate(slides_data):
+        if num_slides >= 2:
+            delay_seg = -(((num_slides - idx_s) % num_slides) * duracion_slide_seg + fade_seg)
+            anim_style = f"animation: martitaHeroFade {duracion_total_seg:.2f}s infinite {delay_seg:.3f}s;"
+        else:
+            anim_style = "opacity: 1; z-index: 2;"
+
+        if s_item.get("tipo") == "brand":
+            b_tag = html.escape(str(s_item.get("tag", "")))
+            b_tit_html = str(s_item.get("titulo_html", ""))
+            b_sub = html.escape(str(s_item.get("subtitulo", "")))
+            b_badge = html.escape(str(s_item.get("badge", "")))
+            b_sello = html.escape(str(s_item.get("sello_circular", "") or ""))
+            b_img = s_item.get("b64")
+            bg_html = (
+                f'<img class="martita-brand-bg" src="{b_img}" alt="{b_tag}">'
+                f'<div class="martita-brand-overlay"></div>'
+                if b_img
+                else ""
+            )
+            if b_sello:
+                right_html = f'<div class="martita-hero-right"><div class="martita-brand-seal">{b_sello}</div></div>'
+            elif not b_img:
+                right_html = '<div class="martita-hero-right"><div class="martita-hero-img-card"><span style="font-size:0.92rem;font-weight:800;color:#1D6517;text-align:center;">Minimarket<br>Martita</span></div></div>'
+            else:
+                right_html = ""
+            slides_html_parts.append(
+                f'<div class="martita-hero-slide" style="{anim_style}">'
+                f'{bg_html}'
+                f'<div class="martita-hero-left">'
+                f'<div class="martita-hero-tag">{b_tag}</div>'
+                f'<div class="martita-hero-title">{b_tit_html}</div>'
+                f'<div style="font-size:0.9rem;color:#374151;font-weight:500;">{b_sub}</div>'
+                f'<div class="martita-hero-note">{b_badge}</div>'
+                f'</div>'
+                f'{right_html}'
+                f'</div>'
+            )
+        else:
+            s_nombre = html.escape(str(s_item.get("nombre", "Producto")))
+            s_cat = str(s_item.get("categoria", ""))
+            s_reg = float(s_item.get("precio_venta_unit", 0.0))
+            s_fin = float(s_item.get("precio_final", s_reg))
+            s_oferta = bool(s_item.get("en_oferta", False))
+            s_img_src = str(s_item.get("imagen_url") or "").strip()
+            s_b64 = obtener_imagen_recortada_b64(s_img_src) if s_img_src else None
+
+            etiqueta_oferta = "OFERTA DEL DÍA • AHORRA 20%" if s_oferta else "PRECIO ESPECIAL DE HOY"
+            precio_old_html = (
+                f'<span class="martita-hero-price-old">S/ {s_reg:.2f}</span>'
+                if s_oferta and s_reg > s_fin
+                else ""
+            )
+            precios_html = (
+                f'<div class="martita-hero-prices">'
+                f'<span class="martita-hero-price-now">S/ {s_fin:.2f}</span>'
+                f'{precio_old_html}'
+                f'</div>'
+                if s_fin > 0
+                else ""
+            )
+            media_html = (
+                f'<img src="{s_b64}" alt="{s_nombre}">'
+                if s_b64
+                else f'<span style="font-size:0.88rem;font-weight:800;color:#1D6517;text-align:center;">{html.escape(s_cat or "Minimarket Martita")}</span>'
+            )
+            sello_html = '<div class="martita-hero-seal">-20%</div>' if s_oferta else '<div class="martita-hero-seal">HOY</div>'
+
+            slides_html_parts.append(
+                f'<div class="martita-hero-slide" style="{anim_style}">'
+                f'<div class="martita-hero-left">'
+                f'<div class="martita-hero-tag">{etiqueta_oferta}</div>'
+                f'<div class="martita-hero-title">{s_nombre}</div>'
+                f'{precios_html}'
+                f'<div class="martita-hero-note">Solo recojo en tienda • Reserva válida hasta máximo 1 hora con PIN (luego se libera)</div>'
+                f'</div>'
+                f'<div class="martita-hero-right">'
+                f'<div class="martita-hero-img-card">{sello_html}{media_html}</div>'
+                f'</div>'
+                f'</div>'
+            )
+
+    st.markdown(
+        f'{banner_css}<div class="martita-hero-wrap">{"".join(slides_html_parts)}</div>',
+        unsafe_allow_html=True,
+    )
 
     # -------------------------------------------------------------
     # 3. FRANJA DE RECOJO CON BOTÓN POPOVER DEL MAPA
@@ -778,7 +1126,7 @@ def pagina_tienda():
         st.markdown(
             f'<div style="background-color: #F8F9FA; border: 1px solid #E5E7EB; border-radius: 12px; padding: 0.65rem 1rem; display: flex; align-items: center; gap: 0.6rem; font-size: 0.88rem; color: #374151;">'
             f'<span>🏪</span>'
-            f'<span><strong>Modalidad:</strong> Solo recojo en tienda (listo en 1 hora con código PIN)</span>'
+            f'<span><strong>Modalidad:</strong> Solo recojo en tienda • Reserva válida hasta máximo 1 hora con PIN (luego se libera)</span>'
             f'<span style="color:#D1D5DB;">•</span>'
             f'<span style="color:#6B7280;">{DIRECCION_OFICIAL}</span>'
             f'</div>',
@@ -802,14 +1150,29 @@ def pagina_tienda():
     # 4. SELECTOR HORIZONTAL DE CATEGORÍAS EN 1 SOLO CLIC
     # -------------------------------------------------------------
     lista_categorias = list(IMAGENES_CATEGORIAS.keys())
+    cat_imgs_b64 = {cat: obtener_imagen_categoria_b64(cat) for cat in lista_categorias}
+    cat_css_rules = []
+    for i, cat_name in enumerate(lista_categorias):
+        b64_cat = cat_imgs_b64.get(cat_name)
+        if b64_cat:
+            cat_css_rules.append(
+                f'div[class*="st-key-btn_cat_sel_{i}"] button::before {{ '
+                f'content: ""; display: block; width: 94px; height: 94px; padding: 2px; box-sizing: border-box; '
+                f'margin: 0 auto 0.3rem auto; background-image: url("{b64_cat}"); '
+                f'background-origin: content-box; background-size: contain; background-repeat: no-repeat; background-position: center; }}'
+            )
+    if cat_css_rules:
+        st.markdown(f"<style>{' '.join(cat_css_rules)}</style>", unsafe_allow_html=True)
+
     cat_cols = st.columns(len(lista_categorias))
 
     for i, cat_name in enumerate(lista_categorias):
         cat_icon = IMAGENES_CATEGORIAS.get(cat_name, "📦")
         es_seleccionada = st.session_state.cat_activa == cat_name
+        btn_label = cat_name if cat_imgs_b64.get(cat_name) else f"{cat_icon}\n\n{cat_name}"
         with cat_cols[i]:
             if st.button(
-                f"{cat_icon}\n\n{cat_name}",
+                btn_label,
                 key=f"btn_cat_sel_{i}",
                 type="primary" if es_seleccionada else "secondary",
                 use_container_width=True,
@@ -846,6 +1209,7 @@ def pagina_tienda():
         col_cart = None
 
     with col_grid:
+        st.markdown('<div class="martita-grid-anchor" style="display:none;"></div>', unsafe_allow_html=True)
         cant_prods = len(df_catalogo) if not df_catalogo.empty else 0
         titulo_seccion = (
             "Todos los productos"
@@ -885,9 +1249,13 @@ def pagina_tienda():
                     p_img = str(p.get("imagen_url", "")).strip() if p.get("imagen_url") is not None else ""
 
                     with grid_cols[c_idx]:
-                        img_tag = f'<img src="{html.escape(p_img)}" style="max-height:80px; max-width:90%; object-fit:contain; border-radius:8px;">'
-                        icon_tag = f'<span style="font-size: 3rem;">{IMAGENES_CATEGORIAS.get(p_cat, "📦")}</span>'
-                        img_visual = img_tag if p_img.startswith("http") else icon_tag
+                        b64_img = obtener_imagen_recortada_b64(p_img) if p_img else None
+                        icon_tag = f'<span style="font-size: 3.5rem;">{IMAGENES_CATEGORIAS.get(p_cat, "📦")}</span>'
+                        img_visual = (
+                            f'<img src="{b64_img}" alt="{html.escape(p_nombre)}">'
+                            if b64_img
+                            else icon_tag
+                        )
 
                         oferta_html = '<div class="badge-oferta">⚡ -20%</div>' if p_oferta else '<div style="height:22px;"></div>'
 
@@ -939,6 +1307,7 @@ def pagina_tienda():
     # -------------------------------------------------------------
     if st.session_state.ver_carrito and col_cart is not None:
         with col_cart:
+            st.markdown('<div class="martita-cart-anchor" style="display:none;"></div>', unsafe_allow_html=True)
             c_cart_tit, c_cart_close = st.columns([4, 1], vertical_alignment="center")
             with c_cart_tit:
                 st.markdown(
@@ -955,7 +1324,7 @@ def pagina_tienda():
 
             st.markdown(
                 '<div style="background-color:#FFFBEB; border:1px solid #FEF3C7; border-radius:10px; padding:0.5rem 0.8rem; font-size:0.78rem; color:#92400E; margin-top:0.4rem; margin-bottom:0.8rem;">'
-                f'🏠 <strong>Solo recojo:</strong> {DIRECCION_OFICIAL} (1h)'
+                f'🏠 <strong>Solo recojo en tienda:</strong> {DIRECCION_OFICIAL} • Reserva válida hasta máximo 1 hora con PIN (luego se libera)'
                 '</div>',
                 unsafe_allow_html=True,
             )
@@ -1098,7 +1467,7 @@ def pagina_tienda():
                     '<div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:12px; padding:0.8rem; margin-bottom:0.6rem;">'
                     f'<div style="font-size:0.9rem; font-weight:800; color:#065F46;">✅ ¡Reserva #{p_info.get("id")} Confirmada!</div>'
                     '<div style="font-size:0.82rem; color:#047857; margin-top:0.25rem;">'
-                    f'<strong>Hora límite de recojo:</strong> {p_info.get("hora_limite", "En 30 minutos")}<br>'
+                    f'<strong>Hora límite de recojo:</strong> {p_info.get("hora_limite", "Máximo 1 hora con PIN")}<br>'
                     f'<strong>Total:</strong> S/ {float(p_info.get("total", 0.0)):.2f}'
                     '</div>'
                     '</div>',
