@@ -240,6 +240,18 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
             );
         """)
 
+        # Migraciones seguras para bases de datos existentes
+        migraciones = [
+            "ALTER TABLE pedidos ADD COLUMN metodo_pago TEXT DEFAULT 'Efectivo';",
+            "ALTER TABLE pedidos ADD COLUMN billete_pago REAL DEFAULT 0.0;",
+            "ALTER TABLE clientes_fiado ADD COLUMN telefono TEXT DEFAULT '';",
+        ]
+        for sql_migracion in migraciones:
+            try:
+                cursor.execute(sql_migracion)
+            except sqlite3.OperationalError:
+                pass
+
         # Sincronizar categorías existentes si la BD ya contenía productos
         cursor.execute("""
             INSERT OR IGNORE INTO categorias (nombre)
@@ -252,7 +264,12 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
         cursor.execute("""
             INSERT OR IGNORE INTO usuarios (usuario, password, rol)
             VALUES (?, ?, ?);
-        """, ("admin", "bodega2026", "duena"))
+        """, ("admin", "2026", "duena"))
+        cursor.execute("""
+            UPDATE usuarios
+            SET password = '2026'
+            WHERE usuario = 'admin';
+        """)
 
         cursor.execute("""
             INSERT OR IGNORE INTO proveedores (nombre, telefono_whatsapp, lead_time_dias)
@@ -540,6 +557,8 @@ def registrar_pedido(
     detalle_json: str,
     total: float,
     codigo_yape: str,
+    metodo_pago: str = "Efectivo",
+    billete_pago: float = 0.0,
     db_name: str = DB_NAME
 ) -> int:
     """
@@ -551,8 +570,9 @@ def registrar_pedido(
         cursor.execute("""
             INSERT INTO pedidos (
                 fecha_creacion, cliente, whatsapp, resumen_items,
-                detalle_json, total, codigo_yape, estado
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+                detalle_json, total, codigo_yape, estado,
+                metodo_pago, billete_pago
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
         """, (
             str(fecha_creacion),
             str(cliente),
@@ -561,7 +581,9 @@ def registrar_pedido(
             str(detalle_json),
             float(total),
             str(codigo_yape),
-            "Reservado"
+            "Reservado",
+            str(metodo_pago).strip() if metodo_pago else "Efectivo",
+            float(billete_pago) if billete_pago is not None else 0.0,
         ))
         pedido_id = cursor.lastrowid
 
@@ -647,25 +669,32 @@ def obtener_mermas_df(db_name: str = DB_NAME) -> pd.DataFrame:
         return pd.read_sql_query("SELECT * FROM mermas;", conn)
 
 
-def consultar_fiado(dni: str, db_name: str = DB_NAME) -> Optional[Dict[str, Any]]:
+def consultar_fiado(identificador: str, db_name: str = DB_NAME) -> Optional[Dict[str, Any]]:
     """
-    Consulta un cliente de fiado por su DNI.
+    Consulta un cliente de fiado por su DNI o teléfono.
     Devuelve un diccionario con sus datos o None si no existe.
     """
+    ident_limpio = str(identificador).strip() if identificador is not None else ""
+    if not ident_limpio:
+        return None
+
     with closing(obtener_conexion(db_name)) as conn:
         cursor = conn.cursor()
         cursor.execute("""
-            SELECT dni, nombre, deuda_actual, limite_credito
+            SELECT dni, nombre, deuda_actual, limite_credito, COALESCE(telefono, '')
             FROM clientes_fiado
-            WHERE dni = ?;
-        """, (str(dni),))
+            WHERE dni = ? OR telefono = ?
+            ORDER BY CASE WHEN dni = ? THEN 0 ELSE 1 END
+            LIMIT 1;
+        """, (ident_limpio, ident_limpio, ident_limpio))
         row = cursor.fetchone()
         if row:
             return {
                 "dni": row[0],
                 "nombre": row[1],
                 "deuda_actual": float(row[2]),
-                "limite_credito": float(row[3])
+                "limite_credito": float(row[3]),
+                "telefono": str(row[4]) if row[4] is not None else "",
             }
         return None
 
@@ -675,6 +704,7 @@ def registrar_movimiento_fiado(
     nombre: str,
     monto: float,
     limite_default: float = 100.0,
+    telefono: str = "",
     db_name: str = DB_NAME
 ) -> float:
     """
@@ -682,33 +712,38 @@ def registrar_movimiento_fiado(
     - Suma monto (positivo para fiar, negativo para abonar).
     - La deuda no puede bajar de 0.
     - Si el cliente no existe, lo crea con limite_credito = limite_default.
+    - Si se proporciona telefono, lo guarda o actualiza.
     Devuelve la deuda_actual resultante.
     """
+    dni_limpio = str(dni).strip()
+    tel_limpio = str(telefono).strip() if telefono is not None else ""
+
     with closing(obtener_conexion(db_name)) as conn, conn:
         cursor = conn.cursor()
         cursor.execute("""
-            SELECT deuda_actual, limite_credito, nombre
+            SELECT deuda_actual, limite_credito, nombre, COALESCE(telefono, '')
             FROM clientes_fiado
             WHERE dni = ?;
-        """, (str(dni),))
+        """, (dni_limpio,))
         row = cursor.fetchone()
 
         if row:
             deuda_previa = float(row[0])
             nueva_deuda = max(0.0, round(deuda_previa + float(monto), 2))
             nombre_final = str(nombre).strip() if str(nombre).strip() else row[2]
+            tel_final = tel_limpio if tel_limpio else (str(row[3]) if row[3] is not None else "")
             cursor.execute("""
                 UPDATE clientes_fiado
-                SET deuda_actual = ?, nombre = ?
+                SET deuda_actual = ?, nombre = ?, telefono = ?
                 WHERE dni = ?;
-            """, (nueva_deuda, nombre_final, str(dni)))
+            """, (nueva_deuda, nombre_final, tel_final, dni_limpio))
         else:
             nueva_deuda = max(0.0, round(float(monto), 2))
             nombre_final = str(nombre).strip()
             cursor.execute("""
-                INSERT INTO clientes_fiado (dni, nombre, deuda_actual, limite_credito)
-                VALUES (?, ?, ?, ?);
-            """, (str(dni), nombre_final, nueva_deuda, float(limite_default)))
+                INSERT INTO clientes_fiado (dni, nombre, deuda_actual, limite_credito, telefono)
+                VALUES (?, ?, ?, ?, ?);
+            """, (dni_limpio, nombre_final, nueva_deuda, float(limite_default), tel_limpio))
 
         return nueva_deuda
 
@@ -829,6 +864,114 @@ def obtener_boletas_df(db_name: str = DB_NAME) -> pd.DataFrame:
     """Devuelve toda la tabla 'boletas' en un DataFrame de pandas."""
     with closing(obtener_conexion(db_name)) as conn:
         return pd.read_sql_query("SELECT * FROM boletas;", conn)
+
+
+def anular_ultima_venta_pos(db_name: str = DB_NAME) -> Optional[Dict[str, Any]]:
+    """
+    Anula la última boleta emitida con origen = 'Mostrador' en una misma transacción:
+    - Devuelve el stock de cada ítem en items_json y registra 'ANULACION' en kardex_movimientos.
+    - Si metodo_pago == 'Fiado' y tiene cliente_dni, resta el total de clientes_fiado.deuda_actual (>= 0).
+    - Elimina la boleta y los registros más recientes equivalentes en detalle_ventas y ventas.
+    Devuelve un dict con numero_boleta, total, metodo_pago e items, o None si no hay boleta POS.
+    """
+    with closing(obtener_conexion(db_name)) as conn, conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT id, numero_boleta, cliente_dni, metodo_pago, items_json, total
+            FROM boletas
+            WHERE origen = 'Mostrador'
+            ORDER BY id DESC
+            LIMIT 1;
+        """)
+        boleta = cursor.fetchone()
+        if not boleta:
+            return None
+
+        boleta_id, numero_boleta, cliente_dni, metodo_pago, items_json, total = boleta
+
+        try:
+            items = json.loads(items_json) if items_json else []
+        except (json.JSONDecodeError, TypeError):
+            items = []
+        if not isinstance(items, list):
+            items = []
+
+        metodo_str = str(metodo_pago).strip() if metodo_pago is not None else ""
+        total_float = float(total or 0.0)
+        dni_limpio = str(cliente_dni).strip() if cliente_dni is not None else ""
+
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            cod = str(item.get("codigo", "")).strip()
+            cant = int(item.get("cantidad", 0))
+            if not cod or cant <= 0:
+                continue
+
+            cursor.execute("""
+                UPDATE productos
+                SET stock_actual = stock_actual + ?
+                WHERE codigo = ?;
+            """, (cant, cod))
+
+            if cursor.rowcount > 0:
+                cursor.execute(
+                    "SELECT stock_actual FROM productos WHERE codigo = ?;",
+                    (cod,),
+                )
+                fila_stock = cursor.fetchone()
+                if fila_stock:
+                    _registrar_kardex(
+                        cursor=cursor,
+                        codigo_producto=cod,
+                        tipo_movimiento="ANULACION",
+                        cantidad=cant,
+                        stock_resultante=int(fila_stock[0]),
+                        referencia=f"Anulación boleta {numero_boleta}",
+                    )
+
+            cursor.execute("""
+                SELECT id FROM ventas
+                WHERE codigo_producto = ? AND cantidad = ? AND metodo_pago = ?
+                ORDER BY id DESC
+                LIMIT 1;
+            """, (cod, cant, metodo_str))
+            fila_venta = cursor.fetchone()
+            if not fila_venta:
+                cursor.execute("""
+                    SELECT id FROM ventas
+                    WHERE codigo_producto = ? AND cantidad = ?
+                    ORDER BY id DESC
+                    LIMIT 1;
+                """, (cod, cant))
+                fila_venta = cursor.fetchone()
+
+            if fila_venta:
+                venta_id = int(fila_venta[0])
+                cursor.execute(
+                    "DELETE FROM detalle_ventas WHERE venta_id = ?;",
+                    (venta_id,),
+                )
+                cursor.execute(
+                    "DELETE FROM ventas WHERE id = ?;",
+                    (venta_id,),
+                )
+
+        if metodo_str == "Fiado" and dni_limpio:
+            cursor.execute("""
+                UPDATE clientes_fiado
+                SET deuda_actual = MAX(0.0, ROUND(deuda_actual - ?, 2))
+                WHERE dni = ?;
+            """, (total_float, dni_limpio))
+
+        cursor.execute("DELETE FROM boletas WHERE id = ?;", (boleta_id,))
+
+        return {
+            "numero_boleta": numero_boleta,
+            "total": total_float,
+            "metodo_pago": metodo_str,
+            "items": items,
+        }
 
 
 def registrar_cambio_inventario(
