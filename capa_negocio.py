@@ -9,7 +9,6 @@ REGLA ESTRICTA DE ARQUITECTURA:
 - Toda la persistencia y lectura de base de datos se realiza a través de 'capa_datos as db'.
 """
 
-from contextlib import closing
 import io
 import json
 import re
@@ -871,9 +870,18 @@ def reportar_merma_producto(codigo: str, cantidad: int, motivo: str) -> float:
 
     row = prod.iloc[0]
     nombre = row["nombre"]
+    stock_actual = int(row["stock_actual"])
     factor = int(row["factor_conversion"]) if int(row["factor_conversion"]) > 0 else 1
     costo_unit = float(row["costo_paquete"]) / factor
     cantidad = int(cantidad)
+
+    if cantidad <= 0:
+        raise ValueError("La cantidad de unidades perdidas debe ser mayor a 0.")
+    if cantidad > stock_actual:
+        raise ValueError(
+            f"No puedes anotar {cantidad} unidad(es) perdidas de '{nombre}' "
+            f"porque solo quedan {stock_actual} unidad(es) disponibles en tienda."
+        )
 
     perdida_soles = round(costo_unit * cantidad, 2)
 
@@ -1155,7 +1163,7 @@ def crear_pedido_cliente(
     whatsapp: str,
     carrito: List[Dict[str, Any]],
     codigo_yape: str = "",
-    telefono_bodega: str = "51999999999",
+    telefono_bodega: str = "51959330961",
     metodo_pago: str = "Efectivo",
     billete_pago: float = 0.0,
 ) -> Tuple[bool, Union[Dict[str, Any], str]]:
@@ -1427,13 +1435,25 @@ def registrar_venta_mostrador(
         )
 
     es_fiado = str(metodo_pago).strip().lower() == "fiado"
-    dni_limpio = str(dni_fiado).strip() or str(cliente_dni).strip()
-    if es_fiado and not dni_limpio:
-        raise ValueError("Para ventas al Fiado es obligatorio indicar el DNI del cliente.")
+    dni_limpio = str(dni_fiado or "").strip() or str(cliente_dni or "").strip()
+    if es_fiado:
+        if not dni_limpio:
+            raise ValueError("Para ventas al Fiado es obligatorio indicar el DNI del cliente.")
+        if not (len(dni_limpio) == 8 and dni_limpio.isdigit()):
+            raise ValueError("El DNI del cliente debe tener exactamente 8 dígitos numéricos.")
 
-    precio_unit = float(row["precio_venta_unit"])
+    dias_vencer = _calcular_dias_vencer(row.get("fecha_vencimiento"), datetime.now().date())
+    if 0 <= dias_vencer <= 10:
+        precio_unit = round(float(row["precio_venta_unit"]) * 0.80, 2)
+        en_oferta = True
+    else:
+        precio_unit = round(float(row["precio_venta_unit"]), 2)
+        en_oferta = False
     total = round(cantidad * precio_unit, 2)
     nombre = str(row["nombre"])
+
+    fecha_venta = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    metodo_limpio = str(metodo_pago).strip()
 
     db.descontar_stock(cod_limpio, cantidad)
     db.registrar_venta(
@@ -1442,19 +1462,20 @@ def registrar_venta_mostrador(
         cantidad=cantidad,
         precio_unit=precio_unit,
         total=total,
-        metodo_pago=metodo_pago,
+        metodo_pago=metodo_limpio,
+        fecha=fecha_venta,
     )
 
     deuda_total_fiado = None
     if es_fiado:
         deuda_total_fiado = db.registrar_movimiento_fiado(
             dni=dni_limpio,
-            nombre=str(nombre_fiado).strip() or str(cliente_nombre).strip(),
+            nombre=str(nombre_fiado or "").strip() or str(cliente_nombre or "").strip(),
             monto=total,
         )
 
-    dni_boleta = str(cliente_dni).strip() or str(dni_fiado).strip()
-    nom_boleta = str(cliente_nombre).strip() or str(nombre_fiado).strip()
+    dni_boleta = str(cliente_dni or "").strip() or str(dni_fiado or "").strip()
+    nom_boleta = str(cliente_nombre or "").strip() or str(nombre_fiado or "").strip()
     if not nom_boleta and dni_boleta:
         info_fiado = db.consultar_fiado(dni_boleta)
         if info_fiado and info_fiado.get("nombre"):
@@ -1465,7 +1486,7 @@ def registrar_venta_mostrador(
     boleta = db.registrar_boleta(
         cliente_nombre=nom_boleta,
         cliente_dni=dni_boleta,
-        metodo_pago=str(metodo_pago).strip(),
+        metodo_pago=metodo_limpio,
         origen="Mostrador",
         items_json=[{
             "codigo": cod_limpio,
@@ -1475,6 +1496,7 @@ def registrar_venta_mostrador(
             "subtotal": total,
         }],
         total=total,
+        fecha=fecha_venta,
     )
 
     return {
@@ -1482,8 +1504,9 @@ def registrar_venta_mostrador(
         "nombre": nombre,
         "cantidad": cantidad,
         "precio_unit": precio_unit,
+        "en_oferta": en_oferta,
         "total": total,
-        "metodo_pago": metodo_pago,
+        "metodo_pago": metodo_limpio,
         "stock_restante": stock_act - cantidad,
         "deuda_fiado_actual": deuda_total_fiado,
         "boleta": boleta,
@@ -1530,7 +1553,9 @@ def consultar_fiado(identificador: str) -> Optional[Dict[str, Any]]:
             if dni_cliente:
                 mask_coincide = mask_coincide | (dnis_col == dni_cliente)
             if nombre_cliente and nombre_cliente.lower() != "cliente general":
-                mask_coincide = mask_coincide | (nombres_col.str.lower() == nombre_cliente.lower())
+                mask_coincide = mask_coincide | (
+                    (dnis_col == "") & (nombres_col.str.lower() == nombre_cliente.lower())
+                )
 
             df_match = df_fiado_bol[mask_coincide].copy()
             if not df_match.empty:
@@ -1577,13 +1602,16 @@ def abonar_fiado(dni: str, nombre: str, monto_abono: float) -> float:
     Registra un abono a la cuenta corriente del cliente (reduce la deuda).
     Devuelve la nueva deuda_actual.
     """
+    dni_limpio = str(dni or "").strip()
+    if not (len(dni_limpio) == 8 and dni_limpio.isdigit()):
+        raise ValueError("El DNI del cliente debe tener exactamente 8 dígitos numéricos.")
     monto = float(monto_abono)
     if monto <= 0:
         raise ValueError("El monto del abono debe ser mayor a 0.")
     # El abono resta a la deuda (monto negativo)
     nueva_deuda = db.registrar_movimiento_fiado(
-        dni=str(dni).strip(),
-        nombre=str(nombre).strip(),
+        dni=dni_limpio,
+        nombre=str(nombre or "").strip(),
         monto=-abs(monto),
     )
     return nueva_deuda
@@ -2290,21 +2318,12 @@ def obtener_resumen_duena() -> Dict[str, Any]:
 
     # Deuda total por cobrar de clientes_fiado
     por_cobrar_total = 0.0
-    if hasattr(db, "obtener_clientes_fiado_df"):
-        df_fiados = db.obtener_clientes_fiado_df()
-        if not df_fiados.empty and "deuda_actual" in df_fiados.columns:
-            por_cobrar_total = round(
-                float(pd.to_numeric(df_fiados["deuda_actual"], errors="coerce").fillna(0.0).sum()),
-                2,
-            )
-    elif hasattr(db, "obtener_conexion"):
-        with closing(db.obtener_conexion()) as conn:
-            df_fiados = pd.read_sql_query("SELECT deuda_actual FROM clientes_fiado;", conn)
-        if not df_fiados.empty and "deuda_actual" in df_fiados.columns:
-            por_cobrar_total = round(
-                float(pd.to_numeric(df_fiados["deuda_actual"], errors="coerce").fillna(0.0).sum()),
-                2,
-            )
+    df_fiados = db.obtener_clientes_fiado_df()
+    if not df_fiados.empty and "deuda_actual" in df_fiados.columns:
+        por_cobrar_total = round(
+            float(pd.to_numeric(df_fiados["deuda_actual"], errors="coerce").fillna(0.0).sum()),
+            2,
+        )
 
     # Ventas de hoy y Top 5 del mes actual
     vendido_hoy_total = 0.0
@@ -2345,6 +2364,15 @@ def obtener_resumen_duena() -> Dict[str, Any]:
                     costo_u = costos_map.get(cod_v, 0.0)
                     ganancia_acum += (float(v_row["precio_num"]) - costo_u) * int(v_row["cant_num"])
                 ganancia_limpia_hoy = round(ganancia_acum, 2)
+                # NUEVO: Restar a la ganancia de hoy el costo de los productos mermados (dañados/vencidos)
+            df_mermas = db.obtener_mermas_df()
+            if not df_mermas.empty and "fecha" in df_mermas.columns:
+                df_m = df_mermas.copy()
+                df_m["fecha_dt"] = pd.to_datetime(df_m["fecha"], errors="coerce")
+                df_m_hoy = df_m[df_m["fecha_dt"].dt.date == hoy]
+                if not df_m_hoy.empty:
+                    perdida_mermas = pd.to_numeric(df_m_hoy["perdida_soles"], errors="coerce").fillna(0.0).sum()
+                    ganancia_limpia_hoy = round(ganancia_limpia_hoy - float(perdida_mermas), 2)
 
             df_mes = df_v[df_v["fecha_dt"].dt.strftime("%Y-%m") == mes_actual].copy()
             if not df_mes.empty:
