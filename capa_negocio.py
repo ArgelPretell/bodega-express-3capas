@@ -800,27 +800,32 @@ def registrar_compra_mercaderia(
     nuevo_costo_paquete_ponderado = round(costo_unit_ponderado * factor, 2)
     db.registrar_compra_reposicion(str(codigo).strip(), nuevo_costo_paquete_ponderado, nuevo_stock)
 
-    # Evaluación de margen
+    # Evaluación de margen en lenguaje cotidiano para la dueña
     if precio_venta_unit <= 0:
-        alerta_margen = f"ALERTA: El producto no tiene precio de venta fijado (costo unitario: S/ {costo_unit_ponderado:.2f})."
+        alerta_margen = (
+            f"Ojo: Este producto todavía no tiene precio de venta. "
+            f"Cada unidad le costó S/ {costo_unit_ponderado:.2f}; póngale un precio para empezar a ganar."
+        )
     else:
         margen = (precio_venta_unit - costo_unit_ponderado) / precio_venta_unit
         margen_pct = margen * 100
+        ganancia_unit = precio_venta_unit - costo_unit_ponderado
         if precio_venta_unit < costo_unit_ponderado:
             alerta_margen = (
-                f"¡ALERTA CRÍTICA! El nuevo costo unitario promedio (S/ {costo_unit_ponderado:.2f}) "
-                f"supera el precio de venta (S/ {precio_venta_unit:.2f}). Margen negativo ({margen_pct:.1f}%)."
+                f"¡Cuidado, está perdiendo plata! Cada unidad le costó S/ {costo_unit_ponderado:.2f} "
+                f"y la está vendiendo a S/ {precio_venta_unit:.2f} "
+                f"(pierde S/ {abs(ganancia_unit):.2f} por unidad). Conviene subir el precio."
             )
         elif margen < 0.15:
             alerta_margen = (
-                f"ADVERTENCIA: Margen bajo ({margen_pct:.1f}% < 15%). "
-                f"Costo unitario: S/ {costo_unit_ponderado:.2f}, Precio: S/ {precio_venta_unit:.2f}. "
-                f"Se recomienda subir el precio de venta."
+                f"Ganancia bajita ({margen_pct:.1f}%): cada unidad le costó S/ {costo_unit_ponderado:.2f}, "
+                f"la vende a S/ {precio_venta_unit:.2f} y gana S/ {ganancia_unit:.2f} por unidad. "
+                f"Conviene subir un poquito el precio."
             )
         else:
             alerta_margen = (
-                f"Margen saludable ({margen_pct:.1f}%). "
-                f"Costo unitario: S/ {costo_unit_ponderado:.2f}, Precio: S/ {precio_venta_unit:.2f}."
+                f"Buena ganancia ({margen_pct:.1f}%): cada unidad le costó S/ {costo_unit_ponderado:.2f}, "
+                f"la vende a S/ {precio_venta_unit:.2f} y gana S/ {ganancia_unit:.2f} por unidad."
             )
 
     return nuevo_stock, alerta_margen
@@ -865,9 +870,18 @@ def reportar_merma_producto(codigo: str, cantidad: int, motivo: str) -> float:
 
     row = prod.iloc[0]
     nombre = row["nombre"]
+    stock_actual = int(row["stock_actual"])
     factor = int(row["factor_conversion"]) if int(row["factor_conversion"]) > 0 else 1
     costo_unit = float(row["costo_paquete"]) / factor
     cantidad = int(cantidad)
+
+    if cantidad <= 0:
+        raise ValueError("La cantidad de unidades perdidas debe ser mayor a 0.")
+    if cantidad > stock_actual:
+        raise ValueError(
+            f"No puedes anotar {cantidad} unidad(es) perdidas de '{nombre}' "
+            f"porque solo quedan {stock_actual} unidad(es) disponibles en tienda."
+        )
 
     perdida_soles = round(costo_unit * cantidad, 2)
 
@@ -886,7 +900,7 @@ def liberar_reservas_vencidas() -> int:
     """
     Revisa la tabla de pedidos.
     Para cada pedido en estado 'Reservado' sin código de confirmación Yape donde hayan
-    transcurrido más de 30 minutos desde fecha_creacion:
+    transcurrido más de 40 minutos desde fecha_creacion:
     - Devuelve las unidades reservadas a stock_actual con db.devolver_stock.
     - Cambia el estado del pedido a 'Expirado' con db.actualizar_estado_pedido.
     
@@ -920,7 +934,7 @@ def liberar_reservas_vencidas() -> int:
                 continue
 
         minutos_pasados = (ahora - fecha_dt).total_seconds() / 60.0
-        if minutos_pasados > 30.0:
+        if minutos_pasados > 40.0:
             pedido_id = int(row["id"])
             detalle_json = row.get("detalle_json", "[]")
             try:
@@ -1149,15 +1163,19 @@ def crear_pedido_cliente(
     whatsapp: str,
     carrito: List[Dict[str, Any]],
     codigo_yape: str = "",
-    telefono_bodega: str = "51999999999",
+    telefono_bodega: str = "51959330961",
+    metodo_pago: str = "Efectivo",
+    billete_pago: float = 0.0,
 ) -> Tuple[bool, Union[Dict[str, Any], str]]:
     """
     Valida el stock de cada ítem en carrito ([{"codigo", "nombre", "cantidad", "precio_unit"}]).
     Si hay stock suficiente:
     - Descuenta las unidades reservadas con db.descontar_stock.
-    - Registra el pedido en db.registrar_pedido con hora actual y límite de 30 min.
+    - Registra el pedido en db.registrar_pedido con hora actual, límite de 40 min,
+      metodo_pago y billete_pago.
+    - Si metodo_pago == 'Efectivo' y billete_pago > total, calcula el vuelto.
     - Genera el enlace wa.me/{telefono_bodega}?text=... con el resumen formal.
-    - Devuelve: (True, {"id": pedido_id, "hora_limite": str, "total": float, "link_whatsapp": str}).
+    - Devuelve: (True, {"id", "hora_limite", "total", "metodo_pago", "billete_pago", "vuelto", "link_whatsapp"}).
     
     Si falla cualquier validación:
     - Devuelve: (False, mensaje_error).
@@ -1193,15 +1211,35 @@ def crear_pedido_cliente(
 
     ahora = datetime.now()
     fecha_creacion_str = ahora.strftime("%Y-%m-%d %H:%M:%S")
-    hora_limite_str = (ahora + timedelta(minutes=30)).strftime("%H:%M")
+    hora_limite_str = (ahora + timedelta(minutes=40)).strftime("%H:%M")
 
     total = sum(float(item.get("cantidad", 0)) * float(item.get("precio_unit", 0.0)) for item in carrito)
     total = round(total, 2)
+
+    metodo_str = str(metodo_pago).strip() if metodo_pago and str(metodo_pago).strip() else "Efectivo"
+    if metodo_str.lower() == "yape":
+        metodo_str = "Yape"
+    elif metodo_str.lower() == "efectivo":
+        metodo_str = "Efectivo"
+
+    try:
+        billete_float = round(float(billete_pago), 2) if billete_pago is not None else 0.0
+    except (ValueError, TypeError):
+        billete_float = 0.0
+
+    if billete_float <= 0:
+        billete_float = 0.0
+        vuelto = 0.0
+    elif metodo_str == "Efectivo" and billete_float > total:
+        vuelto = round(billete_float - total, 2)
+    else:
+        vuelto = 0.0
 
     resumen_items_str = ", ".join(
         f"{item.get('cantidad')}x {item.get('nombre', item.get('codigo'))}" for item in carrito
     )
     detalle_json_str = json.dumps(carrito, ensure_ascii=False)
+    codigo_yape_limpio = str(codigo_yape).strip() if codigo_yape is not None else ""
 
     pedido_id = db.registrar_pedido(
         fecha_creacion=fecha_creacion_str,
@@ -1210,7 +1248,9 @@ def crear_pedido_cliente(
         resumen_items=resumen_items_str,
         detalle_json=detalle_json_str,
         total=total,
-        codigo_yape=str(codigo_yape).strip(),
+        codigo_yape=codigo_yape_limpio,
+        metodo_pago=metodo_str,
+        billete_pago=billete_float,
     )
 
     # Armar mensaje para WhatsApp
@@ -1218,14 +1258,30 @@ def crear_pedido_cliente(
         f"  • {item.get('cantidad')}x {item.get('nombre', item.get('codigo'))} (S/ {float(item.get('precio_unit', 0)):.2f})"
         for item in carrito
     )
-    yape_info = f"\n📲 *Código Yape:* {codigo_yape.strip()}" if codigo_yape.strip() else "\n⏳ *Pago:* Pendiente de confirmar (30 min de reserva)"
+    if metodo_str == "Yape":
+        yape_detalle = (
+            f"\n📲 *Código Yape:* {codigo_yape_limpio}"
+            if codigo_yape_limpio
+            else "\n⏳ *Pago:* Pendiente de confirmar (40 min de reserva)"
+        )
+        pago_info = f"\n💳 *Método de Pago:* {metodo_str}{yape_detalle}"
+    else:
+        pago_info = (
+            f"\n💳 *Método de Pago:* {metodo_str}"
+            f"\n💵 *Paga con:* S/ {billete_float:.2f}"
+            f"\n🪙 *Vuelto:* S/ {vuelto:.2f}"
+        )
+        if codigo_yape_limpio:
+            pago_info += f"\n📲 *Código Yape:* {codigo_yape_limpio}"
+        else:
+            pago_info += "\n⏳ *Reserva:* 40 minutos para recojo"
 
     mensaje_whatsapp = (
         f"🛒 *NUEVO PEDIDO WEB #{pedido_id} - BODEGA EXPRESS*\n\n"
         f"👤 *Cliente:* {nombre.strip()}\n"
         f"📱 *Teléfono:* {whatsapp.strip()}\n\n"
         f"📋 *Detalle del Pedido:*\n{lineas_items}\n\n"
-        f"💰 *TOTAL A PAGAR: S/ {total:.2f}*{yape_info}\n"
+        f"💰 *TOTAL A PAGAR: S/ {total:.2f}*{pago_info}\n"
         f"⏰ *Hora Límite de Reserva:* {hora_limite_str}\n\n"
         f"Por favor confirmar recepción del pedido. ¡Muchas gracias!"
     )
@@ -1236,6 +1292,9 @@ def crear_pedido_cliente(
         "id": pedido_id,
         "hora_limite": hora_limite_str,
         "total": total,
+        "metodo_pago": metodo_str,
+        "billete_pago": billete_float,
+        "vuelto": vuelto,
         "link_whatsapp": link_wa,
     }
     return True, resultado
@@ -1290,9 +1349,20 @@ def gestionar_pedido_duena(pedido_id: int, accion: str) -> Union[bool, Dict[str,
         db.actualizar_estado_pedido(int(pedido_id), "Entregado")
 
         cliente_nom = str(row.get("cliente", "")).strip() or "Cliente General"
-        codigo_yape = str(row.get("codigo_yape", "")).strip()
-        tiene_yape = bool(codigo_yape and codigo_yape.lower() not in ("nan", "none", ""))
-        metodo_boleta = "Yape" if tiene_yape else "Efectivo"
+        raw_metodo = row.get("metodo_pago")
+        metodo_guardado = (
+            str(raw_metodo).strip()
+            if raw_metodo is not None
+            and pd.notna(raw_metodo)
+            and str(raw_metodo).strip().lower() not in ("", "nan", "none", "null")
+            else ""
+        )
+        if metodo_guardado:
+            metodo_boleta = metodo_guardado
+        else:
+            codigo_yape = str(row.get("codigo_yape", "")).strip()
+            tiene_yape = bool(codigo_yape and codigo_yape.lower() not in ("nan", "none", ""))
+            metodo_boleta = "Yape" if tiene_yape else "Efectivo"
         total_pedido = (
             float(row.get("total", 0.0))
             if pd.notna(row.get("total"))
@@ -1365,13 +1435,25 @@ def registrar_venta_mostrador(
         )
 
     es_fiado = str(metodo_pago).strip().lower() == "fiado"
-    dni_limpio = str(dni_fiado).strip() or str(cliente_dni).strip()
-    if es_fiado and not dni_limpio:
-        raise ValueError("Para ventas al Fiado es obligatorio indicar el DNI del cliente.")
+    dni_limpio = str(dni_fiado or "").strip() or str(cliente_dni or "").strip()
+    if es_fiado:
+        if not dni_limpio:
+            raise ValueError("Para ventas al Fiado es obligatorio indicar el DNI del cliente.")
+        if not (len(dni_limpio) == 8 and dni_limpio.isdigit()):
+            raise ValueError("El DNI del cliente debe tener exactamente 8 dígitos numéricos.")
 
-    precio_unit = float(row["precio_venta_unit"])
+    dias_vencer = _calcular_dias_vencer(row.get("fecha_vencimiento"), datetime.now().date())
+    if 0 <= dias_vencer <= 10:
+        precio_unit = round(float(row["precio_venta_unit"]) * 0.80, 2)
+        en_oferta = True
+    else:
+        precio_unit = round(float(row["precio_venta_unit"]), 2)
+        en_oferta = False
     total = round(cantidad * precio_unit, 2)
     nombre = str(row["nombre"])
+
+    fecha_venta = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    metodo_limpio = str(metodo_pago).strip()
 
     db.descontar_stock(cod_limpio, cantidad)
     db.registrar_venta(
@@ -1380,19 +1462,20 @@ def registrar_venta_mostrador(
         cantidad=cantidad,
         precio_unit=precio_unit,
         total=total,
-        metodo_pago=metodo_pago,
+        metodo_pago=metodo_limpio,
+        fecha=fecha_venta,
     )
 
     deuda_total_fiado = None
     if es_fiado:
         deuda_total_fiado = db.registrar_movimiento_fiado(
             dni=dni_limpio,
-            nombre=str(nombre_fiado).strip() or str(cliente_nombre).strip(),
+            nombre=str(nombre_fiado or "").strip() or str(cliente_nombre or "").strip(),
             monto=total,
         )
 
-    dni_boleta = str(cliente_dni).strip() or str(dni_fiado).strip()
-    nom_boleta = str(cliente_nombre).strip() or str(nombre_fiado).strip()
+    dni_boleta = str(cliente_dni or "").strip() or str(dni_fiado or "").strip()
+    nom_boleta = str(cliente_nombre or "").strip() or str(nombre_fiado or "").strip()
     if not nom_boleta and dni_boleta:
         info_fiado = db.consultar_fiado(dni_boleta)
         if info_fiado and info_fiado.get("nombre"):
@@ -1403,7 +1486,7 @@ def registrar_venta_mostrador(
     boleta = db.registrar_boleta(
         cliente_nombre=nom_boleta,
         cliente_dni=dni_boleta,
-        metodo_pago=str(metodo_pago).strip(),
+        metodo_pago=metodo_limpio,
         origen="Mostrador",
         items_json=[{
             "codigo": cod_limpio,
@@ -1413,6 +1496,7 @@ def registrar_venta_mostrador(
             "subtotal": total,
         }],
         total=total,
+        fecha=fecha_venta,
     )
 
     return {
@@ -1420,17 +1504,97 @@ def registrar_venta_mostrador(
         "nombre": nombre,
         "cantidad": cantidad,
         "precio_unit": precio_unit,
+        "en_oferta": en_oferta,
         "total": total,
-        "metodo_pago": metodo_pago,
+        "metodo_pago": metodo_limpio,
         "stock_restante": stock_act - cantidad,
         "deuda_fiado_actual": deuda_total_fiado,
         "boleta": boleta,
     }
 
 
-def consultar_fiado(dni: str) -> Optional[Dict[str, Any]]:
-    """Consulta los datos de crédito y saldo fiado de un cliente por DNI."""
-    return db.consultar_fiado(str(dni).strip())
+def deshacer_ultima_venta_pos() -> Tuple[bool, str]:
+    """
+    Anula la última venta de mostrador registrada mediante db.anular_ultima_venta_pos(),
+    devolviendo el stock al inventario y descontando deuda si fue Fiado.
+    """
+    res = db.anular_ultima_venta_pos()
+    if res is None:
+        return False, "No hay ventas recientes en mostrador para deshacer."
+    return True, f"Se anuló la venta {res['numero_boleta']} por S/ {res['total']:.2f} y se devolvió el stock."
+
+
+def consultar_fiado(identificador: str) -> Optional[Dict[str, Any]]:
+    """
+    Consulta los datos de crédito y saldo fiado de un cliente por DNI o celular
+    mediante db.consultar_fiado(identificador), y adjunta 'historial_compras'
+    extraído de db.obtener_boletas_df() con metodo_pago == 'Fiado'.
+    """
+    ident_limpio = str(identificador).strip() if identificador is not None else ""
+    cliente = db.consultar_fiado(ident_limpio)
+    if cliente is None:
+        return None
+
+    dni_cliente = str(cliente.get("dni", "")).strip()
+    nombre_cliente = str(cliente.get("nombre", "")).strip()
+
+    historial_compras: List[Dict[str, Any]] = []
+    df_boletas = db.obtener_boletas_df()
+
+    if not df_boletas.empty and "metodo_pago" in df_boletas.columns:
+        mask_fiado = df_boletas["metodo_pago"].fillna("").astype(str).str.strip().str.lower() == "fiado"
+        df_fiado_bol = df_boletas[mask_fiado].copy()
+
+        if not df_fiado_bol.empty:
+            dnis_col = df_fiado_bol["cliente_dni"].fillna("").astype(str).str.strip()
+            nombres_col = df_fiado_bol["cliente_nombre"].fillna("").astype(str).str.strip()
+
+            mask_coincide = pd.Series(False, index=df_fiado_bol.index)
+            if dni_cliente:
+                mask_coincide = mask_coincide | (dnis_col == dni_cliente)
+            if nombre_cliente and nombre_cliente.lower() != "cliente general":
+                mask_coincide = mask_coincide | (
+                    (dnis_col == "") & (nombres_col.str.lower() == nombre_cliente.lower())
+                )
+
+            df_match = df_fiado_bol[mask_coincide].copy()
+            if not df_match.empty:
+                sort_cols = [c for c in ("fecha", "id") if c in df_match.columns]
+                if sort_cols:
+                    df_match = df_match.sort_values(by=sort_cols, ascending=False)
+
+                for _, b_row in df_match.iterrows():
+                    raw_items = b_row.get("items_json", "[]")
+                    if isinstance(raw_items, list):
+                        items_parsed = raw_items
+                    elif isinstance(raw_items, str) and raw_items.strip():
+                        try:
+                            items_parsed = json.loads(raw_items)
+                        except (json.JSONDecodeError, TypeError):
+                            items_parsed = []
+                    else:
+                        items_parsed = []
+
+                    if not isinstance(items_parsed, list):
+                        items_parsed = []
+
+                    detalle_str = ", ".join(
+                        f"{it.get('cantidad', 0)}x {it.get('nombre', it.get('codigo', ''))}"
+                        for it in items_parsed
+                        if isinstance(it, dict)
+                    )
+                    total_val = pd.to_numeric(b_row.get("total"), errors="coerce")
+                    historial_compras.append({
+                        "fecha": _valor_str_limpio(b_row.get("fecha")),
+                        "numero_boleta": _valor_str_limpio(b_row.get("numero_boleta")),
+                        "items": items_parsed,
+                        "detalle": detalle_str,
+                        "total": round(float(total_val) if pd.notna(total_val) else 0.0, 2),
+                    })
+
+    resultado = dict(cliente)
+    resultado["historial_compras"] = historial_compras
+    return resultado
 
 
 def abonar_fiado(dni: str, nombre: str, monto_abono: float) -> float:
@@ -1438,13 +1602,16 @@ def abonar_fiado(dni: str, nombre: str, monto_abono: float) -> float:
     Registra un abono a la cuenta corriente del cliente (reduce la deuda).
     Devuelve la nueva deuda_actual.
     """
+    dni_limpio = str(dni or "").strip()
+    if not (len(dni_limpio) == 8 and dni_limpio.isdigit()):
+        raise ValueError("El DNI del cliente debe tener exactamente 8 dígitos numéricos.")
     monto = float(monto_abono)
     if monto <= 0:
         raise ValueError("El monto del abono debe ser mayor a 0.")
     # El abono resta a la deuda (monto negativo)
     nueva_deuda = db.registrar_movimiento_fiado(
-        dni=str(dni).strip(),
-        nombre=str(nombre).strip(),
+        dni=dni_limpio,
+        nombre=str(nombre or "").strip(),
         monto=-abs(monto),
     )
     return nueva_deuda
@@ -1616,79 +1783,91 @@ def simular_precio_producto(
 
 def responder_consulta(pregunta: str) -> Tuple[str, pd.DataFrame]:
     """
-    Procesa preguntas en español sobre la operación de la bodega:
-    - Stock bajo / reposición urgente / quiebre de stock.
-    - Vencimientos / productos por vencer / FEFO.
-    - Márgenes / productos más o menos rentables.
-    - Capital invertido / valor total del inventario.
+    Procesa preguntas en español cotidiano sobre la operación de la bodega:
+    - Productos por acabarse / falta de mercadería.
+    - Productos vencidos o próximos a vencer.
+    - Ganancia por unidad y productos que dejan poca o buena ganancia.
+    - Dinero invertido en mercadería.
     - Búsqueda por nombre o categoría de producto.
-    
+
     Devuelve: (texto_respuesta, df_filtrado).
     """
     df_panel = obtener_panel_dueno()
     preg = str(pregunta).lower().strip()
 
     if df_panel.empty:
-        return "El inventario de la bodega se encuentra actualmente vacío.", df_panel
+        return "Todavía no tiene productos registrados en su tienda.", df_panel
 
     # 1. Consulta sobre stock bajo o reposición urgente
-    if any(k in preg for k in ["stock bajo", "reponer", "quiebre", "agot", "minimo", "urgente"]):
+    if any(k in preg for k in ["stock bajo", "reponer", "quiebre", "agot", "minimo", "urgente", "acaba", "pedir", "falta"]):
         urgentes = df_panel[df_panel["estado_stock"] == "REPONER URGENTE"].sort_values(
             by=["stock_actual", "margen_pct"], ascending=[True, False]
         )
         if urgentes.empty:
-            texto = "✅ Excelente noticia: Ningún producto requiere reposición urgente en este momento. Todos los stocks superan el punto de reorden (ROP)."
+            texto = "✅ Todo bien por ahora: no hay ningún producto por acabarse. Tiene mercadería suficiente en todos sus productos."
         else:
             texto = (
-                f"⚠️ *Alerta de Reposición:* Se detectaron {len(urgentes)} producto(s) en estado 'REPONER URGENTE' "
-                f"(stock actual menor o igual al ROP). Se recomienda emitir orden de compra priorizando los de mayor margen comercial."
+                f"⚠️ *Productos por acabarse:* Hay {len(urgentes)} producto(s) con pocas unidades que conviene "
+                f"pedir pronto al proveedor (se muestran primero los que menos stock tienen y los que le dejan más ganancia)."
             )
         return texto, urgentes
 
-    # 2. Consulta sobre vencimientos o FEFO
+    # 2. Consulta sobre vencimientos
     if any(k in preg for k in ["venc", "caduc", "fefo", "dias"]):
-        fefo = df_panel[df_panel["dias_vencer"] <= 10].sort_values(by="dias_vencer", ascending=True)
-        vencidos = fefo[fefo["dias_vencer"] < 0]
-        por_vencer = fefo[fefo["dias_vencer"] >= 0]
+        por_vencer_df = df_panel[df_panel["dias_vencer"] <= 10].sort_values(by="dias_vencer", ascending=True)
+        vencidos = por_vencer_df[por_vencer_df["dias_vencer"] < 0]
+        por_vencer = por_vencer_df[por_vencer_df["dias_vencer"] >= 0]
 
         texto = (
-            f"📅 *Análisis FEFO de Vencimientos:*\n"
-            f"- Productos Vencidos: {len(vencidos)} (deben registrarse como merma de inmediato).\n"
-            f"- Próximos a vencer (<= 10 días): {len(por_vencer)} (aplican automáticamente al 20% de descuento en el catálogo web)."
+            f"📅 *Productos vencidos o por vencer:*\n"
+            f"- Ya vencidos: {len(vencidos)} producto(s) (retírelos del estante y regístrelos como pérdida para no venderlos).\n"
+            f"- Por vencer en los próximos 10 días: {len(por_vencer)} producto(s) (en la tienda web ya salen con 20% de descuento para que salgan rápido)."
         )
-        return texto, fefo
+        return texto, por_vencer_df
 
-    # 3. Consulta sobre márgenes y rentabilidad
-    if any(k in preg for k in ["margen", "rentab", "ganancia", "utilidad"]):
-        if any(b in preg for b in ["bajo", "menor", "peor", "minimo"]):
+    # 3. Consulta sobre ganancia por unidad
+    if any(k in preg for k in ["margen", "rentab", "ganancia", "utilidad", "gana"]):
+        if any(b in preg for b in ["bajo", "menor", "peor", "minimo", "poco", "poca"]):
             df_margen = df_panel.sort_values(by="margen_pct", ascending=True)
             bajos_15 = df_panel[df_panel["margen_pct"] < 15.0]
+            fila_ej = df_margen.iloc[0]
+            costo_ej = float(fila_ej["costo_unitario"])
+            precio_ej = float(fila_ej["precio_venta_unit"])
+            ganancia_ej = precio_ej - costo_ej
+            nom_ej = str(fila_ej["nombre"])
             texto = (
-                f"📊 *Productos con Menor Margen Comercial:*\n"
-                f"Hay {len(bajos_15)} producto(s) con margen inferior al 15%. "
-                f"Se sugiere evaluar el 'precio_sugerido' para proteger la rentabilidad del negocio."
+                f"📊 *Productos que dejan poca ganancia:*\n"
+                f"Hay {len(bajos_15)} producto(s) que le dejan menos del 15% de ganancia. "
+                f"Por ejemplo, en '{nom_ej}' cada unidad le costó S/ {costo_ej:.2f}, la vende a S/ {precio_ej:.2f} "
+                f"y gana S/ {ganancia_ej:.2f} por unidad. Puede revisar el precio sugerido para ganar un poco más."
             )
         else:
             df_margen = df_panel.sort_values(by="margen_pct", ascending=False)
             margen_prom = df_panel["margen_pct"].mean()
+            fila_ej = df_margen.iloc[0]
+            costo_ej = float(fila_ej["costo_unitario"])
+            precio_ej = float(fila_ej["precio_venta_unit"])
+            ganancia_ej = precio_ej - costo_ej
+            nom_ej = str(fila_ej["nombre"])
             texto = (
-                f"📈 *Rentabilidad del Negocio:*\n"
-                f"El margen comercial promedio de la bodega es de {margen_prom:.1f}%. "
-                f"Se muestran los productos ordenados de mayor a menor rentabilidad."
+                f"📈 *Ganancia de sus productos:*\n"
+                f"En promedio sus productos le dejan {margen_prom:.1f}% de ganancia. "
+                f"Por ejemplo, en '{nom_ej}' cada unidad le costó S/ {costo_ej:.2f}, la vende a S/ {precio_ej:.2f} "
+                f"y gana S/ {ganancia_ej:.2f} por unidad. Abajo están ordenados del que más ganancia deja al que menos deja."
             )
         return texto, df_margen
 
-    # 4. Consulta sobre capital invertido o valor del inventario
-    if any(k in preg for k in ["capital", "invertido", "inversion", "dinero", "valor", "cuanto"]):
+    # 4. Consulta sobre dinero invertido en mercadería
+    if any(k in preg for k in ["capital", "invertido", "inversion", "dinero", "valor", "cuanto", "plata"]):
         total_valor = df_panel["valor_inventario"].sum()
         total_items = df_panel["stock_actual"].sum()
-        total_skus = len(df_panel)
+        total_productos = len(df_panel)
         df_inv = df_panel.sort_values(by="valor_inventario", ascending=False)
         texto = (
-            f"💰 *Capital Invertido en Inventario:*\n"
-            f"- Valorización Total: S/ {total_valor:,.2f}\n"
-            f"- Variedad de SKUs: {total_skus} productos\n"
-            f"- Unidades Totales en Tienda: {total_items:,} unidades."
+            f"💰 *Dinero invertido en su mercadería:*\n"
+            f"- Total invertido en tienda: S/ {total_valor:,.2f}\n"
+            f"- Productos distintos que vende: {total_productos} productos\n"
+            f"- Unidades totales en tienda: {total_items:,} unidades."
         )
         return texto, df_inv
 
@@ -1700,16 +1879,16 @@ def responder_consulta(pregunta: str) -> Tuple[str, pd.DataFrame]:
 
     df_encontrados = df_panel[filtro]
     if not df_encontrados.empty:
-        texto = f"🔍 Se encontraron {len(df_encontrados)} producto(s) coincidentes con su búsqueda:"
+        texto = f"🔍 Encontré {len(df_encontrados)} producto(s) parecidos a lo que busca:"
         return texto, df_encontrados
 
-    # 6. Respuesta por defecto con resumen ejecutivo
+    # 6. Respuesta por defecto con resumen cotidiano
     texto = (
-        f"ℹ️ *Resumen General del Inventario:*\n"
-        f"- Total Productos: {len(df_panel)}\n"
-        f"- Reposición Urgente: {len(df_panel[df_panel['estado_stock'] == 'REPONER URGENTE'])}\n"
-        f"- Por vencer (<= 10 días): {len(df_panel[df_panel['dias_vencer'] <= 10])}\n"
-        f"- Valorización de Inventario: S/ {df_panel['valor_inventario'].sum():,.2f}."
+        f"ℹ️ *Resumen rápido de su bodega:*\n"
+        f"- Productos distintos en tienda: {len(df_panel)}\n"
+        f"- Productos por acabarse (pedir pronto): {len(df_panel[df_panel['estado_stock'] == 'REPONER URGENTE'])}\n"
+        f"- Productos vencidos o por vencer en 10 días: {len(df_panel[df_panel['dias_vencer'] <= 10])}\n"
+        f"- Dinero invertido en mercadería: S/ {df_panel['valor_inventario'].sum():,.2f}."
     )
     return texto, df_panel
 
@@ -2100,5 +2279,127 @@ def obtener_top_productos_vendidos(top_n: int = 10) -> pd.DataFrame:
     )
     resumen["Ingresos_Soles"] = resumen["Ingresos_Soles"].round(2)
     return resumen
+
+
+def obtener_resumen_duena() -> Dict[str, Any]:
+    """
+    Dashboard ejecutivo diario en lenguaje cotidiano para la dueña,
+    calculado exclusivamente para la fecha de hoy (datetime.now().date())
+    y el mes actual (YYYY-MM) para el top 5 mensual.
+    """
+    hoy = datetime.now().date()
+    mes_actual = hoy.strftime("%Y-%m")
+
+    df_panel = obtener_panel_dueno()
+    if df_panel.empty:
+        capital_mercaderia = 0.0
+        lista_por_acabarse = df_panel.copy()
+        lista_por_vencer = df_panel.copy()
+        costos_map: Dict[str, float] = {}
+    else:
+        capital_mercaderia = round(
+            float(pd.to_numeric(df_panel["valor_inventario"], errors="coerce").fillna(0.0).sum()),
+            2,
+        )
+        lista_por_acabarse = (
+            df_panel[df_panel["estado_stock"] == "REPONER URGENTE"].copy().reset_index(drop=True)
+        )
+        lista_por_vencer = (
+            df_panel[(df_panel["dias_vencer"] >= 0) & (df_panel["dias_vencer"] <= 10)]
+            .sort_values(by="dias_vencer", ascending=True)
+            .copy()
+            .reset_index(drop=True)
+        )
+        costos_map = {
+            str(r["codigo"]).strip(): float(pd.to_numeric(r["costo_unitario"], errors="coerce") or 0.0)
+            for _, r in df_panel.iterrows()
+            if pd.notna(r.get("codigo")) and str(r["codigo"]).strip()
+        }
+
+    # Deuda total por cobrar de clientes_fiado
+    por_cobrar_total = 0.0
+    df_fiados = db.obtener_clientes_fiado_df()
+    if not df_fiados.empty and "deuda_actual" in df_fiados.columns:
+        por_cobrar_total = round(
+            float(pd.to_numeric(df_fiados["deuda_actual"], errors="coerce").fillna(0.0).sum()),
+            2,
+        )
+
+    # Ventas de hoy y Top 5 del mes actual
+    vendido_hoy_total = 0.0
+    vendido_hoy_efectivo = 0.0
+    vendido_hoy_yape = 0.0
+    vendido_hoy_fiado = 0.0
+    ganancia_limpia_hoy = 0.0
+    top_5_mes = pd.DataFrame(columns=["nombre_producto", "Unidades_Vendidas", "Ingresos_Soles"])
+
+    df_ventas = db.obtener_ventas_df()
+    if not df_ventas.empty and "fecha" in df_ventas.columns:
+        df_v = df_ventas.copy()
+        df_v["fecha_dt"] = pd.to_datetime(df_v["fecha"], errors="coerce")
+        df_v = df_v.dropna(subset=["fecha_dt"])
+
+        if not df_v.empty:
+            df_v["total_num"] = pd.to_numeric(df_v["total"], errors="coerce").fillna(0.0)
+            df_v["precio_num"] = pd.to_numeric(df_v["precio_unit"], errors="coerce").fillna(0.0)
+            df_v["cant_num"] = pd.to_numeric(df_v["cantidad"], errors="coerce").fillna(0).astype(int)
+            df_v["metodo_norm"] = df_v["metodo_pago"].fillna("").astype(str).str.strip().str.lower()
+
+            df_hoy = df_v[df_v["fecha_dt"].dt.date == hoy]
+            if not df_hoy.empty:
+                vendido_hoy_total = round(float(df_hoy["total_num"].sum()), 2)
+                vendido_hoy_efectivo = round(
+                    float(df_hoy.loc[df_hoy["metodo_norm"] == "efectivo", "total_num"].sum()), 2
+                )
+                vendido_hoy_yape = round(
+                    float(df_hoy.loc[df_hoy["metodo_norm"] == "yape", "total_num"].sum()), 2
+                )
+                vendido_hoy_fiado = round(
+                    float(df_hoy.loc[df_hoy["metodo_norm"] == "fiado", "total_num"].sum()), 2
+                )
+
+                ganancia_acum = 0.0
+                for _, v_row in df_hoy.iterrows():
+                    cod_v = str(v_row.get("codigo_producto", "")).strip()
+                    costo_u = costos_map.get(cod_v, 0.0)
+                    ganancia_acum += (float(v_row["precio_num"]) - costo_u) * int(v_row["cant_num"])
+                ganancia_limpia_hoy = round(ganancia_acum, 2)
+                # NUEVO: Restar a la ganancia de hoy el costo de los productos mermados (dañados/vencidos)
+            df_mermas = db.obtener_mermas_df()
+            if not df_mermas.empty and "fecha" in df_mermas.columns:
+                df_m = df_mermas.copy()
+                df_m["fecha_dt"] = pd.to_datetime(df_m["fecha"], errors="coerce")
+                df_m_hoy = df_m[df_m["fecha_dt"].dt.date == hoy]
+                if not df_m_hoy.empty:
+                    perdida_mermas = pd.to_numeric(df_m_hoy["perdida_soles"], errors="coerce").fillna(0.0).sum()
+                    ganancia_limpia_hoy = round(ganancia_limpia_hoy - float(perdida_mermas), 2)
+
+            df_mes = df_v[df_v["fecha_dt"].dt.strftime("%Y-%m") == mes_actual].copy()
+            if not df_mes.empty:
+                df_mes["nombre_producto"] = df_mes["nombre_producto"].fillna("Sin nombre").astype(str).str.strip()
+                top_5_mes = (
+                    df_mes.groupby("nombre_producto", as_index=False)
+                    .agg(
+                        Unidades_Vendidas=("cant_num", "sum"),
+                        Ingresos_Soles=("total_num", "sum"),
+                    )
+                    .sort_values(by=["Unidades_Vendidas", "Ingresos_Soles"], ascending=[False, False])
+                    .head(5)
+                    .reset_index(drop=True)
+                )
+                top_5_mes["Ingresos_Soles"] = top_5_mes["Ingresos_Soles"].round(2)
+
+    return {
+        "vendido_hoy_total": vendido_hoy_total,
+        "vendido_hoy_efectivo": vendido_hoy_efectivo,
+        "vendido_hoy_yape": vendido_hoy_yape,
+        "vendido_hoy_fiado": vendido_hoy_fiado,
+        "ganancia_limpia_hoy": ganancia_limpia_hoy,
+        "por_cobrar_total": por_cobrar_total,
+        "capital_mercaderia": capital_mercaderia,
+        "lista_por_acabarse": lista_por_acabarse,
+        "lista_por_vencer": lista_por_vencer,
+        "top_5_mes": top_5_mes,
+    }
 
 
