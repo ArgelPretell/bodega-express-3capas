@@ -748,6 +748,12 @@ def registrar_movimiento_fiado(
         return nueva_deuda
 
 
+def obtener_clientes_fiado_df(db_name: str = DB_NAME) -> pd.DataFrame:
+    """Devuelve toda la tabla 'clientes_fiado' en un DataFrame de pandas."""
+    with closing(obtener_conexion(db_name)) as conn:
+        return pd.read_sql_query("SELECT * FROM clientes_fiado;", conn)
+
+
 def guardar_proveedor(
     nombre: str,
     whatsapp: str,
@@ -869,15 +875,14 @@ def obtener_boletas_df(db_name: str = DB_NAME) -> pd.DataFrame:
 def anular_ultima_venta_pos(db_name: str = DB_NAME) -> Optional[Dict[str, Any]]:
     """
     Anula la última boleta emitida con origen = 'Mostrador' en una misma transacción:
-    - Devuelve el stock de cada ítem en items_json y registra 'ANULACION' en kardex_movimientos.
-    - Si metodo_pago == 'Fiado' y tiene cliente_dni, resta el total de clientes_fiado.deuda_actual (>= 0).
-    - Elimina la boleta y los registros más recientes equivalentes en detalle_ventas y ventas.
-    Devuelve un dict con numero_boleta, total, metodo_pago e items, o None si no hay boleta POS.
+    - Devuelve el stock y registra 'ANULACION' en kardex_movimientos.
+    - Resta el total de clientes_fiado si fue Fiado.
+    - Elimina las ventas asociadas por exactitud de tiempo y código.
     """
     with closing(obtener_conexion(db_name)) as conn, conn:
         cursor = conn.cursor()
         cursor.execute("""
-            SELECT id, numero_boleta, cliente_dni, metodo_pago, items_json, total
+            SELECT id, numero_boleta, cliente_dni, metodo_pago, items_json, total, fecha
             FROM boletas
             WHERE origen = 'Mostrador'
             ORDER BY id DESC
@@ -887,7 +892,7 @@ def anular_ultima_venta_pos(db_name: str = DB_NAME) -> Optional[Dict[str, Any]]:
         if not boleta:
             return None
 
-        boleta_id, numero_boleta, cliente_dni, metodo_pago, items_json, total = boleta
+        boleta_id, numero_boleta, cliente_dni, metodo_pago, items_json, total, fecha_bol = boleta
 
         try:
             items = json.loads(items_json) if items_json else []
@@ -908,6 +913,7 @@ def anular_ultima_venta_pos(db_name: str = DB_NAME) -> Optional[Dict[str, Any]]:
             if not cod or cant <= 0:
                 continue
 
+            # 1. Devolver stock
             cursor.execute("""
                 UPDATE productos
                 SET stock_actual = stock_actual + ?
@@ -915,49 +921,37 @@ def anular_ultima_venta_pos(db_name: str = DB_NAME) -> Optional[Dict[str, Any]]:
             """, (cant, cod))
 
             if cursor.rowcount > 0:
-                cursor.execute(
-                    "SELECT stock_actual FROM productos WHERE codigo = ?;",
-                    (cod,),
-                )
+                cursor.execute("SELECT stock_actual FROM productos WHERE codigo = ?;", (cod,))
                 fila_stock = cursor.fetchone()
                 if fila_stock:
                     _registrar_kardex(
-                        cursor=cursor,
-                        codigo_producto=cod,
-                        tipo_movimiento="ANULACION",
-                        cantidad=cant,
-                        stock_resultante=int(fila_stock[0]),
-                        referencia=f"Anulación boleta {numero_boleta}",
+                        cursor=cursor, codigo_producto=cod, tipo_movimiento="ANULACION",
+                        cantidad=cant, stock_resultante=int(fila_stock[0]),
+                        referencia=f"Anulación boleta {numero_boleta}"
                     )
 
+            # 2. Borrar la venta exacta cruzando fecha, código y cantidad
             cursor.execute("""
                 SELECT id FROM ventas
-                WHERE codigo_producto = ? AND cantidad = ? AND metodo_pago = ?
-                ORDER BY id DESC
-                LIMIT 1;
-            """, (cod, cant, metodo_str))
+                WHERE codigo_producto = ? AND cantidad = ? AND fecha = ?
+                ORDER BY id DESC LIMIT 1;
+            """, (cod, cant, fecha_bol))
             fila_venta = cursor.fetchone()
+
             if not fila_venta:
                 cursor.execute("""
                     SELECT id FROM ventas
-                    WHERE codigo_producto = ? AND cantidad = ?
-                    ORDER BY id DESC
-                    LIMIT 1;
-                """, (cod, cant))
+                    WHERE codigo_producto = ? AND cantidad = ? AND metodo_pago = ?
+                    ORDER BY id DESC LIMIT 1;
+                """, (cod, cant, metodo_str))
                 fila_venta = cursor.fetchone()
 
             if fila_venta:
                 venta_id = int(fila_venta[0])
-                cursor.execute(
-                    "DELETE FROM detalle_ventas WHERE venta_id = ?;",
-                    (venta_id,),
-                )
-                cursor.execute(
-                    "DELETE FROM ventas WHERE id = ?;",
-                    (venta_id,),
-                )
+                cursor.execute("DELETE FROM detalle_ventas WHERE venta_id = ?;", (venta_id,))
+                cursor.execute("DELETE FROM ventas WHERE id = ?;", (venta_id,))
 
-        if metodo_str == "Fiado" and dni_limpio:
+        if metodo_str.lower() == "fiado" and dni_limpio:
             cursor.execute("""
                 UPDATE clientes_fiado
                 SET deuda_actual = MAX(0.0, ROUND(deuda_actual - ?, 2))
