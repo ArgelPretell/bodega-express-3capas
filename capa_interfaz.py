@@ -130,7 +130,7 @@ def _generar_comprobante_pedido(p_info: dict) -> str:
 
     pago_extra = ""
     if metodo_pago.lower() == "yape":
-        pago_extra += "\nYape Tienda  : 987 654 321 — Minimarket Martita"
+        pago_extra += "\nYape Tienda  : 959 330 961 — Minimarket Martita"
         if codigo_yape:
             pago_extra += f"\nOp. Yape     : {codigo_yape}"
     else:
@@ -1455,7 +1455,7 @@ def pagina_tienda():
                             st.markdown(
                                 '<div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:0.65rem 0.8rem; margin:0.3rem 0 0.5rem 0;">'
                                 '<div style="font-size:0.8rem; font-weight:800; color:#5B21B6;">📲 Yape de la tienda:</div>'
-                                '<div style="font-size:1.02rem; font-weight:900; color:#4C1D95; margin-top:0.12rem;">987 654 321 — Minimarket Martita</div>'
+                                '<div style="font-size:1.02rem; font-weight:900; color:#4C1D95; margin-top:0.12rem;">959 330 961 — Minimarket Martita</div>'
                                 '<div style="font-size:0.74rem; color:#6D28D9; margin-top:0.12rem;">Si pagas ahora por Yape, ingresa abajo tu código de operación (opcional).</div>'
                                 '</div>',
                                 unsafe_allow_html=True,
@@ -1525,7 +1525,7 @@ def pagina_tienda():
                 p_yape_conf = str(p_info.get("codigo_yape", "") or "").strip()
                 if p_metodo_conf.lower() == "yape":
                     pago_conf_html = (
-                        '<br><strong>Pago:</strong> Yape (987 654 321 — Minimarket Martita)'
+                        '<br><strong>Pago:</strong> Yape (959 330 961 — Minimarket Martita)'
                         + (f' • Op: {html.escape(p_yape_conf)}' if p_yape_conf else '')
                     )
                 else:
@@ -2328,7 +2328,11 @@ def pagina_admin():
             opciones_productos = []
             mapa_productos = {}
             for _, r in df_prod_panel.iterrows():
-                etiqueta = f"{r['nombre']} — Quedan: {int(r['stock_actual'])} | S/ {float(r['precio_venta_unit']):.2f} [{r['codigo']}]"
+                en_oferta_r = 0 <= int(r.get("dias_vencer", 9999)) <= 10
+                precio_base_r = float(r["precio_venta_unit"])
+                precio_mostrar_r = round(precio_base_r * 0.80, 2) if en_oferta_r else round(precio_base_r, 2)
+                sufijo_oferta_r = " ⚡ -20%" if en_oferta_r else ""
+                etiqueta = f"{r['nombre']} — Quedan: {int(r['stock_actual'])} | S/ {precio_mostrar_r:.2f}{sufijo_oferta_r} [{r['codigo']}]"
                 opciones_productos.append(etiqueta)
                 mapa_productos[etiqueta] = r
 
@@ -2342,10 +2346,14 @@ def pagina_admin():
             with c_pos3:
                 pos_metodo = st.selectbox("¿Cómo paga?:", ["Efectivo", "Yape", "Fiado"], key="pos_metodo")
 
-            total_cobrar_pos = float(prod_data["precio_venta_unit"]) * int(pos_cantidad)
+            en_oferta_pos = 0 <= int(prod_data.get("dias_vencer", 9999)) <= 10
+            precio_base_pos = float(prod_data["precio_venta_unit"])
+            precio_cobrar_pos = round(precio_base_pos * 0.80, 2) if en_oferta_pos else round(precio_base_pos, 2)
+            total_cobrar_pos = round(precio_cobrar_pos * int(pos_cantidad), 2)
+            oferta_txt_pos = f" • ⚡ -20% (antes S/ {precio_base_pos:.2f})" if en_oferta_pos else ""
             st.markdown(
                 f'<div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:10px; padding:0.65rem 0.9rem; margin:0.4rem 0 0.7rem 0; font-size:1.1rem; font-weight:800; color:#065F46;">'
-                f'💰 Total a cobrar: S/ {total_cobrar_pos:.2f} ({int(pos_cantidad)} x S/ {float(prod_data["precio_venta_unit"]):.2f})'
+                f'💰 Total a cobrar: S/ {total_cobrar_pos:.2f} ({int(pos_cantidad)} x S/ {precio_cobrar_pos:.2f}{oferta_txt_pos})'
                 f'</div>',
                 unsafe_allow_html=True,
             )
@@ -2356,7 +2364,7 @@ def pagina_admin():
                 st.info("📝 Venta al Fiado: Anota el DNI (o celular) del cliente para sumarlo a su cuenta.")
                 cf1, cf2 = st.columns(2)
                 with cf1:
-                    dni_fiado_val = st.text_input("DNI del Cliente *", max_chars=12, key="pos_dni_fiado")
+                    dni_fiado_val = st.text_input("DNI del Cliente *", max_chars=8, key="pos_dni_fiado")
                 with cf2:
                     nom_fiado_val = st.text_input("Nombre del Cliente (opcional)", key="pos_nom_fiado")
 
@@ -2519,7 +2527,7 @@ def pagina_admin():
         st.markdown("#### 💳 Anotar Pago o Abono de Fiado")
         c_ab1, c_ab2, c_ab3 = st.columns([2, 2, 2])
         with c_ab1:
-            abono_dni = st.text_input("DNI del Cliente *", max_chars=12, key="abono_dni_input")
+            abono_dni = st.text_input("DNI del Cliente *", max_chars=8, key="abono_dni_input")
         with c_ab2:
             abono_nom = st.text_input("Nombre del Cliente (opcional)", key="abono_nom_input")
         with c_ab3:
@@ -2691,10 +2699,19 @@ def pagina_admin():
                     codigos_merm_list = [f"{r['codigo']} — {r['nombre']}" for _, r in df_panel.iterrows()]
                     cod_merm_sel = st.selectbox("Producto:", codigos_merm_list, key="merm_cod_sel")
                     cod_merm_val = cod_merm_sel.split(" — ")[0].strip()
-                    cant_merm = st.number_input("¿Cuántas unidades se perdieron?:", min_value=1, value=1, step=1, key="merm_cant")
+                    prod_merm = df_panel[df_panel["codigo"] == cod_merm_val].iloc[0]
+                    stock_merm = int(prod_merm["stock_actual"])
+                    cant_merm = st.number_input(
+                        "¿Cuántas unidades se perdieron?:",
+                        min_value=1,
+                        max_value=max(1, stock_merm),
+                        value=1,
+                        step=1,
+                        key="merm_cant",
+                    )
                     motivo_merm = st.selectbox("Motivo:", ["Vencido", "Dañado / Roto", "Deterioro", "Robo / Pérdida", "Otro"], key="merm_motivo")
 
-                    if st.button("Anotar Pérdida", key="btn_merm_submit", use_container_width=True):
+                    if st.button("Anotar Pérdida", key="btn_merm_submit", use_container_width=True, disabled=(stock_merm <= 0)):
                         try:
                             perdida = negocio.reportar_merma_producto(cod_merm_val, int(cant_merm), motivo_merm)
                             st.session_state.msg_inv_auditoria = (
