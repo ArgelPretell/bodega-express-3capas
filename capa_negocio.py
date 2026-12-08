@@ -1300,13 +1300,22 @@ def crear_pedido_cliente(
     return True, resultado
 
 
-def gestionar_pedido_duena(pedido_id: int, accion: str) -> Union[bool, Dict[str, Any]]:
+def gestionar_pedido_duena(
+    pedido_id: int,
+    accion: str,
+    metodo_pago_real: Optional[str] = None,
+    dni_fiado: str = "",
+    nombre_fiado: str = "",
+) -> Union[bool, Dict[str, Any]]:
     """
     Gestiona el flujo de un pedido desde la perspectiva de la dueña:
     - Si accion == 'Entregado':
-      Registra cada ítem en db.registrar_venta(..., metodo_pago='Pedido Web'),
-      cambia estado a 'Entregado', emite la boleta mediante db.registrar_boleta
-      y devuelve un diccionario con 'ok', 'pedido_id', 'estado' y 'boleta'.
+      Confirma o actualiza el método de pago definitivo ('Efectivo', 'Yape' o 'Fiado').
+      Si es 'Fiado', exige DNI de 8 dígitos numéricos y registra la deuda.
+      Registra cada ítem en db.registrar_venta con el método definitivo,
+      cambia estado a 'Entregado', emite la boleta con origen='Pedido Web'
+      y devuelve un diccionario con 'ok', 'pedido_id', 'estado', 'metodo_pago',
+      'deuda_fiado_actual' y 'boleta'.
     - Si accion == 'Cancelado':
       Devuelve las unidades al inventario con db.devolver_stock y cambia estado a 'Cancelado'.
     """
@@ -1329,6 +1338,33 @@ def gestionar_pedido_duena(pedido_id: int, accion: str) -> Union[bool, Dict[str,
     accion_norm = str(accion).strip().capitalize()
 
     if accion_norm == "Entregado":
+        metodos_permitidos = {"efectivo": "Efectivo", "yape": "Yape", "fiado": "Fiado"}
+        metodo_real_str = str(metodo_pago_real).strip() if metodo_pago_real is not None else ""
+        if metodo_real_str:
+            clave_metodo = metodo_real_str.lower()
+            if clave_metodo not in metodos_permitidos:
+                raise ValueError(
+                    f"Método de pago '{metodo_pago_real}' no permitido. "
+                    "Utilice 'Efectivo', 'Yape' o 'Fiado'."
+                )
+            metodo_definitivo = metodos_permitidos[clave_metodo]
+        else:
+            raw_metodo = row.get("metodo_pago")
+            metodo_guardado = (
+                str(raw_metodo).strip()
+                if raw_metodo is not None
+                and pd.notna(raw_metodo)
+                and str(raw_metodo).strip().lower() not in ("", "nan", "none", "null")
+                else ""
+            )
+            if metodo_guardado:
+                metodo_definitivo = metodos_permitidos.get(metodo_guardado.lower(), metodo_guardado)
+            else:
+                codigo_yape = str(row.get("codigo_yape", "")).strip()
+                tiene_yape = bool(codigo_yape and codigo_yape.lower() not in ("nan", "none", ""))
+                metodo_definitivo = "Yape" if tiene_yape else "Efectivo"
+
+        items_norm: List[Tuple[str, str, int, float, float]] = []
         total_items = 0.0
         for item in items:
             cod = str(item.get("codigo", "")).strip()
@@ -1337,50 +1373,66 @@ def gestionar_pedido_duena(pedido_id: int, accion: str) -> Union[bool, Dict[str,
             p_unit = float(item.get("precio_unit", 0.0))
             tot_item = round(cant * p_unit, 2)
             total_items += tot_item
+            items_norm.append((cod, nom, cant, p_unit, tot_item))
 
+        total_pedido = round(
+            float(row.get("total", 0.0))
+            if pd.notna(row.get("total"))
+            else total_items,
+            2,
+        )
+
+        cliente_nom = _valor_str_limpio(row.get("cliente")) or "Cliente General"
+        whatsapp_pedido = _valor_str_limpio(row.get("whatsapp"))
+        dni_limpio = str(dni_fiado or "").strip()
+        nombre_final = str(nombre_fiado or "").strip() or cliente_nom
+
+        if metodo_definitivo == "Fiado":
+            if not (len(dni_limpio) == 8 and dni_limpio.isdigit()):
+                raise ValueError("El DNI debe tener exactamente 8 dígitos numéricos.")
+            if not str(nombre_fiado or "").strip() and cliente_nom == "Cliente General":
+                info_f = db.consultar_fiado(dni_limpio)
+                if info_f and str(info_f.get("dni", "")).strip() == dni_limpio and info_f.get("nombre"):
+                    nombre_final = str(info_f["nombre"]).strip()
+
+        fecha_entrega = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        for cod, nom, cant, p_unit, tot_item in items_norm:
             db.registrar_venta(
                 codigo=cod,
                 nombre=nom,
                 cantidad=cant,
                 precio_unit=p_unit,
                 total=tot_item,
-                metodo_pago="Pedido Web",
+                metodo_pago=metodo_definitivo,
+                fecha=fecha_entrega,
             )
+
+        deuda_fiado_actual = None
+        if metodo_definitivo == "Fiado":
+            deuda_fiado_actual = db.registrar_movimiento_fiado(
+                dni=dni_limpio,
+                nombre=nombre_final,
+                monto=total_pedido,
+                telefono=whatsapp_pedido,
+            )
+
         db.actualizar_estado_pedido(int(pedido_id), "Entregado")
 
-        cliente_nom = str(row.get("cliente", "")).strip() or "Cliente General"
-        raw_metodo = row.get("metodo_pago")
-        metodo_guardado = (
-            str(raw_metodo).strip()
-            if raw_metodo is not None
-            and pd.notna(raw_metodo)
-            and str(raw_metodo).strip().lower() not in ("", "nan", "none", "null")
-            else ""
-        )
-        if metodo_guardado:
-            metodo_boleta = metodo_guardado
-        else:
-            codigo_yape = str(row.get("codigo_yape", "")).strip()
-            tiene_yape = bool(codigo_yape and codigo_yape.lower() not in ("nan", "none", ""))
-            metodo_boleta = "Yape" if tiene_yape else "Efectivo"
-        total_pedido = (
-            float(row.get("total", 0.0))
-            if pd.notna(row.get("total"))
-            else round(total_items, 2)
-        )
-
         boleta = db.registrar_boleta(
-            cliente_nombre=cliente_nom,
-            cliente_dni="",
-            metodo_pago=metodo_boleta,
+            cliente_nombre=nombre_final if metodo_definitivo == "Fiado" else cliente_nom,
+            cliente_dni=dni_limpio,
+            metodo_pago=metodo_definitivo,
             origen="Pedido Web",
             items_json=items,
-            total=round(total_pedido, 2),
+            total=total_pedido,
+            fecha=fecha_entrega,
         )
         return {
             "ok": True,
             "pedido_id": int(pedido_id),
             "estado": "Entregado",
+            "metodo_pago": metodo_definitivo,
+            "deuda_fiado_actual": deuda_fiado_actual,
             "boleta": boleta,
         }
 
@@ -1401,6 +1453,161 @@ def gestionar_pedido_duena(pedido_id: int, accion: str) -> Union[bool, Dict[str,
 # 6. VENTAS EN MOSTRADOR Y FIADOS
 # =====================================================================
 
+def registrar_venta_carrito_mostrador(
+    items: List[Dict[str, Any]],
+    metodo_pago: str,
+    dni_fiado: str = "",
+    nombre_fiado: str = "",
+    cliente_nombre: str = "",
+    cliente_dni: str = "",
+) -> Dict[str, Any]:
+    """
+    Valida primero el stock disponible de todos los ítems del carrito y el DNI
+    de 8 dígitos si es Fiado antes de modificar la base de datos.
+    Descuenta stock, registra cada venta con la misma marca de tiempo, suma una
+    sola vez la deuda fiada si corresponde y emite una única boleta consolidada.
+    """
+    if not items or not isinstance(items, (list, tuple)):
+        raise ValueError("El carrito de venta está vacío.")
+
+    metodo_limpio = str(metodo_pago or "").strip()
+    es_fiado = metodo_limpio.lower() == "fiado"
+    dni_limpio = str(dni_fiado or "").strip() or str(cliente_dni or "").strip()
+    if es_fiado:
+        if not dni_limpio:
+            raise ValueError("Para ventas al Fiado es obligatorio indicar el DNI del cliente.")
+        if not (len(dni_limpio) == 8 and dni_limpio.isdigit()):
+            raise ValueError("El DNI del cliente debe tener exactamente 8 dígitos numéricos.")
+
+    df_prod = db.obtener_productos_df()
+    prod_map = (
+        {
+            str(r["codigo"]).strip(): r
+            for _, r in df_prod.iterrows()
+            if pd.notna(r.get("codigo")) and str(r["codigo"]).strip()
+        }
+        if not df_prod.empty and "codigo" in df_prod.columns
+        else {}
+    )
+
+    stock_requerido_por_cod: Dict[str, int] = {}
+    items_preparados: List[Dict[str, Any]] = []
+    items_boleta: List[Dict[str, Any]] = []
+    hoy = datetime.now().date()
+
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValueError("Formato de ítem inválido en el carrito.")
+
+        cod_raw = item.get("codigo", "")
+        cod_limpio = str(cod_raw).strip() if cod_raw is not None else ""
+        if not cod_limpio or cod_limpio not in prod_map:
+            raise ValueError(f"Producto con código '{cod_raw}' no existe.")
+
+        try:
+            cant = int(item.get("cantidad", 0))
+        except (ValueError, TypeError):
+            raise ValueError(f"La cantidad para el producto '{cod_limpio}' debe ser un número entero válido.")
+
+        if cant <= 0:
+            raise ValueError("La cantidad a vender debe ser mayor a 0.")
+
+        row = prod_map[cod_limpio]
+        stock_act = int(row["stock_actual"])
+        acumulado = stock_requerido_por_cod.get(cod_limpio, 0) + cant
+        if stock_act < acumulado:
+            raise ValueError(
+                f"Stock insuficiente para '{row['nombre']}'. "
+                f"Disponible: {stock_act}, Solicitado: {acumulado}."
+            )
+        stock_requerido_por_cod[cod_limpio] = acumulado
+
+        dias_vencer = _calcular_dias_vencer(row.get("fecha_vencimiento"), hoy)
+        if 0 <= dias_vencer <= 10:
+            precio_unit = round(float(row["precio_venta_unit"]) * 0.80, 2)
+            en_oferta = True
+        else:
+            precio_unit = round(float(row["precio_venta_unit"]), 2)
+            en_oferta = False
+
+        subtotal = round(cant * precio_unit, 2)
+        nombre = str(row["nombre"])
+
+        items_preparados.append({
+            "codigo": cod_limpio,
+            "nombre": nombre,
+            "cantidad": cant,
+            "precio_unit": precio_unit,
+            "en_oferta": en_oferta,
+            "subtotal": subtotal,
+            "stock_restante": stock_act - acumulado,
+        })
+        items_boleta.append({
+            "codigo": cod_limpio,
+            "nombre": nombre,
+            "cantidad": cant,
+            "precio_unit": precio_unit,
+            "subtotal": subtotal,
+        })
+
+    total_general = round(sum(it["subtotal"] for it in items_preparados), 2)
+    cantidad_total = sum(it["cantidad"] for it in items_preparados)
+
+    dni_boleta = dni_limpio if es_fiado else (str(cliente_dni or "").strip() or str(dni_fiado or "").strip())
+    nom_boleta = (
+        (str(nombre_fiado or "").strip() or str(cliente_nombre or "").strip())
+        if es_fiado
+        else (str(cliente_nombre or "").strip() or str(nombre_fiado or "").strip())
+    )
+    if not nom_boleta and dni_boleta:
+        info_fiado = db.consultar_fiado(dni_boleta)
+        if info_fiado and str(info_fiado.get("dni", "")).strip() == dni_boleta and info_fiado.get("nombre"):
+            nom_boleta = str(info_fiado["nombre"]).strip()
+    if not nom_boleta:
+        nom_boleta = "Cliente General"
+
+    fecha_venta = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    for it in items_preparados:
+        db.descontar_stock(it["codigo"], it["cantidad"])
+        db.registrar_venta(
+            codigo=it["codigo"],
+            nombre=it["nombre"],
+            cantidad=it["cantidad"],
+            precio_unit=it["precio_unit"],
+            total=it["subtotal"],
+            metodo_pago=metodo_limpio,
+            fecha=fecha_venta,
+        )
+
+    deuda_total_fiado = None
+    if es_fiado:
+        deuda_total_fiado = db.registrar_movimiento_fiado(
+            dni=dni_limpio,
+            nombre=nom_boleta,
+            monto=total_general,
+        )
+
+    boleta = db.registrar_boleta(
+        cliente_nombre=nom_boleta,
+        cliente_dni=dni_boleta,
+        metodo_pago=metodo_limpio,
+        origen="Mostrador",
+        items_json=items_boleta,
+        total=total_general,
+        fecha=fecha_venta,
+    )
+
+    return {
+        "items": items_preparados,
+        "cantidad_total": cantidad_total,
+        "total": total_general,
+        "metodo_pago": metodo_limpio,
+        "deuda_fiado_actual": deuda_total_fiado,
+        "boleta": boleta,
+    }
+
+
 def registrar_venta_mostrador(
     codigo: str,
     cantidad: int,
@@ -1415,101 +1622,26 @@ def registrar_venta_mostrador(
     la venta con db.registrar_venta, emite la boleta con db.registrar_boleta y,
     si metodo_pago == 'Fiado', suma la deuda en db.registrar_movimiento_fiado.
     """
-    cod_limpio = str(codigo).strip()
-    df_prod = db.obtener_productos_df()
-    prod = df_prod[df_prod["codigo"] == cod_limpio]
-    if prod.empty:
-        raise ValueError(f"Producto con código '{codigo}' no existe.")
-
-    row = prod.iloc[0]
-    stock_act = int(row["stock_actual"])
-    cantidad = int(cantidad)
-
-    if cantidad <= 0:
-        raise ValueError("La cantidad a vender debe ser mayor a 0.")
-
-    if stock_act < cantidad:
-        raise ValueError(
-            f"Stock insuficiente para '{row['nombre']}'. "
-            f"Disponible: {stock_act}, Solicitado: {cantidad}."
-        )
-
-    es_fiado = str(metodo_pago).strip().lower() == "fiado"
-    dni_limpio = str(dni_fiado or "").strip() or str(cliente_dni or "").strip()
-    if es_fiado:
-        if not dni_limpio:
-            raise ValueError("Para ventas al Fiado es obligatorio indicar el DNI del cliente.")
-        if not (len(dni_limpio) == 8 and dni_limpio.isdigit()):
-            raise ValueError("El DNI del cliente debe tener exactamente 8 dígitos numéricos.")
-
-    dias_vencer = _calcular_dias_vencer(row.get("fecha_vencimiento"), datetime.now().date())
-    if 0 <= dias_vencer <= 10:
-        precio_unit = round(float(row["precio_venta_unit"]) * 0.80, 2)
-        en_oferta = True
-    else:
-        precio_unit = round(float(row["precio_venta_unit"]), 2)
-        en_oferta = False
-    total = round(cantidad * precio_unit, 2)
-    nombre = str(row["nombre"])
-
-    fecha_venta = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    metodo_limpio = str(metodo_pago).strip()
-
-    db.descontar_stock(cod_limpio, cantidad)
-    db.registrar_venta(
-        codigo=cod_limpio,
-        nombre=nombre,
-        cantidad=cantidad,
-        precio_unit=precio_unit,
-        total=total,
-        metodo_pago=metodo_limpio,
-        fecha=fecha_venta,
+    res_carrito = registrar_venta_carrito_mostrador(
+        items=[{"codigo": codigo, "cantidad": cantidad}],
+        metodo_pago=metodo_pago,
+        dni_fiado=dni_fiado,
+        nombre_fiado=nombre_fiado,
+        cliente_nombre=cliente_nombre,
+        cliente_dni=cliente_dni,
     )
-
-    deuda_total_fiado = None
-    if es_fiado:
-        deuda_total_fiado = db.registrar_movimiento_fiado(
-            dni=dni_limpio,
-            nombre=str(nombre_fiado or "").strip() or str(cliente_nombre or "").strip(),
-            monto=total,
-        )
-
-    dni_boleta = str(cliente_dni or "").strip() or str(dni_fiado or "").strip()
-    nom_boleta = str(cliente_nombre or "").strip() or str(nombre_fiado or "").strip()
-    if not nom_boleta and dni_boleta:
-        info_fiado = db.consultar_fiado(dni_boleta)
-        if info_fiado and info_fiado.get("nombre"):
-            nom_boleta = str(info_fiado["nombre"]).strip()
-    if not nom_boleta:
-        nom_boleta = "Cliente General"
-
-    boleta = db.registrar_boleta(
-        cliente_nombre=nom_boleta,
-        cliente_dni=dni_boleta,
-        metodo_pago=metodo_limpio,
-        origen="Mostrador",
-        items_json=[{
-            "codigo": cod_limpio,
-            "nombre": nombre,
-            "cantidad": cantidad,
-            "precio_unit": precio_unit,
-            "subtotal": total,
-        }],
-        total=total,
-        fecha=fecha_venta,
-    )
-
+    item = res_carrito["items"][0]
     return {
-        "codigo": cod_limpio,
-        "nombre": nombre,
-        "cantidad": cantidad,
-        "precio_unit": precio_unit,
-        "en_oferta": en_oferta,
-        "total": total,
-        "metodo_pago": metodo_limpio,
-        "stock_restante": stock_act - cantidad,
-        "deuda_fiado_actual": deuda_total_fiado,
-        "boleta": boleta,
+        "codigo": item["codigo"],
+        "nombre": item["nombre"],
+        "cantidad": item["cantidad"],
+        "precio_unit": item["precio_unit"],
+        "en_oferta": item["en_oferta"],
+        "total": res_carrito["total"],
+        "metodo_pago": res_carrito["metodo_pago"],
+        "stock_restante": item["stock_restante"],
+        "deuda_fiado_actual": res_carrito["deuda_fiado_actual"],
+        "boleta": res_carrito["boleta"],
     }
 
 
@@ -1524,15 +1656,18 @@ def deshacer_ultima_venta_pos() -> Tuple[bool, str]:
     return True, f"Se anuló la venta {res['numero_boleta']} por S/ {res['total']:.2f} y se devolvió el stock."
 
 
-def consultar_fiado(identificador: str) -> Optional[Dict[str, Any]]:
+def consultar_fiado(dni: str) -> Optional[Dict[str, Any]]:
     """
-    Consulta los datos de crédito y saldo fiado de un cliente por DNI o celular
-    mediante db.consultar_fiado(identificador), y adjunta 'historial_compras'
-    extraído de db.obtener_boletas_df() con metodo_pago == 'Fiado'.
+    Consulta los datos de crédito y saldo fiado de un cliente por su DNI de
+    exactamente 8 dígitos numéricos mediante db.consultar_fiado(dni), y adjunta
+    'historial_compras' extraído de db.obtener_boletas_df() con metodo_pago == 'Fiado'.
     """
-    ident_limpio = str(identificador).strip() if identificador is not None else ""
-    cliente = db.consultar_fiado(ident_limpio)
-    if cliente is None:
+    dni_limpio = str(dni or "").strip()
+    if not (len(dni_limpio) == 8 and dni_limpio.isdigit()):
+        raise ValueError("El DNI debe tener exactamente 8 dígitos numéricos.")
+
+    cliente = db.consultar_fiado(dni_limpio)
+    if cliente is None or str(cliente.get("dni", "")).strip() != dni_limpio:
         return None
 
     dni_cliente = str(cliente.get("dni", "")).strip()
@@ -2364,15 +2499,6 @@ def obtener_resumen_duena() -> Dict[str, Any]:
                     costo_u = costos_map.get(cod_v, 0.0)
                     ganancia_acum += (float(v_row["precio_num"]) - costo_u) * int(v_row["cant_num"])
                 ganancia_limpia_hoy = round(ganancia_acum, 2)
-                # NUEVO: Restar a la ganancia de hoy el costo de los productos mermados (dañados/vencidos)
-            df_mermas = db.obtener_mermas_df()
-            if not df_mermas.empty and "fecha" in df_mermas.columns:
-                df_m = df_mermas.copy()
-                df_m["fecha_dt"] = pd.to_datetime(df_m["fecha"], errors="coerce")
-                df_m_hoy = df_m[df_m["fecha_dt"].dt.date == hoy]
-                if not df_m_hoy.empty:
-                    perdida_mermas = pd.to_numeric(df_m_hoy["perdida_soles"], errors="coerce").fillna(0.0).sum()
-                    ganancia_limpia_hoy = round(ganancia_limpia_hoy - float(perdida_mermas), 2)
 
             df_mes = df_v[df_v["fecha_dt"].dt.strftime("%Y-%m") == mes_actual].copy()
             if not df_mes.empty:
@@ -2388,6 +2514,17 @@ def obtener_resumen_duena() -> Dict[str, Any]:
                     .reset_index(drop=True)
                 )
                 top_5_mes["Ingresos_Soles"] = top_5_mes["Ingresos_Soles"].round(2)
+
+    # Restar a la ganancia de hoy el costo de los productos mermados (dañados/vencidos)
+    df_mermas = db.obtener_mermas_df()
+    if not df_mermas.empty and "fecha" in df_mermas.columns:
+        df_m = df_mermas.copy()
+        df_m["fecha_dt"] = pd.to_datetime(df_m["fecha"], errors="coerce")
+        df_m = df_m.dropna(subset=["fecha_dt"])
+        df_m_hoy = df_m[df_m["fecha_dt"].dt.date == hoy]
+        if not df_m_hoy.empty:
+            perdida_mermas = pd.to_numeric(df_m_hoy["perdida_soles"], errors="coerce").fillna(0.0).sum()
+            ganancia_limpia_hoy = round(ganancia_limpia_hoy - float(perdida_mermas), 2)
 
     return {
         "vendido_hoy_total": vendido_hoy_total,
