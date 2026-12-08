@@ -952,200 +952,59 @@ def pagina_tienda():
             st.rerun()
 
     # -------------------------------------------------------------
-    # 2. CARRUSEL RESPONSIVE (BANNERS DE MARCA + OFERTAS DINÁMICAS)
+    # 2. BANNER SUPERIOR FIJO ÚNICO (SOLO BANNER_1)
     # -------------------------------------------------------------
-    brand_slides = [
-        {
-            "tipo": "brand",
-            "tag": "FRESCURA Y RAPIDEZ EN TU BARRIO",
-            "titulo_html": 'Tu compra diaria,<br><span style="color:#2E6B24">lista para recoger</span>',
-            "subtitulo": f"Separa online y recoge en {DIRECCION_OFICIAL}",
-            "badge": "Solo recojo en tienda • Reserva válida por 40 minutos",
-            "sello_circular": "RECOJO SIN COLAS",
-            "b64": obtener_imagen_banner_b64("banner_1"),
-        },
-        {
-            "tipo": "brand",
-            "tag": "DESPENSA COMPLETA • PRECIOS JUSTOS",
-            "titulo_html": 'Todo para tu hogar <span style="color:#2E6B24">en un solo lugar</span>',
-            "subtitulo": "Stock actualizado en abarrotes, lácteos y limpieza • Paga con Efectivo o Yape",
-            "badge": "Solo recojo en tienda • Reserva válida por 40 minutos",
-            "sello_circular": "",
-            "b64": obtener_imagen_banner_b64("banner_2"),
-        },
-    ]
-
-    oferta_slides = []
-    if not df_cat_completo.empty:
-        df_con_stock = (
-            df_cat_completo[df_cat_completo["stock_actual"] > 0]
-            if "stock_actual" in df_cat_completo.columns
-            else df_cat_completo
-        )
-        if "en_oferta" in df_con_stock.columns:
-            df_ofertas = df_con_stock[df_con_stock["en_oferta"] == True]
-            for row in df_ofertas.head(4).to_dict(orient="records"):
-                row["tipo"] = "product"
-                oferta_slides.append(row)
-
-        if not oferta_slides and not df_con_stock.empty:
-            for row in df_con_stock.head(2).to_dict(orient="records"):
-                row["tipo"] = "product"
-                oferta_slides.append(row)
-
-    slides_data = brand_slides + oferta_slides
-    num_slides = len(slides_data)
-    duracion_slide_seg = 4.0
-    duracion_total_seg = num_slides * duracion_slide_seg
-
-    if num_slides >= 2:
-        slot_pct = 100.0 / num_slides
-        fade_pct = min(4.0, slot_pct * 0.15)
-        fade_seg = (fade_pct / 100.0) * duracion_total_seg
-        keyframes_css = (
-            f"@keyframes martitaHeroFade {{"
-            f"0% {{ opacity: 0; z-index: 1; }}"
-            f"{fade_pct:.3f}% {{ opacity: 1; z-index: 2; }}"
-            f"{slot_pct:.3f}% {{ opacity: 1; z-index: 2; }}"
-            f"{slot_pct + fade_pct:.3f}% {{ opacity: 0; z-index: 1; }}"
-            f"100% {{ opacity: 0; z-index: 1; }}"
-            f"}}"
-        )
-    else:
-        fade_seg = 0.0
-        keyframes_css = ""
-
-    banner_css = (
+    banner_1_b64 = obtener_imagen_banner_b64("banner_1")
+    hero_css = (
         "<style>"
-        ".martita-hero-wrap { position: relative; width: 100%; height: 280px; background: #F2F5F0; border: 1px solid #DCE5D8; border-radius: 20px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); }"
-        ".martita-hero-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 1.6rem 2.4rem; gap: 1.5rem; opacity: 0; z-index: 1; overflow: hidden; }"
-        ".martita-hero-left { position: relative; z-index: 3; flex: 1.4; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; }"
+        ".martita-hero-wrap { position: relative; width: 100%; height: 280px; background: #F4F8F2; border: 1px solid #DCE5D8; border-radius: 20px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); display: flex; align-items: center; }"
+        ".martita-brand-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; z-index: 1; }"
+        ".martita-brand-overlay { position: absolute; inset: 0; z-index: 2; pointer-events: none; }"
+        ".martita-hero-left { position: relative; z-index: 3; max-width: 54%; padding: 1.5rem 2.2rem; display: flex; flex-direction: column; justify-content: center; gap: 0.55rem; }"
         ".martita-hero-tag { display: inline-block; align-self: flex-start; background: #1D6517; color: #FFFFFF; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.5px; padding: 0.28rem 0.85rem; border-radius: 9999px; text-transform: uppercase; }"
-        ".martita-hero-title { font-size: 1.72rem; font-weight: 800; color: #054204; line-height: 1.18; letter-spacing: -0.4px; margin: 0; }"
-        ".martita-hero-prices { display: flex; align-items: baseline; gap: 0.65rem; margin-top: 0.1rem; }"
-        ".martita-hero-price-now { font-size: 2rem; font-weight: 900; color: #1D6517; line-height: 1; }"
-        ".martita-hero-price-old { font-size: 1.02rem; color: #6B7280; text-decoration: line-through; font-weight: 600; }"
+        ".martita-hero-title { font-size: 1.78rem; font-weight: 800; color: #054204; line-height: 1.18; letter-spacing: -0.4px; margin: 0; }"
+        ".martita-hero-sub { font-size: 0.94rem; color: #374151; font-weight: 500; line-height: 1.35; margin: 0; }"
         ".martita-hero-note { font-size: 0.8rem; color: #134B0F; font-weight: 600; background: rgba(231, 239, 227, 0.94); border: 1px solid #DCE5D8; border-radius: 10px; padding: 0.4rem 0.75rem; align-self: flex-start; }"
-        ".martita-hero-right { position: relative; z-index: 3; flex: 0 0 220px; display: flex; align-items: center; justify-content: center; }"
-        ".martita-hero-img-card { position: relative; width: 198px; height: 198px; background: #FFFFFF; border-radius: 50%; border: 1px solid #DCE5D8; box-shadow: 0 10px 26px rgba(5, 66, 4, 0.09); display: flex; align-items: center; justify-content: center; padding: 16px; }"
-        ".martita-hero-img-card img { max-width: 100%; max-height: 100%; object-fit: contain; }"
-        ".martita-hero-seal { position: absolute; top: 6px; right: 4px; background: #1D6517; color: #FFFFFF; font-size: 0.8rem; font-weight: 900; padding: 0.32rem 0.62rem; border-radius: 9999px; box-shadow: 0 4px 10px rgba(29, 101, 23, 0.25); }"
-        ".martita-brand-bg { position: absolute; top: 0; right: 0; width: 58%; height: 100%; object-fit: cover; object-position: center; z-index: 1; }"
-        ".martita-brand-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, #F2F5F0 0%, rgba(242, 245, 240, 0.96) 44%, rgba(242, 245, 240, 0.28) 100%); z-index: 2; }"
-        ".martita-brand-seal { position: relative; z-index: 3; width: 104px; height: 104px; border-radius: 50%; background: #2E6B24; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.78rem; font-weight: 900; line-height: 1.18; letter-spacing: 0.4px; padding: 0.7rem; box-shadow: 0 8px 20px rgba(46, 107, 36, 0.28); border: 3px solid #DCE5D8; }"
-        f"{keyframes_css}"
-        ".martita-hero-wrap:hover .martita-hero-slide { animation-play-state: paused !important; }"
         "@media (min-width: 768px) and (max-width: 1024px) {"
-        " .martita-hero-wrap { height: 240px; }"
-        " .martita-hero-slide { padding: 1.25rem 1.7rem; gap: 1rem; }"
-        " .martita-hero-title { font-size: 1.4rem; }"
-        " .martita-hero-price-now { font-size: 1.68rem; }"
-        " .martita-hero-right { flex: 0 0 175px; }"
-        " .martita-hero-img-card { width: 162px; height: 162px; padding: 14px; }"
+        " .martita-hero-wrap { height: 230px; }"
+        " .martita-hero-left { max-width: 54%; padding: 1.15rem 1.6rem; gap: 0.4rem; }"
+        " .martita-hero-title { font-size: 1.42rem; }"
+        " .martita-hero-sub { font-size: 0.84rem; }"
+        " .martita-hero-note { font-size: 0.74rem; padding: 0.32rem 0.65rem; }"
         "}"
         "@media (max-width: 767px) {"
-        " .martita-hero-wrap { width: 100vw; margin-left: calc(50% - 50vw); border-radius: 0; border-left: none; border-right: none; height: auto; min-height: 250px; }"
-        " .martita-hero-slide { flex-direction: row; padding: 1.15rem 1rem; gap: 0.75rem; justify-content: space-between; align-items: center; }"
-        " .martita-hero-left { flex: 1.35; }"
-        " .martita-hero-title { font-size: clamp(16px, 4.5vw, 20px); }"
-        " .martita-hero-price-now { font-size: 1.48rem; }"
-        " .martita-hero-note { font-size: 0.72rem; padding: 0.32rem 0.6rem; }"
-        " .martita-hero-right { flex: 0 0 116px; }"
-        " .martita-hero-img-card { width: 112px; height: 112px; padding: 10px; }"
-        " .martita-brand-seal { width: 82px; height: 82px; font-size: 0.66rem; }"
-        " .martita-brand-bg { width: 65%; opacity: 0.92; }"
-        " .martita-brand-overlay { background: linear-gradient(90deg, #F2F5F0 64%, rgba(242, 245, 240, 0.35) 100%); }"
+        " .martita-hero-wrap { width: 100vw; margin-left: calc(50% - 50vw); border-radius: 0; border-left: none; border-right: none; height: auto; min-height: 195px; }"
+        " .martita-brand-bg { object-position: 82% center; }"
+        " .martita-brand-overlay { background: linear-gradient(90deg, rgba(244,248,242,0.96) 0%, rgba(244,248,242,0.88) 52%, rgba(244,248,242,0.05) 75%); }"
+        " .martita-hero-left { max-width: 64%; padding: 1rem 0.9rem; gap: 0.38rem; }"
+        " .martita-hero-tag { font-size: 0.62rem; padding: 0.22rem 0.6rem; }"
+        " .martita-hero-title { font-size: clamp(16px, 4.4vw, 20px); line-height: 1.15; }"
+        " .martita-hero-sub { font-size: 0.78rem; line-height: 1.25; }"
+        " .martita-hero-note { font-size: 0.68rem; padding: 0.28rem 0.55rem; line-height: 1.25; }"
         "}"
         "</style>"
     )
 
-    slides_html_parts = []
-    for idx_s, s_item in enumerate(slides_data):
-        if num_slides >= 2:
-            delay_seg = -(((num_slides - idx_s) % num_slides) * duracion_slide_seg + fade_seg)
-            anim_style = f"animation: martitaHeroFade {duracion_total_seg:.2f}s infinite {delay_seg:.3f}s;"
-        else:
-            anim_style = "opacity: 1; z-index: 2;"
-
-        if s_item.get("tipo") == "brand":
-            b_tag = html.escape(str(s_item.get("tag", "")))
-            b_tit_html = str(s_item.get("titulo_html", ""))
-            b_sub = html.escape(str(s_item.get("subtitulo", "")))
-            b_badge = html.escape(str(s_item.get("badge", "")))
-            b_sello = html.escape(str(s_item.get("sello_circular", "") or ""))
-            b_img = s_item.get("b64")
-            bg_html = (
-                f'<img class="martita-brand-bg" src="{b_img}" alt="{b_tag}">'
-                f'<div class="martita-brand-overlay"></div>'
-                if b_img
-                else ""
-            )
-            if b_sello:
-                right_html = f'<div class="martita-hero-right"><div class="martita-brand-seal">{b_sello}</div></div>'
-            elif not b_img:
-                right_html = '<div class="martita-hero-right"><div class="martita-hero-img-card"><span style="font-size:0.92rem;font-weight:800;color:#1D6517;text-align:center;">Minimarket<br>Martita</span></div></div>'
-            else:
-                right_html = ""
-            slides_html_parts.append(
-                f'<div class="martita-hero-slide" style="{anim_style}">'
-                f'{bg_html}'
-                f'<div class="martita-hero-left">'
-                f'<div class="martita-hero-tag">{b_tag}</div>'
-                f'<div class="martita-hero-title">{b_tit_html}</div>'
-                f'<div style="font-size:0.9rem;color:#374151;font-weight:500;">{b_sub}</div>'
-                f'<div class="martita-hero-note">{b_badge}</div>'
-                f'</div>'
-                f'{right_html}'
-                f'</div>'
-            )
-        else:
-            s_nombre = html.escape(str(s_item.get("nombre", "Producto")))
-            s_cat = str(s_item.get("categoria", ""))
-            s_reg = float(s_item.get("precio_venta_unit", 0.0))
-            s_fin = float(s_item.get("precio_final", s_reg))
-            s_oferta = bool(s_item.get("en_oferta", False))
-            s_img_src = str(s_item.get("imagen_url") or "").strip()
-            s_b64 = obtener_imagen_recortada_b64(s_img_src) if s_img_src else None
-
-            etiqueta_oferta = "OFERTA DEL DÍA • AHORRA 20%" if s_oferta else "PRECIO ESPECIAL DE HOY"
-            precio_old_html = (
-                f'<span class="martita-hero-price-old">S/ {s_reg:.2f}</span>'
-                if s_oferta and s_reg > s_fin
-                else ""
-            )
-            precios_html = (
-                f'<div class="martita-hero-prices">'
-                f'<span class="martita-hero-price-now">S/ {s_fin:.2f}</span>'
-                f'{precio_old_html}'
-                f'</div>'
-                if s_fin > 0
-                else ""
-            )
-            media_html = (
-                f'<img src="{s_b64}" alt="{s_nombre}">'
-                if s_b64
-                else f'<span style="font-size:0.88rem;font-weight:800;color:#1D6517;text-align:center;">{html.escape(s_cat or "Minimarket Martita")}</span>'
-            )
-            sello_html = '<div class="martita-hero-seal">-20%</div>' if s_oferta else '<div class="martita-hero-seal">HOY</div>'
-
-            slides_html_parts.append(
-                f'<div class="martita-hero-slide" style="{anim_style}">'
-                f'<div class="martita-hero-left">'
-                f'<div class="martita-hero-tag">{etiqueta_oferta}</div>'
-                f'<div class="martita-hero-title">{s_nombre}</div>'
-                f'{precios_html}'
-                f'<div class="martita-hero-note">Solo recojo en tienda • Reserva válida por 40 minutos</div>'
-                f'</div>'
-                f'<div class="martita-hero-right">'
-                f'<div class="martita-hero-img-card">{sello_html}{media_html}</div>'
-                f'</div>'
-                f'</div>'
-            )
-
-    st.markdown(
-        f'{banner_css}<div class="martita-hero-wrap">{"".join(slides_html_parts)}</div>',
-        unsafe_allow_html=True,
+    hero_bg_html = (
+        f'<img class="martita-brand-bg" src="{banner_1_b64}" alt="FRESCURA Y RAPIDEZ EN TU BARRIO">'
+        '<div class="martita-brand-overlay"></div>'
+        if banner_1_b64
+        else ""
     )
+    hero_sub_txt = html.escape(f"Separa online y recoge en {DIRECCION_OFICIAL}")
+    hero_html = (
+        f'{hero_css}'
+        '<div class="martita-hero-wrap">'
+        f'{hero_bg_html}'
+        '<div class="martita-hero-left">'
+        '<div class="martita-hero-tag">FRESCURA Y RAPIDEZ EN TU BARRIO</div>'
+        '<div class="martita-hero-title">Tu compra diaria, <span style="color:#2E6B24">lista para recoger</span></div>'
+        f'<div class="martita-hero-sub">{hero_sub_txt}</div>'
+        '<div class="martita-hero-note">Solo recojo en tienda • Reserva válida por 40 minutos</div>'
+        '</div>'
+        '</div>'
+    )
+    st.markdown(hero_html, unsafe_allow_html=True)
 
     # -------------------------------------------------------------
     # 3. FRANJA DE RECOJO CON BOTÓN POPOVER DEL MAPA
@@ -1208,6 +1067,223 @@ def pagina_tienda():
             ):
                 st.session_state.cat_activa = cat_name
                 st.rerun()
+
+    st.markdown("<div style='height: 1.0rem;'></div>", unsafe_allow_html=True)
+
+    # -------------------------------------------------------------
+    # 4B. DOS BANNERS INFERIORES (OFERTAS FEFO -20% + RECOJO 40 MIN)
+    # -------------------------------------------------------------
+    if (
+        not df_cat_completo.empty
+        and "en_oferta" in df_cat_completo.columns
+        and "stock_actual" in df_cat_completo.columns
+    ):
+        df_ofertas_fefo = df_cat_completo[
+            (df_cat_completo["en_oferta"] == True) & (df_cat_completo["stock_actual"] > 0)
+        ]
+    else:
+        df_ofertas_fefo = df_cat_completo.iloc[0:0] if hasattr(df_cat_completo, "iloc") else []
+
+    ofertas_fefo_list = (
+        df_ofertas_fefo.to_dict(orient="records")
+        if hasattr(df_ofertas_fefo, "to_dict") and len(df_ofertas_fefo) > 0
+        else []
+    )
+    n_ofertas_duo = len(ofertas_fefo_list)
+    duracion_slide_duo = 4.0
+    duracion_total_duo = n_ofertas_duo * duracion_slide_duo
+
+    if n_ofertas_duo >= 2:
+        slot_pct_duo = 100.0 / n_ofertas_duo
+        fade_pct_duo = min(4.0, slot_pct_duo * 0.15)
+        fade_seg_duo = (fade_pct_duo / 100.0) * duracion_total_duo
+        keyframes_duo_css = (
+            "@keyframes martitaDuoOfertaFade {"
+            "0% { opacity: 0; z-index: 1; }"
+            f"{fade_pct_duo:.3f}% {{ opacity: 1; z-index: 2; }}"
+            f"{slot_pct_duo:.3f}% {{ opacity: 1; z-index: 2; }}"
+            f"{slot_pct_duo + fade_pct_duo:.3f}% {{ opacity: 0; z-index: 1; }}"
+            "100% { opacity: 0; z-index: 1; }"
+            "}"
+        )
+    else:
+        fade_seg_duo = 0.0
+        keyframes_duo_css = ""
+
+    duo_css = (
+        "<style>"
+        ".martita-duo-left-box { background: linear-gradient(135deg, #054204 0%, #0D540B 65%, #166813 100%); border: 1px solid #134B0F; border-radius: 18px; overflow: hidden; position: relative; min-height: 225px; margin-bottom: 0.55rem; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.08); }"
+        ".martita-duo-left-static { background: #054204; display: flex; align-items: center; }"
+        ".martita-duo-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 1.65rem; gap: 1rem; opacity: 0; z-index: 1; overflow: hidden; }"
+        ".martita-duo-left-box:hover .martita-duo-slide { animation-play-state: paused !important; }"
+        ".martita-duo-slide-left { flex: 1.35; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.36rem; }"
+        ".martita-duo-tag { color: #79B425; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.55px; text-transform: uppercase; line-height: 1.2; }"
+        ".martita-duo-title { color: #FFFFFF; font-size: 1.25rem; font-weight: 800; line-height: 1.2; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }"
+        ".martita-duo-prices { display: flex; align-items: baseline; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.1rem; }"
+        ".martita-duo-price-now { color: #79B425; font-size: 1.82rem; font-weight: 900; line-height: 1; }"
+        ".martita-duo-price-old { color: #CBD5E1; font-size: 0.96rem; text-decoration: line-through; font-weight: 600; }"
+        ".martita-duo-meta { color: #E2E8F0; font-size: 0.78rem; font-weight: 500; line-height: 1.25; }"
+        ".martita-duo-slide-right { flex: 0 0 185px; display: flex; align-items: center; justify-content: center; position: relative; }"
+        ".martita-duo-halo { position: relative; width: 158px; height: 158px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.16); display: flex; align-items: center; justify-content: center; padding: 14px; }"
+        ".martita-duo-halo img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.28)); }"
+        ".martita-duo-seal { position: absolute; left: -6px; top: 6px; width: 64px; height: 64px; border-radius: 50%; background: #79B425; color: #054204; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 900; line-height: 1.05; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28); border: 2px solid #054204; z-index: 4; }"
+        ".martita-duo-seal-top { font-size: 0.56rem; letter-spacing: 0.4px; text-transform: uppercase; }"
+        ".martita-duo-seal-val { font-size: 1.02rem; }"
+        ".martita-duo-right-box { background: #F2F5F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 225px; margin-bottom: 0.55rem; display: flex; align-items: center; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); }"
+        ".martita-duo-right-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; z-index: 1; }"
+        ".martita-duo-right-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(242,245,240,0.97) 0%, rgba(242,245,240,0.92) 48%, rgba(242,245,240,0.08) 72%); z-index: 2; pointer-events: none; }"
+        ".martita-duo-right-content { position: relative; z-index: 3; max-width: 56%; padding: 1.2rem 1.25rem; display: flex; flex-direction: column; justify-content: center; gap: 0.38rem; }"
+        ".martita-duo-right-tag { color: #2E6B24; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; line-height: 1.2; }"
+        ".martita-duo-right-title { color: #054204; font-size: 1.18rem; font-weight: 800; line-height: 1.18; margin: 0; }"
+        ".martita-duo-right-sub { color: #4B5563; font-size: 0.8rem; font-weight: 500; line-height: 1.3; margin: 0; }"
+        "div.st-key-btn_duo_ver_ofertas button, div.st-key-btn_duo_ver_todas button { background-color: #79B425 !important; border: 1px solid #79B425 !important; color: #054204 !important; font-weight: 800 !important; border-radius: 10px !important; height: 42px !important; min-height: 42px !important; margin: 0 !important; }"
+        "div.st-key-btn_duo_ver_ofertas button p, div.st-key-btn_duo_ver_todas button p { color: #054204 !important; font-weight: 800 !important; }"
+        "div.st-key-btn_duo_ver_ofertas button:hover, div.st-key-btn_duo_ver_todas button:hover { background-color: #88C530 !important; border-color: #88C530 !important; color: #054204 !important; }"
+        'div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) div[data-testid="stLinkButton"] a { width: 100% !important; background-color: #2E6B24 !important; border: 1px solid #2E6B24 !important; color: #FFFFFF !important; font-weight: 700 !important; border-radius: 10px !important; height: 42px !important; min-height: 42px !important; display: flex !important; align-items: center !important; justify-content: center !important; text-decoration: none !important; margin: 0 !important; }'
+        'div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) div[data-testid="stLinkButton"] a p { color: #FFFFFF !important; font-weight: 700 !important; }'
+        'div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) div[data-testid="stLinkButton"] a:hover { background-color: #23531B !important; border-color: #23531B !important; color: #FFFFFF !important; }'
+        f"{keyframes_duo_css}"
+        "@media (min-width: 768px) {"
+        ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) { flex-direction: row !important; flex-wrap: nowrap !important; align-items: stretch !important; gap: 1rem !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) > div[data-testid="stColumn"]:nth-child(1) { flex: 2 1 0% !important; width: auto !important; min-width: 0 !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) > div[data-testid="stColumn"]:nth-child(2) { flex: 1 1 0% !important; width: auto !important; min-width: 0 !important; }'
+        "}"
+        "@media (min-width: 768px) and (max-width: 1024px) {"
+        " .martita-duo-left-box, .martita-duo-right-box { min-height: 215px; }"
+        " .martita-duo-slide { padding: 1rem 1.15rem; gap: 0.7rem; }"
+        " .martita-duo-tag { font-size: 0.65rem; }"
+        " .martita-duo-title { font-size: 1.04rem; }"
+        " .martita-duo-price-now { font-size: 1.48rem; }"
+        " .martita-duo-price-old { font-size: 0.84rem; }"
+        " .martita-duo-meta { font-size: 0.7rem; }"
+        " .martita-duo-slide-right { flex: 0 0 138px; }"
+        " .martita-duo-halo { width: 122px; height: 122px; padding: 10px; }"
+        " .martita-duo-seal { width: 52px; height: 52px; left: -6px; top: 4px; }"
+        " .martita-duo-seal-top { font-size: 0.48rem; }"
+        " .martita-duo-seal-val { font-size: 0.86rem; }"
+        " .martita-duo-right-content { max-width: 60%; padding: 0.95rem 0.95rem; gap: 0.3rem; }"
+        " .martita-duo-right-tag { font-size: 0.64rem; }"
+        " .martita-duo-right-title { font-size: 1.0rem; }"
+        " .martita-duo-right-sub { font-size: 0.72rem; }"
+        "}"
+        "@media (max-width: 767px) {"
+        ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) { flex-direction: column !important; flex-wrap: nowrap !important; gap: 0.9rem !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) > div[data-testid="stColumn"] { flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important; min-width: 100% !important; }'
+        " .martita-duo-left-box { min-height: 205px; }"
+        " .martita-duo-right-box { min-height: 195px; }"
+        " .martita-duo-slide { padding: 1rem 0.95rem; gap: 0.65rem; }"
+        " .martita-duo-tag { font-size: 0.64rem; }"
+        " .martita-duo-title { font-size: 1.02rem; }"
+        " .martita-duo-price-now { font-size: 1.44rem; }"
+        " .martita-duo-price-old { font-size: 0.82rem; }"
+        " .martita-duo-meta { font-size: 0.7rem; }"
+        " .martita-duo-slide-right { flex: 0 0 120px; }"
+        " .martita-duo-halo { width: 106px; height: 106px; padding: 10px; }"
+        " .martita-duo-seal { width: 48px; height: 48px; left: -6px; top: 2px; }"
+        " .martita-duo-seal-top { font-size: 0.45rem; }"
+        " .martita-duo-seal-val { font-size: 0.82rem; }"
+        " .martita-duo-right-content { max-width: 58%; padding: 1rem 0.95rem; gap: 0.32rem; }"
+        " .martita-duo-right-tag { font-size: 0.64rem; }"
+        " .martita-duo-right-title { font-size: 1.02rem; }"
+        " .martita-duo-right-sub { font-size: 0.74rem; }"
+        "}"
+        "</style>"
+    )
+    st.markdown(duo_css, unsafe_allow_html=True)
+
+    col_duo_izq, col_duo_der = st.columns([2, 1], gap="medium")
+
+    with col_duo_izq:
+        if n_ofertas_duo >= 1:
+            duo_slides_html = []
+            for idx_of, row_of in enumerate(ofertas_fefo_list):
+                if n_ofertas_duo == 1:
+                    anim_duo = "opacity: 1; z-index: 2;"
+                else:
+                    delay_duo = -(((n_ofertas_duo - idx_of) % n_ofertas_duo) * duracion_slide_duo + fade_seg_duo)
+                    anim_duo = f"animation: martitaDuoOfertaFade {duracion_total_duo:.2f}s infinite {delay_duo:.3f}s;"
+
+                of_nombre = html.escape(str(row_of.get("nombre", "Producto")))
+                of_cat = str(row_of.get("categoria", ""))
+                of_p_fin = float(row_of.get("precio_final", 0.0))
+                of_p_reg = float(row_of.get("precio_venta_unit", of_p_fin))
+                of_stock = int(row_of.get("stock_actual", 0))
+                of_img_src = str(row_of.get("imagen_url") or "").strip()
+                of_b64 = obtener_imagen_recortada_b64(of_img_src) if of_img_src else None
+                of_icon = IMAGENES_CATEGORIAS.get(of_cat, "📦")
+
+                of_media_html = (
+                    f'<img src="{of_b64}" alt="{of_nombre}">'
+                    if of_b64
+                    else f'<span style="font-size:3.5rem;line-height:1;">{of_icon}</span>'
+                )
+                duo_slides_html.append(
+                    f'<div class="martita-duo-slide" style="{anim_duo}">'
+                    '<div class="martita-duo-slide-left">'
+                    '<div class="martita-duo-tag">OFERTA POR TIEMPO LIMITADO • -20%</div>'
+                    f'<div class="martita-duo-title">{of_nombre}</div>'
+                    '<div class="martita-duo-prices">'
+                    f'<span class="martita-duo-price-now">S/ {of_p_fin:.2f}</span>'
+                    f'<span class="martita-duo-price-old">S/ {of_p_reg:.2f}</span>'
+                    '</div>'
+                    f'<div class="martita-duo-meta">Quedan {of_stock} unid. • Recojo en tienda</div>'
+                    '</div>'
+                    '<div class="martita-duo-slide-right">'
+                    '<div class="martita-duo-halo">'
+                    '<div class="martita-duo-seal"><span class="martita-duo-seal-top">AHORRA</span><span class="martita-duo-seal-val">-20%</span></div>'
+                    f'{of_media_html}'
+                    '</div>'
+                    '</div>'
+                    '</div>'
+                )
+
+            st.markdown(
+                '<div class="martita-duo-anchor" style="display:none;"></div>'
+                f'<div class="martita-duo-left-box">{"".join(duo_slides_html)}</div>',
+                unsafe_allow_html=True,
+            )
+            if st.button("⚡ Ver todas las Ofertas (-20%)", key="btn_duo_ver_ofertas", use_container_width=True):
+                st.session_state.cat_activa = "Ofertas -20%"
+                st.rerun()
+        else:
+            st.markdown(
+                '<div class="martita-duo-anchor" style="display:none;"></div>'
+                '<div class="martita-duo-left-box martita-duo-left-static">'
+                '<div class="martita-duo-slide" style="opacity:1;z-index:2;position:relative;width:100%;">'
+                '<div class="martita-duo-slide-left">'
+                '<div class="martita-duo-tag">MINIMARKET MARTITA</div>'
+                '<div class="martita-duo-title">Productos Frescos Todos los Días</div>'
+                '<div class="martita-duo-meta">Revisa nuestro catálogo actualizado con precios justos para tu hogar</div>'
+                '</div>'
+                '</div>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+            if st.button("🛒 Ver todas las categorías", key="btn_duo_ver_todas", use_container_width=True):
+                st.session_state.cat_activa = "Todas"
+                st.rerun()
+
+    with col_duo_der:
+        banner_der_b64 = obtener_imagen_banner_b64("banner_promo_der")
+        banner_der_bg_html = (
+            f'<img class="martita-duo-right-bg" src="{banner_der_b64}" alt="Recojo en tienda">'
+            '<div class="martita-duo-right-overlay"></div>'
+            if banner_der_b64
+            else ""
+        )
+        banner_der_sub = html.escape(f"Separa desde tu celular y recoge en {DIRECCION_OFICIAL} sin colas.")
+        st.markdown(
+            '<div class="martita-duo-right-box">'
+            f'{banner_der_bg_html}'
+            '<div class="martita-duo-right-content">'
+            '<div class="martita-duo-right-tag">RECOJO EN TIENDA</div>'
+            '<div class="martita-duo-right-title">Recoge tu pedido en máximo <span style="color:#2E6B24">40 minutos</span></div>'
+            f'<div class="martita-duo-right-sub">{banner_der_sub}</div>'
+            '</div>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+        st.link_button("📍 Ver ubicación en Google Maps", GOOGLE_MAPS_URL, use_container_width=True)
 
     st.markdown("<div style='height: 1.2rem;'></div>", unsafe_allow_html=True)
 
