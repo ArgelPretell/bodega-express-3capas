@@ -2116,7 +2116,7 @@ div[class*="st-key-web_met_entrega_"] div[role="radiogroup"],
 div.st-key-abono_metodo_turno div[role="radiogroup"] {
 display: flex !important;
 flex-wrap: nowrap !important;
-gap: 0.4rem !important;
+gap: 0.32rem !important;
 width: 100% !important;
 }
 div.st-key-pos_metodo_pago div[role="radiogroup"] > label,
@@ -2130,11 +2130,11 @@ align-items: center !important;
 background: #FFFFFF !important;
 border: 1px solid #DCE5D8 !important;
 border-radius: 10px !important;
-padding: 0.45rem 0.5rem !important;
-min-height: 42px !important;
+padding: 0.4rem 0.3rem !important;
+min-height: 40px !important;
 margin: 0 !important;
 white-space: nowrap !important;
-font-size: 0.88rem !important;
+font-size: 0.84rem !important;
 cursor: pointer !important;
 transition: all 0.15s ease !important;
 }
@@ -2154,7 +2154,7 @@ div.st-key-pos_metodo_pago div[role="radiogroup"] > label p,
 div[class*="st-key-web_met_entrega_"] div[role="radiogroup"] > label p,
 div.st-key-abono_metodo_turno div[role="radiogroup"] > label p {
 white-space: nowrap !important;
-font-size: 0.88rem !important;
+font-size: 0.84rem !important;
 font-weight: 700 !important;
 color: #054204 !important;
 margin: 0 !important;
@@ -2473,6 +2473,16 @@ white-space: nowrap !important;
 }
 
 /* Carrito de Venta POS compacto (- 1 + 🗑️) */
+div.st-key-pos_cart_outer_box {
+padding: 0.85rem 1rem !important;
+}
+div.st-key-btn_pos_limpiar button {
+white-space: nowrap !important;
+padding: 0 0.5rem !important;
+min-height: 34px !important;
+height: 34px !important;
+font-size: 0.84rem !important;
+}
 div.st-key-pos_cart_items_list {
 gap: 0 !important;
 }
@@ -2488,11 +2498,14 @@ margin-bottom: 0 !important;
 gap: 0 !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] {
-gap: 0.25rem !important;
+gap: 0.22rem !important;
 align-items: center !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stColumn"] {
 min-width: 0 !important;
+}
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(n+2) {
+min-width: 26px !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stElementContainer"],
 div[class*="st-key-pos_cart_row_"] div[data-testid="stMarkdownContainer"],
@@ -2564,6 +2577,10 @@ font-size: 0.82rem !important;
 line-height: 1 !important;
 border-radius: 7px !important;
 min-width: 0 !important;
+display: inline-flex !important;
+align-items: center !important;
+justify-content: center !important;
+white-space: nowrap !important;
 }
 div[class*="st-key-pos_cart_dec_"] button p,
 div[class*="st-key-pos_cart_inc_"] button p,
@@ -2579,6 +2596,13 @@ border-radius: 14px;
 padding: 0.72rem;
 margin-bottom: 0.35rem;
 box-shadow: 0 1px 4px rgba(5, 66, 4, 0.03);
+min-height: 255px;
+height: 255px;
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+box-sizing: border-box;
+overflow: hidden;
 }
 .pos-prod-top {
 display: flex;
@@ -2586,11 +2610,15 @@ justify-content: space-between;
 align-items: center;
 gap: 0.3rem;
 margin-bottom: 0.45rem;
+min-width: 0;
 }
 .pos-code {
 font-size: 0.72rem;
 font-weight: 700;
 color: #5C6F5B;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
 }
 .pos-offer-badge {
 background: #79B425;
@@ -2599,12 +2627,16 @@ font-size: 0.68rem;
 font-weight: 800;
 padding: 0.14rem 0.45rem;
 border-radius: 9999px;
+white-space: nowrap !important;
+flex-shrink: 0 !important;
 }
 .pos-stock-pill {
 font-size: 0.7rem;
 font-weight: 700;
 padding: 0.14rem 0.48rem;
 border-radius: 9999px;
+white-space: nowrap !important;
+flex-shrink: 0 !important;
 }
 .pos-img-wrap {
 height: 82px;
@@ -2612,6 +2644,7 @@ display: flex;
 align-items: center;
 justify-content: center;
 margin-bottom: 0.45rem;
+flex-shrink: 0;
 }
 .pos-img-wrap img {
 max-height: 78px;
@@ -2624,29 +2657,42 @@ font-weight: 700;
 color: #054204;
 line-height: 1.25;
 min-height: 2.5em;
+max-height: 2.5em;
 margin-bottom: 0.35rem;
+overflow: hidden;
+display: -webkit-box;
+-webkit-line-clamp: 2;
+-webkit-box-orient: vertical;
+text-overflow: ellipsis;
 }
 .pos-prod-foot {
 display: flex;
 justify-content: space-between;
 align-items: baseline;
 gap: 0.35rem;
+min-width: 0;
 }
 .pos-prod-price {
 font-size: 1.02rem;
 font-weight: 800;
 color: #1D6517;
+white-space: nowrap;
 }
 .pos-prod-price-old {
 font-size: 0.74rem;
 color: #94A3B8;
 text-decoration: line-through;
 margin-left: 0.25rem;
+white-space: nowrap;
 }
 .pos-prod-cat {
 font-size: 0.7rem;
 color: #5C6F5B;
 text-align: right;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+max-width: 48%;
 }
 
 /* Cajas informativas y badges */
@@ -2745,16 +2791,63 @@ div.st-key-dash_periodo_sel div[role="radiogroup"] > label:has(input:checked) p 
 color: #FFFFFF !important;
 font-weight: 800 !important;
 }
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div,
-div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div {
-background-color: #E7EFE3 !important;
-border-radius: 9999px !important;
-height: 11px !important;
+.dash-alert-row {
+padding: 0.3rem 0.5rem;
+border-radius: 8px;
+background: #F8FAF7;
+border: 1px solid #EEF2EC;
+margin-bottom: 0.28rem;
 }
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div > div,
-div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div > div {
-background: linear-gradient(90deg, #1D6517 0%, #79B425 100%) !important;
-border-radius: 9999px !important;
+.dash-alert-row:last-child {
+margin-bottom: 0;
+}
+.dash-alert-top {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 0.5rem;
+margin-bottom: 0.2rem;
+min-width: 0;
+}
+.dash-alert-name {
+font-size: 0.82rem;
+font-weight: 700;
+color: #054204;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+min-width: 0;
+flex: 1 1 auto;
+}
+.dash-alert-val {
+font-size: 0.78rem;
+font-weight: 800;
+white-space: nowrap;
+flex-shrink: 0;
+}
+.dash-alert-track {
+width: 100%;
+height: 5px;
+background: #E7EFE3;
+border-radius: 999px;
+overflow: hidden;
+}
+.dash-alert-fill {
+height: 100%;
+border-radius: 999px;
+}
+div[class*="st-key-dash_alert_card_"] div[data-testid="stExpander"] {
+margin-top: 0.35rem !important;
+border-radius: 10px !important;
+border: 1px solid #DCE5D8 !important;
+background: #F8FAF7 !important;
+}
+div[class*="st-key-dash_alert_card_"] div[data-testid="stExpander"] summary {
+padding: 0.35rem 0.65rem !important;
+min-height: 32px !important;
+font-size: 0.82rem !important;
+font-weight: 700 !important;
+color: #1D6517 !important;
 }
 .dash-donut-wrap {
 display: flex;
@@ -3066,7 +3159,7 @@ overflow-x: auto !important;
         prods_recs = df_panel.to_dict(orient="records") if not df_panel.empty else []
         prods_map = {str(r.get("codigo", "")).strip(): r for r in prods_recs}
 
-        col_izq, col_der = st.columns([1.45, 1], gap="medium")
+        col_izq, col_der = st.columns([2.55, 1], gap="medium")
 
         # === COLUMNA IZQUIERDA: BUSCADOR + RÁPIDOS + CATÁLOGO 4 COLS ===
         with col_izq:
@@ -3201,7 +3294,7 @@ overflow-x: auto !important;
                         p_b64 = obtener_imagen_recortada_b64(p_img_url) if p_img_url else None
 
                         if p_vencido:
-                            top_left_html = '<span style="background:#FFF1F2; color:#BE123C; font-size:0.7rem; font-weight:800; padding:0.15rem 0.5rem; border-radius:9999px;">VENCIDO</span>'
+                            top_left_html = '<span style="background:#FFF1F2; color:#BE123C; font-size:0.7rem; font-weight:800; padding:0.15rem 0.5rem; border-radius:9999px; white-space:nowrap; flex-shrink:0;">VENCIDO</span>'
                         elif p_oferta:
                             top_left_html = '<span class="pos-offer-badge">⚡ -20%</span>'
                         else:
@@ -3225,19 +3318,19 @@ overflow-x: auto !important;
                             else ""
                         )
 
+                        grid_marker_html = '<span class="pos-grid-row-marker" style="display:none;"></span>' if c_idx == 0 else ""
                         with g_cols[c_idx]:
-                            if c_idx == 0:
-                                st.markdown('<div class="pos-grid-row-marker" style="display:none;"></div>', unsafe_allow_html=True)
                             st.markdown(
                                 f'<div class="pos-prod-card">'
+                                f'{grid_marker_html}'
                                 f'<div class="pos-prod-top">{top_left_html}'
                                 f'<span class="pos-stock-pill" style="background:{stk_bg}; color:{stk_fg};">Disp: {p_stk} unid.</span>'
                                 f'</div>'
                                 f'<div class="pos-img-wrap">{media_html}</div>'
-                                f'<div class="pos-prod-name">{html.escape(p_nom)}</div>'
+                                f'<div class="pos-prod-name" title="{html.escape(p_nom)}">{html.escape(p_nom)}</div>'
                                 f'<div class="pos-prod-foot">'
                                 f'<div><span class="pos-prod-price">S/ {p_fin:.2f}</span>{precio_old_html}</div>'
-                                f'<span class="pos-prod-cat">{html.escape(p_cat)}</span>'
+                                f'<span class="pos-prod-cat" title="{html.escape(p_cat)}">{html.escape(p_cat)}</span>'
                                 f'</div>'
                                 f'</div>',
                                 unsafe_allow_html=True,
@@ -3275,8 +3368,8 @@ overflow-x: auto !important;
                 2,
             )
 
-            with st.container(border=True):
-                cc_t, cc_clr = st.columns([3.2, 1.3], vertical_alignment="center")
+            with st.container(border=True, key="pos_cart_outer_box"):
+                cc_t, cc_clr = st.columns([2.6, 1.4], vertical_alignment="center")
                 with cc_t:
                     st.markdown(
                         f'<div class="adm-outfit" style="font-size:1.1rem; font-weight:800; color:#054204;">🧾 Carrito de Venta</div>'
@@ -3798,6 +3891,7 @@ overflow-x: auto !important;
             prog_val = min(1.0, max(0.0, vendido_periodo / meta_periodo)) if meta_periodo > 0 else 0.0
 
             st.markdown("<hr style='margin:0.65rem 0 0.7rem 0; border:none; border-top:1px solid #E7EFE3;'>", unsafe_allow_html=True)
+            pct_barra = round(prog_val * 100.0, 2)
             st.markdown(
                 f'<div style="display:flex; justify-content:space-between; align-items:flex-end; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.45rem;">'
                 f'<div>'
@@ -3809,10 +3903,12 @@ overflow-x: auto !important;
                 f'<span style="background:#E7EFE3; border:1px solid #C5DEC0; color:#1D6517; font-size:0.82rem; font-weight:800; padding:0.25rem 0.75rem; border-radius:9999px;">'
                 f'{pct_meta:.1f}% completado'
                 f'</span>'
+                f'</div>'
+                f'<div style="width:100%; height:10px; background-color:#E7EFE3; border-radius:999px; overflow:hidden; margin:0; padding:0;">'
+                f'<div style="width:{pct_barra:.2f}%; height:100%; background:linear-gradient(90deg, #1D6517, #79B425); border-radius:999px;"></div>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
-            st.progress(prog_val)
 
         # Cálculos agregados del período
         num_ventas = len(ventas_periodo)
@@ -4188,42 +4284,58 @@ overflow-x: auto !important;
                     )
 
         with col_alertas_stack:
-            with st.container(border=True):
+            with st.container(border=True, key="dash_alert_card_urg"):
                 st.markdown(
                     '<div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">'
                     '<span class="adm-outfit" style="font-size:1.02rem; font-weight:800; color:#054204;">🚚 Reposición Urgente al Proveedor</span>'
                     '<span class="adm-badge-urg">Acción hoy</span>'
                     '</div>'
-                    '<div style="font-size:0.82rem; color:#4B5E4A; margin-bottom:0.65rem;">Productos por debajo de su stock mínimo (Punto de Reorden)</div>',
+                    '<div style="font-size:0.82rem; color:#4B5E4A; margin-bottom:0.45rem;">Productos por debajo de su stock mínimo (Punto de Reorden)</div>',
                     unsafe_allow_html=True,
                 )
                 if not lista_acabarse_base:
                     st.success("✅ Todos tus productos tienen buen stock por ahora.")
                 else:
-                    for item_u in lista_acabarse_base:
-                        u_nom = str(item_u.get("nombre", "Producto"))
-                        u_stk = int(item_u.get("stock_actual", 0) or 0)
-                        u_rop = max(1, int(item_u.get("rop", 1) or 1))
-                        u_prov = str(item_u.get("proveedor", "") or "")
-                        st.markdown(
-                            f'<div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:0.35rem;">'
-                            f'<span style="font-size:0.86rem; font-weight:700; color:#054204;">{html.escape(u_nom)} '
-                            f'<span style="font-size:0.75rem; color:#4B5E4A; font-weight:500;">({html.escape(u_prov)})</span></span>'
-                            f'<span style="font-size:0.82rem; font-weight:800; color:#BE123C;">{u_stk} / {u_rop} unid.</span>'
-                            f'</div>',
-                            unsafe_allow_html=True,
-                        )
-                        st.progress(min(1.0, max(0.0, u_stk / u_rop)))
+                    lista_urg_ord = sorted(
+                        lista_acabarse_base,
+                        key=lambda it: (
+                            int(it.get("stock_actual", 0) or 0) / max(1, int(it.get("rop", 1) or 1)),
+                            int(it.get("stock_actual", 0) or 0),
+                        ),
+                    )
+
+                    def _html_filas_urg(items_urg: list) -> str:
+                        bloques = []
+                        for item_u in items_urg:
+                            u_nom = str(item_u.get("nombre", "Producto")).strip()
+                            u_stk = int(item_u.get("stock_actual", 0) or 0)
+                            u_rop = max(1, int(item_u.get("rop", 1) or 1))
+                            pct_u = min(100.0, max(0.0, (u_stk / u_rop) * 100.0))
+                            bloques.append(
+                                f'<div class="dash-alert-row">'
+                                f'<div class="dash-alert-top">'
+                                f'<span class="dash-alert-name" title="{html.escape(u_nom)}">{html.escape(u_nom)}</span>'
+                                f'<span class="dash-alert-val" style="color:#BE123C;">{u_stk} / {u_rop} unid.</span>'
+                                f'</div>'
+                                f'<div class="dash-alert-track"><div class="dash-alert-fill" style="width:{pct_u:.1f}%; background:#DC2626;"></div></div>'
+                                f'</div>'
+                            )
+                        return "".join(bloques)
+
+                    st.markdown(_html_filas_urg(lista_urg_ord[:4]), unsafe_allow_html=True)
+                    if len(lista_urg_ord) > 4:
+                        with st.expander(f"Ver todos los productos ({len(lista_urg_ord)})", expanded=False):
+                            st.markdown(_html_filas_urg(lista_urg_ord[4:]), unsafe_allow_html=True)
 
             st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
 
-            with st.container(border=True):
+            with st.container(border=True, key="dash_alert_card_fefo"):
                 st.markdown(
                     '<div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">'
                     '<span class="adm-outfit" style="font-size:1.02rem; font-weight:800; color:#054204;">⏳ Semáforo de Perecibles (FEFO)</span>'
                     '<span class="adm-badge-fefo">Rotación rápida</span>'
                     '</div>'
-                    '<div style="font-size:0.82rem; color:#4B5E4A; margin-bottom:0.65rem;">Lotes próximos a vencer con descuento automático activo</div>',
+                    '<div style="font-size:0.82rem; color:#4B5E4A; margin-bottom:0.45rem;">Lotes próximos a vencer con descuento automático activo</div>',
                     unsafe_allow_html=True,
                 )
                 df_vencer = resumen.get("lista_por_vencer")
@@ -4235,39 +4347,155 @@ overflow-x: auto !important;
                 if not lista_vencer:
                     st.success("✅ No hay productos próximos a vencer en los siguientes 10 días.")
                 else:
-                    for item_v in lista_vencer:
-                        v_nom = str(item_v.get("nombre", "Producto"))
-                        v_dias = int(item_v.get("dias_vencer", 0) or 0)
-                        v_txt = "Vence hoy • Oferta activa -20%" if v_dias == 0 else f"Vence en {v_dias} días • Oferta activa -20%"
-                        st.markdown(
-                            f'<div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:0.35rem;">'
-                            f'<span style="font-size:0.86rem; font-weight:700; color:#054204;">{html.escape(v_nom)}</span>'
-                            f'<span style="font-size:0.8rem; font-weight:800; color:#B45309;">{v_txt}</span>'
-                            f'</div>',
-                            unsafe_allow_html=True,
-                        )
-                        st.progress(min(1.0, max(0.05, v_dias / 10.0)))
+                    lista_fefo_ord = sorted(
+                        lista_vencer,
+                        key=lambda it: int(it.get("dias_vencer", 0) or 0),
+                    )
+
+                    def _html_filas_fefo(items_fefo: list) -> str:
+                        bloques = []
+                        for item_v in items_fefo:
+                            v_nom = str(item_v.get("nombre", "Producto")).strip()
+                            v_dias = int(item_v.get("dias_vencer", 0) or 0)
+                            v_txt = "Vence hoy • -20%" if v_dias == 0 else f"Vence en {v_dias} días • -20%"
+                            pct_v = min(100.0, max(5.0, (v_dias / 10.0) * 100.0))
+                            bloques.append(
+                                f'<div class="dash-alert-row">'
+                                f'<div class="dash-alert-top">'
+                                f'<span class="dash-alert-name" title="{html.escape(v_nom)}">{html.escape(v_nom)}</span>'
+                                f'<span class="dash-alert-val" style="color:#B45309;">{v_txt}</span>'
+                                f'</div>'
+                                f'<div class="dash-alert-track"><div class="dash-alert-fill" style="width:{pct_v:.1f}%; background:#D97706;"></div></div>'
+                                f'</div>'
+                            )
+                        return "".join(bloques)
+
+                    st.markdown(_html_filas_fefo(lista_fefo_ord[:4]), unsafe_allow_html=True)
+                    if len(lista_fefo_ord) > 4:
+                        with st.expander(f"Ver todos los productos ({len(lista_fefo_ord)})", expanded=False):
+                            st.markdown(_html_filas_fefo(lista_fefo_ord[4:]), unsafe_allow_html=True)
 
         st.markdown("<div style='height:0.75rem;'></div>", unsafe_allow_html=True)
 
         # 5. Fila de 2 Columnas: Inventario por Categoría y Stock Crítico (todos los períodos)
+        def _acortar_etiqueta_palabras(texto: str, max_len: int = 20, usados: set = None) -> str:
+            palabras = str(texto or "").strip().split()
+            completo = " ".join(palabras) if palabras else "Sin nombre"
+            if len(completo) <= max_len:
+                cand = completo
+            else:
+                acum = []
+                for pal in palabras:
+                    prueba = " ".join(acum + [pal])
+                    if len(prueba) <= max_len or not acum:
+                        acum.append(pal)
+                    else:
+                        break
+                base = " ".join(acum)
+                cand = (base + "…") if len(base) < len(completo) else base
+            if usados is not None:
+                etiq = cand
+                suf = 2
+                while etiq in usados:
+                    etiq = f"{cand} ({suf})"
+                    suf += 1
+                usados.add(etiq)
+                return etiq
+            return cand
+
         col_cat_fin, col_stk_crit = st.columns(2, gap="medium")
         with col_cat_fin:
             with st.container(border=True):
                 st.markdown(
                     '<div class="adm-outfit" style="font-size:1.02rem; font-weight:800; color:#054204;">📦 Capital Invertido vs. Venta Potencial por Categoría (S/)</div>'
-                    '<div style="font-size:0.8rem; color:#4B5E4A; margin-bottom:0.5rem;">Valor en tienda a costo vs. ingreso potencial al público</div>',
+                    '<div style="font-size:0.8rem; color:#4B5E4A; margin-bottom:0.35rem;">Valor en tienda a costo vs. ingreso potencial al público</div>',
                     unsafe_allow_html=True,
                 )
                 df_fin_cat = negocio.obtener_resumen_financiero_categorias()
                 if not df_fin_cat.empty:
-                    st.bar_chart(
-                        df_fin_cat,
-                        use_container_width=True,
-                        color=["#1D6517", "#79B425"],
-                        height=300,
-                        stack=False,
+                    usados_cat = set()
+                    orden_cats = []
+                    datos_cat_fin = []
+                    for cat_idx, row_cf in df_fin_cat.iterrows():
+                        cat_full = str(cat_idx).strip()
+                        cat_corta = _acortar_etiqueta_palabras(cat_full, max_len=16, usados=usados_cat)
+                        orden_cats.append(cat_corta)
+                        datos_cat_fin.append({
+                            "categoria_full": cat_full,
+                            "categoria_corto": cat_corta,
+                            "Serie": "Capital Invertido",
+                            "Monto": round(float(row_cf.get("Capital_Invertido", 0.0) or 0.0), 2),
+                        })
+                        datos_cat_fin.append({
+                            "categoria_full": cat_full,
+                            "categoria_corto": cat_corta,
+                            "Serie": "Venta Potencial",
+                            "Monto": round(float(row_cf.get("Venta_Potencial", 0.0) or 0.0), 2),
+                        })
+                    chart_cat_fin = (
+                        alt.Chart(alt.Data(values=datos_cat_fin))
+                        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+                        .encode(
+                            x=alt.X(
+                                "categoria_corto:N",
+                                sort=orden_cats,
+                                title=None,
+                                axis=alt.Axis(
+                                    labelAngle=-20,
+                                    labelFontSize=11,
+                                    labelColor="#054204",
+                                    labelFontWeight="bold",
+                                    labelLimit=115,
+                                    labelOverlap=False,
+                                    ticks=False,
+                                    domain=False,
+                                ),
+                            ),
+                            xOffset=alt.XOffset("Serie:N", sort=["Capital Invertido", "Venta Potencial"]),
+                            y=alt.Y(
+                                "Monto:Q",
+                                title=None,
+                                axis=alt.Axis(
+                                    labelExpr="'S/' + format(datum.value, ',.0f')",
+                                    labelColor="#64748B",
+                                    labelFontSize=11,
+                                    gridColor="#E7EFE3",
+                                    gridDash=[4, 4],
+                                    domain=False,
+                                    ticks=False,
+                                ),
+                            ),
+                            color=alt.Color(
+                                "Serie:N",
+                                sort=["Capital Invertido", "Venta Potencial"],
+                                scale=alt.Scale(
+                                    domain=["Capital Invertido", "Venta Potencial"],
+                                    range=["#1D6517", "#79B425"],
+                                ),
+                                legend=alt.Legend(
+                                    title=None,
+                                    orient="top",
+                                    direction="horizontal",
+                                    labelColor="#054204",
+                                    labelFontSize=11,
+                                    symbolType="square",
+                                    padding=2,
+                                    offset=6,
+                                ),
+                            ),
+                            tooltip=[
+                                alt.Tooltip("categoria_full:N", title="Categoría"),
+                                alt.Tooltip("Serie:N", title="Indicador"),
+                                alt.Tooltip("Monto:Q", title="Monto (S/)", format=",.2f"),
+                            ],
+                        )
+                        .properties(
+                            height=315,
+                            padding={"left": 6, "right": 8, "top": 4, "bottom": 4},
+                        )
+                        .configure_view(strokeWidth=0)
                     )
+                    st.altair_chart(chart_cat_fin, use_container_width=True)
                 else:
                     st.info("Sin inventario registrado por categoría.")
 
@@ -4275,18 +4503,105 @@ overflow-x: auto !important;
             with st.container(border=True):
                 st.markdown(
                     '<div class="adm-outfit" style="font-size:1.02rem; font-weight:800; color:#054204;">📉 Stock Crítico vs. Mínimo Recomendado (ROP)</div>'
-                    '<div style="font-size:0.8rem; color:#4B5E4A; margin-bottom:0.5rem;">Productos por debajo del punto de reorden</div>',
+                    '<div style="font-size:0.8rem; color:#4B5E4A; margin-bottom:0.35rem;">Productos por debajo del punto de reorden</div>',
                     unsafe_allow_html=True,
                 )
                 df_crit = negocio.obtener_comparativa_stock_critico()
                 if not df_crit.empty:
-                    st.bar_chart(
-                        df_crit,
-                        use_container_width=True,
-                        color=["#DC2626", "#D97706"],
-                        height=300,
-                        stack=False,
+                    crit_filas = []
+                    for prod_idx, row_cr in df_crit.iterrows():
+                        s_act = int(row_cr.get("Stock_Actual", 0) or 0)
+                        s_rop = int(row_cr.get("Punto_Reorden_ROP", 0) or 0)
+                        crit_filas.append((
+                            s_act / max(1, s_rop),
+                            s_act,
+                            str(prod_idx).strip(),
+                            s_rop,
+                        ))
+                    crit_filas.sort(key=lambda t: (t[0], t[1]))
+
+                    usados_crit = set()
+                    orden_crit = []
+                    datos_crit = []
+                    for _, s_act, prod_full, s_rop in crit_filas:
+                        prod_corto = _acortar_etiqueta_palabras(prod_full, max_len=20, usados=usados_crit)
+                        orden_crit.append(prod_corto)
+                        datos_crit.append({
+                            "producto_full": prod_full,
+                            "producto_corto": prod_corto,
+                            "Serie": "Stock Actual",
+                            "Unidades": s_act,
+                        })
+                        datos_crit.append({
+                            "producto_full": prod_full,
+                            "producto_corto": prod_corto,
+                            "Serie": "Mínimo (ROP)",
+                            "Unidades": s_rop,
+                        })
+
+                    chart_crit = (
+                        alt.Chart(alt.Data(values=datos_crit))
+                        .mark_bar(cornerRadiusTopRight=4, cornerRadiusBottomRight=4)
+                        .encode(
+                            y=alt.Y(
+                                "producto_corto:N",
+                                sort=orden_crit,
+                                title=None,
+                                axis=alt.Axis(
+                                    labelAngle=0,
+                                    labelFontSize=11,
+                                    labelColor="#054204",
+                                    labelFontWeight="bold",
+                                    labelLimit=180,
+                                    labelPadding=6,
+                                    ticks=False,
+                                    domain=False,
+                                ),
+                            ),
+                            yOffset=alt.YOffset("Serie:N", sort=["Stock Actual", "Mínimo (ROP)"]),
+                            x=alt.X(
+                                "Unidades:Q",
+                                title=None,
+                                axis=alt.Axis(
+                                    labelColor="#64748B",
+                                    labelFontSize=11,
+                                    gridColor="#E7EFE3",
+                                    gridDash=[4, 4],
+                                    domain=False,
+                                    ticks=False,
+                                ),
+                            ),
+                            color=alt.Color(
+                                "Serie:N",
+                                sort=["Stock Actual", "Mínimo (ROP)"],
+                                scale=alt.Scale(
+                                    domain=["Stock Actual", "Mínimo (ROP)"],
+                                    range=["#DC2626", "#D97706"],
+                                ),
+                                legend=alt.Legend(
+                                    title=None,
+                                    orient="top",
+                                    direction="horizontal",
+                                    labelColor="#054204",
+                                    labelFontSize=11,
+                                    symbolType="square",
+                                    padding=2,
+                                    offset=6,
+                                ),
+                            ),
+                            tooltip=[
+                                alt.Tooltip("producto_full:N", title="Producto"),
+                                alt.Tooltip("Serie:N", title="Indicador"),
+                                alt.Tooltip("Unidades:Q", title="Unidades", format=",.0f"),
+                            ],
+                        )
+                        .properties(
+                            height=max(290, len(orden_crit) * 34),
+                            padding={"left": 10, "right": 14, "top": 4, "bottom": 4},
+                        )
+                        .configure_view(strokeWidth=0)
                     )
+                    st.altair_chart(chart_crit, use_container_width=True)
                 else:
                     st.success("✅ Todos tus productos tienen buen stock por encima de su ROP.")
 
