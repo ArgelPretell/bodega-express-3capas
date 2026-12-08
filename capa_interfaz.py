@@ -1842,541 +1842,750 @@ def pagina_tienda():
 # MODO 2: PANEL PRIVADO DE LA DUEÑA
 # =====================================================================
 def pagina_admin():
-    # CSS exclusivo del Panel Privado /admin (paleta oficial y componentes táctiles)
+    # CSS exclusivo del Panel Privado /admin (Identidad verde MINIMARKET MARTITA)
     st.markdown(
-        """
-        <style>
-            html, body, .stApp, div[data-testid="stAppViewContainer"], section.main {
-                background-color: #F8FAFC !important;
-                color: #0F172A;
-            }
-            header[data-testid="stHeader"] {
-                display: flex !important;
-                visibility: visible !important;
-                height: 2.9rem !important;
-                min-height: 2.9rem !important;
-                background: rgba(248, 250, 252, 0.92) !important;
-                backdrop-filter: blur(6px);
-            }
-            .block-container, div[data-testid="stMainBlockContainer"] {
-                padding-top: 4.15rem !important;
-                padding-bottom: 2.5rem !important;
-                padding-left: 1.5rem !important;
-                padding-right: 1.5rem !important;
-                max-width: 1460px !important;
-            }
+        """<style>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-            /* Sidebar oscuro (#1E293B) */
-            section[data-testid="stSidebar"] {
-                background-color: #1E293B !important;
-                border-right: 1px solid #0F172A !important;
-            }
-            section[data-testid="stSidebar"] div[data-testid="stSidebarContent"] {
-                padding-top: 1.1rem !important;
-            }
-            section[data-testid="stSidebar"] p,
-            section[data-testid="stSidebar"] span,
-            section[data-testid="stSidebar"] label {
-                color: #F8FAFC !important;
-            }
-            section[data-testid="stSidebar"] hr {
-                border-color: rgba(248, 250, 252, 0.14) !important;
-                margin: 0.85rem 0 !important;
-            }
-            section[data-testid="stSidebar"] div[role="radiogroup"] {
-                gap: 0.4rem !important;
-            }
-            section[data-testid="stSidebar"] div[role="radiogroup"] > label {
-                background: rgba(255, 255, 255, 0.05) !important;
-                border: 1px solid rgba(255, 255, 255, 0.08) !important;
-                border-radius: 10px !important;
-                padding: 0.6rem 0.8rem !important;
-                margin: 0 !important;
-                width: 100% !important;
-                cursor: pointer !important;
-                transition: all 0.15s ease !important;
-            }
-            section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {
-                background: rgba(255, 255, 255, 0.12) !important;
-            }
-            section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) {
-                background: #059669 !important;
-                border-color: #059669 !important;
-                box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35) !important;
-            }
-            section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) p {
-                font-weight: 800 !important;
-                color: #FFFFFF !important;
-            }
-            div.st-key-btn_sidebar_salir button {
-                background: rgba(255, 255, 255, 0.08) !important;
-                border: 1px solid rgba(255, 255, 255, 0.2) !important;
-                color: #F8FAFC !important;
-            }
-            div.st-key-btn_sidebar_salir button:hover {
-                background: #E11D48 !important;
-                border-color: #E11D48 !important;
-                color: #FFFFFF !important;
-            }
+html, body, .stApp, div[data-testid="stAppViewContainer"], section.main {
+background-color: #F8FAF7 !important;
+color: #054204;
+font-family: 'Plus Jakarta Sans', -apple-system, sans-serif !important;
+}
+button, input, select, textarea, div[data-testid="stDataFrame"], div[data-testid="stTable"] {
+font-family: 'Plus Jakarta Sans', -apple-system, sans-serif !important;
+}
+h1, h2, h3, h4, .adm-header-title h2, .dash-kpi-val, .adm-kpi-value, .pos-prod-price, .pos-cart-total, .dash-meta-amount, .adm-outfit {
+font-family: 'Outfit', sans-serif !important;
+}
 
-            /* Tarjetas blancas nativas y botones táctiles */
-            div[data-testid="stVerticalBlockBorderWrapper"] {
-                background: #FFFFFF !important;
-                border: 1px solid #E2E8F0 !important;
-                border-radius: 14px !important;
-                box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
-            }
-            div[data-testid="stVerticalBlockBorderWrapper"]:has(.pos-quick-marker) {
-                background: #F0FDF4 !important;
-                border: 1px solid #BBF7D0 !important;
-            }
-            div.stButton > button,
-            div.stFormSubmitButton > button,
-            div.stDownloadButton > button {
-                min-height: 46px !important;
-                border-radius: 10px !important;
-                font-size: 0.95rem !important;
-                font-weight: 700 !important;
-                transition: all 0.15s ease !important;
-            }
-            button[kind="primary"],
-            button[data-testid="stBaseButton-primary"] {
-                background-color: #059669 !important;
-                border-color: #059669 !important;
-                color: #FFFFFF !important;
-            }
-            button[kind="primary"]:hover,
-            button[data-testid="stBaseButton-primary"]:hover {
-                background-color: #047857 !important;
-                border-color: #047857 !important;
-                color: #FFFFFF !important;
-            }
-            button[kind="secondary"],
-            button[data-testid="stBaseButton-secondary"] {
-                background-color: #FFFFFF !important;
-                border: 1px solid #CBD5E1 !important;
-                color: #0F172A !important;
-            }
-            button[kind="secondary"]:hover,
-            button[data-testid="stBaseButton-secondary"]:hover {
-                background-color: #F1F5F9 !important;
-                border-color: #94A3B8 !important;
-            }
+/* Ocultar barra técnica superior de Streamlit sin ocultar botón de colapsar sidebar en móvil/tablet */
+#MainMenu, footer, .stDeployButton, div[data-testid="stDecoration"],
+header[data-testid="stHeader"] div[data-testid="stToolbar"],
+header[data-testid="stHeader"] [data-testid="stToolbarActions"],
+header[data-testid="stHeader"] [data-testid="stAppDeployButton"],
+header[data-testid="stHeader"] div[data-testid="stStatusWidget"] {
+display: none !important;
+visibility: hidden !important;
+height: 0 !important;
+min-height: 0 !important;
+}
+header[data-testid="stHeader"] {
+display: flex !important;
+visibility: visible !important;
+height: 2.75rem !important;
+min-height: 2.75rem !important;
+background: transparent !important;
+border: none !important;
+pointer-events: none !important;
+}
+header[data-testid="stHeader"] button,
+div[data-testid="stSidebarCollapsedControl"],
+button[data-testid="stExpandSidebarButton"] {
+pointer-events: auto !important;
+visibility: visible !important;
+color: #054204 !important;
+}
+.block-container, div[data-testid="stMainBlockContainer"] {
+padding-top: 2.35rem !important;
+padding-bottom: 2.5rem !important;
+padding-left: 1.5rem !important;
+padding-right: 1.5rem !important;
+max-width: 1460px !important;
+}
 
-            /* Selector de método de pago en POS */
-            div.st-key-pos_metodo_pago div[role="radiogroup"] {
-                gap: 0.45rem !important;
-                width: 100% !important;
-            }
-            div.st-key-pos_metodo_pago div[role="radiogroup"] > label {
-                flex: 1 1 0 !important;
-                justify-content: center !important;
-                background: #FFFFFF !important;
-                border: 1px solid #CBD5E1 !important;
-                border-radius: 10px !important;
-                padding: 0.5rem 0.6rem !important;
-                min-height: 46px !important;
-                margin: 0 !important;
-            }
-            div.st-key-pos_metodo_pago div[role="radiogroup"] > label:has(input:checked) {
-                background: #059669 !important;
-                border-color: #059669 !important;
-            }
-            div.st-key-pos_metodo_pago div[role="radiogroup"] > label:has(input:checked) p {
-                color: #FFFFFF !important;
-                font-weight: 800 !important;
-            }
+/* Sidebar Verde Bosque (#054204) */
+section[data-testid="stSidebar"] {
+background-color: #054204 !important;
+border-right: 1px solid #043303 !important;
+}
+section[data-testid="stSidebar"] div[data-testid="stSidebarContent"] {
+padding-top: 1.1rem !important;
+}
+section[data-testid="stSidebar"] button[data-testid="stSidebarCollapseButton"],
+section[data-testid="stSidebar"] button[data-testid="stBaseButton-headerNoPadding"] {
+color: #F8FAF7 !important;
+}
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] span,
+section[data-testid="stSidebar"] label {
+color: #F8FAF7 !important;
+}
+section[data-testid="stSidebar"] hr {
+border-color: rgba(248, 250, 247, 0.14) !important;
+margin: 0.85rem 0 !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] {
+gap: 0.38rem !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label {
+position: relative !important;
+background: transparent !important;
+border: 1px solid rgba(255, 255, 255, 0.08) !important;
+border-radius: 10px !important;
+padding: 0.62rem 0.85rem !important;
+margin: 0 !important;
+width: 100% !important;
+cursor: pointer !important;
+transition: all 0.16s ease !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label > div:first-child {
+position: absolute !important;
+width: 0 !important;
+height: 0 !important;
+opacity: 0 !important;
+margin: 0 !important;
+padding: 0 !important;
+overflow: hidden !important;
+pointer-events: none !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label p {
+color: #E2E8F0 !important;
+font-weight: 600 !important;
+font-size: 0.92rem !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {
+background: rgba(121, 180, 37, 0.16) !important;
+border-color: rgba(121, 180, 37, 0.38) !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover p {
+color: #F8FAF7 !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) {
+background: #79B425 !important;
+border-color: #79B425 !important;
+box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22) !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) p,
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) span {
+font-weight: 800 !important;
+color: #054204 !important;
+}
+div.st-key-btn_sidebar_salir button {
+background: rgba(255, 255, 255, 0.05) !important;
+border: 1px solid rgba(255, 255, 255, 0.28) !important;
+color: #F8FAF7 !important;
+border-radius: 10px !important;
+min-height: 42px !important;
+}
+div.st-key-btn_sidebar_salir button p {
+color: #F8FAF7 !important;
+font-weight: 600 !important;
+}
+div.st-key-btn_sidebar_salir button:hover {
+background: rgba(255, 255, 255, 0.14) !important;
+border-color: rgba(255, 255, 255, 0.55) !important;
+color: #FFFFFF !important;
+}
 
-            /* Encabezado superior y pastillas */
-            .adm-header-title {
-                display: flex;
-                align-items: center;
-                flex-wrap: wrap;
-                gap: 0.65rem;
-                margin: 0;
-            }
-            .adm-header-title h2 {
-                margin: 0 !important;
-                font-size: 1.45rem !important;
-                font-weight: 800 !important;
-                color: #0F172A !important;
-                line-height: 1.2 !important;
-            }
-            .adm-caja-pill {
-                display: inline-flex;
-                align-items: center;
-                background: #ECFDF5;
-                border: 1px solid #A7F3D0;
-                color: #059669;
-                font-size: 0.84rem;
-                font-weight: 800;
-                padding: 0.25rem 0.72rem;
-                border-radius: 9999px;
-            }
-            .adm-header-sub {
-                font-size: 0.86rem;
-                color: #64748B;
-                margin-top: 0.2rem;
-            }
+/* Tarjetas blancas, expanders, inputs y botones globales */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+background: #FFFFFF !important;
+border: 1px solid #DCE5D8 !important;
+border-radius: 14px !important;
+box-shadow: 0 2px 8px rgba(5, 66, 4, 0.03) !important;
+}
+div[data-testid="stExpander"] {
+background: #FFFFFF !important;
+border: 1px solid #DCE5D8 !important;
+border-radius: 14px !important;
+overflow: hidden !important;
+box-shadow: 0 2px 6px rgba(5, 66, 4, 0.03) !important;
+}
+div[data-testid="stExpander"] summary {
+color: #054204 !important;
+font-weight: 700 !important;
+}
+div[data-baseweb="input"] > div,
+div[data-baseweb="select"] > div,
+textarea {
+background-color: #FFFFFF !important;
+border-color: #DCE5D8 !important;
+border-radius: 10px !important;
+color: #054204 !important;
+}
+div[data-baseweb="input"] > div:focus-within,
+div[data-baseweb="select"] > div:focus-within {
+border-color: #1D6517 !important;
+box-shadow: 0 0 0 1px rgba(29, 101, 23, 0.2) !important;
+}
 
-            /* Tarjetas KPI Dashboard */
-            .adm-kpi-card {
-                background: #FFFFFF;
-                border: 1px solid #E2E8F0;
-                border-left: 4px solid #059669;
-                border-radius: 14px;
-                padding: 1rem 1.1rem;
-                box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
-                height: 100%;
-            }
-            .adm-kpi-label {
-                font-size: 0.88rem;
-                font-weight: 700;
-                color: #475569;
-                margin-bottom: 0.35rem;
-            }
-            .adm-kpi-value {
-                font-size: 1.75rem;
-                font-weight: 900;
-                color: #0F172A;
-                line-height: 1.15;
-            }
-            .adm-kpi-sub {
-                font-size: 0.82rem;
-                color: #64748B;
-                margin-top: 0.4rem;
-                line-height: 1.35;
-            }
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.pos-quick-marker) {
+background: #F1F8EC !important;
+border: 1px solid #C5DEC0 !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.pos-web-orders-marker) {
+background: #F1F8EC !important;
+border: 2px solid #79B425 !important;
+box-shadow: 0 4px 14px rgba(121, 180, 37, 0.14) !important;
+}
 
-            /* Tarjetas POS */
-            .pos-quick-card {
-                background: #FFFFFF;
-                border: 1px solid #DCFCE7;
-                border-radius: 12px;
-                padding: 0.5rem 0.4rem;
-                text-align: center;
-                margin-bottom: 0.35rem;
-            }
-            .pos-quick-img {
-                height: 54px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                margin-bottom: 0.3rem;
-            }
-            .pos-quick-img img {
-                max-height: 50px;
-                max-width: 100%;
-                object-fit: contain;
-            }
-            .pos-quick-name {
-                font-size: 0.76rem;
-                font-weight: 700;
-                color: #0F172A;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
-            .pos-prod-card {
-                background: #FFFFFF;
-                border: 1px solid #E2E8F0;
-                border-radius: 14px;
-                padding: 0.72rem;
-                margin-bottom: 0.35rem;
-                box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
-            }
-            .pos-prod-top {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                gap: 0.3rem;
-                margin-bottom: 0.45rem;
-            }
-            .pos-code {
-                font-size: 0.72rem;
-                font-weight: 700;
-                color: #64748B;
-            }
-            .pos-offer-badge {
-                background: #059669;
-                color: #FFFFFF;
-                font-size: 0.68rem;
-                font-weight: 800;
-                padding: 0.14rem 0.45rem;
-                border-radius: 9999px;
-            }
-            .pos-stock-pill {
-                font-size: 0.7rem;
-                font-weight: 700;
-                padding: 0.14rem 0.45rem;
-                border-radius: 9999px;
-            }
-            .pos-img-wrap {
-                height: 82px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                margin-bottom: 0.45rem;
-            }
-            .pos-img-wrap img {
-                max-height: 78px;
-                max-width: 100%;
-                object-fit: contain;
-            }
-            .pos-prod-name {
-                font-size: 0.85rem;
-                font-weight: 700;
-                color: #0F172A;
-                line-height: 1.25;
-                min-height: 2.5em;
-                margin-bottom: 0.35rem;
-            }
-            .pos-prod-foot {
-                display: flex;
-                justify-content: space-between;
-                align-items: baseline;
-                gap: 0.35rem;
-            }
-            .pos-prod-price {
-                font-size: 1rem;
-                font-weight: 800;
-                color: #059669;
-            }
-            .pos-prod-price-old {
-                font-size: 0.74rem;
-                color: #94A3B8;
-                text-decoration: line-through;
-                margin-left: 0.25rem;
-            }
-            .pos-prod-cat {
-                font-size: 0.7rem;
-                color: #64748B;
-                text-align: right;
-            }
+div.stButton > button,
+div.stFormSubmitButton > button,
+div.stDownloadButton > button {
+min-height: 44px !important;
+border-radius: 10px !important;
+font-size: 0.92rem !important;
+font-weight: 700 !important;
+transition: all 0.15s ease !important;
+}
+button[kind="primary"],
+button[data-testid="stBaseButton-primary"],
+div[class*="st-key-btn_pos_add_"] button:not(:disabled) {
+background-color: #1D6517 !important;
+border: 1px solid #1D6517 !important;
+color: #FFFFFF !important;
+}
+button[kind="primary"] p,
+button[data-testid="stBaseButton-primary"] p,
+div[class*="st-key-btn_pos_add_"] button:not(:disabled) p {
+color: #FFFFFF !important;
+font-weight: 700 !important;
+}
+button[kind="primary"]:hover,
+button[data-testid="stBaseButton-primary"]:hover,
+div[class*="st-key-btn_pos_add_"] button:not(:disabled):hover {
+background-color: #144A10 !important;
+border-color: #144A10 !important;
+color: #FFFFFF !important;
+}
+button[kind="secondary"],
+button[data-testid="stBaseButton-secondary"] {
+background-color: #FFFFFF !important;
+border: 1px solid #DCE5D8 !important;
+color: #054204 !important;
+}
+button[kind="secondary"] p,
+button[data-testid="stBaseButton-secondary"] p {
+color: #054204 !important;
+}
+button[kind="secondary"]:hover,
+button[data-testid="stBaseButton-secondary"]:hover {
+background-color: #F1F8EC !important;
+border-color: #1D6517 !important;
+color: #1D6517 !important;
+}
 
-            /* Cajas informativas */
-            .adm-vuelto-ok {
-                background: #ECFDF5;
-                border: 1px solid #A7F3D0;
-                border-radius: 10px;
-                padding: 0.65rem 0.8rem;
-                color: #059669;
-                font-weight: 800;
-                text-align: center;
-            }
-            .adm-vuelto-warn {
-                background: #FFFBEB;
-                border: 1px solid #FDE68A;
-                border-radius: 10px;
-                padding: 0.65rem 0.8rem;
-                color: #D97706;
-                font-weight: 800;
-                text-align: center;
-            }
-            .adm-yape-box {
-                background: #F5F3FF;
-                border: 1px solid #DDD6FE;
-                border-radius: 10px;
-                padding: 0.65rem 0.85rem;
-                color: #4C1D95;
-                font-size: 0.9rem;
-                font-weight: 700;
-                margin: 0.35rem 0 0.65rem 0;
-            }
-            .adm-badge-urg {
-                background: #FFF1F2;
-                color: #E11D48;
-                border: 1px solid #FECDD3;
-                font-size: 0.75rem;
-                font-weight: 800;
-                padding: 0.2rem 0.6rem;
-                border-radius: 9999px;
-            }
-            .adm-badge-fefo {
-                background: #FFFBEB;
-                color: #D97706;
-                border: 1px solid #FDE68A;
-                font-size: 0.75rem;
-                font-weight: 800;
-                padding: 0.2rem 0.6rem;
-                border-radius: 9999px;
-            }
-            .admin-pin-wrap input[type="password"] {
-                font-size: 1.6rem !important;
-                font-weight: 800 !important;
-                letter-spacing: 0.45rem !important;
-                text-align: center !important;
-                min-height: 54px !important;
-            }
+/* Botones superiores del encabezado (/admin) */
+div.st-key-btn_top_nueva_venta button {
+background-color: #1D6517 !important;
+border: 1px solid #1D6517 !important;
+color: #FFFFFF !important;
+white-space: nowrap !important;
+}
+div.st-key-btn_top_nueva_venta button p {
+color: #FFFFFF !important;
+white-space: nowrap !important;
+font-weight: 700 !important;
+}
+div.st-key-btn_top_nueva_venta button:hover {
+background-color: #144A10 !important;
+border-color: #144A10 !important;
+}
+div.st-key-btn_top_carga_masiva button {
+background-color: #FFFFFF !important;
+border: 1.5px solid #1D6517 !important;
+color: #1D6517 !important;
+white-space: nowrap !important;
+}
+div.st-key-btn_top_carga_masiva button p {
+color: #1D6517 !important;
+white-space: nowrap !important;
+font-weight: 700 !important;
+}
+div.st-key-btn_top_carga_masiva button:hover {
+background-color: #F1F8EC !important;
+border-color: #054204 !important;
+}
 
-            /* Selector temporal, barra degradada y tarjetas del Dashboard */
-            div.st-key-dash_periodo_sel div[role="radiogroup"] {
-                background: #F1F5F9 !important;
-                border: 1px solid #E2E8F0 !important;
-                border-radius: 12px !important;
-                padding: 0.25rem !important;
-                gap: 0.25rem !important;
-                display: inline-flex !important;
-                flex-wrap: wrap !important;
-            }
-            div.st-key-dash_periodo_sel div[role="radiogroup"] > label {
-                background: transparent !important;
-                border: none !important;
-                border-radius: 9px !important;
-                padding: 0.36rem 0.8rem !important;
-                margin: 0 !important;
-                cursor: pointer !important;
-                transition: all 0.15s ease !important;
-            }
-            div.st-key-dash_periodo_sel div[role="radiogroup"] > label p {
-                font-size: 0.84rem !important;
-                font-weight: 600 !important;
-                color: #475569 !important;
-            }
-            div.st-key-dash_periodo_sel div[role="radiogroup"] > label:has(input:checked) {
-                background: #059669 !important;
-                box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25) !important;
-            }
-            div.st-key-dash_periodo_sel div[role="radiogroup"] > label:has(input:checked) p {
-                color: #FFFFFF !important;
-                font-weight: 800 !important;
-            }
-            div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div {
-                background-color: #E2E8F0 !important;
-                border-radius: 9999px !important;
-                height: 11px !important;
-            }
-            div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div > div {
-                background: linear-gradient(90deg, #059669 0%, #4D7C0F 100%) !important;
-                border-radius: 9999px !important;
-            }
-            .dash-kpi-card {
-                background: #FFFFFF;
-                border: 1px solid #E2E8F0;
-                border-radius: 14px;
-                padding: 1rem 1.05rem;
-                box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
-                height: 100%;
-            }
-            .dash-kpi-head {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                gap: 0.45rem;
-                margin-bottom: 0.45rem;
-            }
-            .dash-kpi-title {
-                font-size: 0.88rem;
-                font-weight: 700;
-                color: #475569;
-            }
-            .dash-kpi-pill {
-                font-size: 0.75rem;
-                font-weight: 800;
-                padding: 0.16rem 0.55rem;
-                border-radius: 9999px;
-                white-space: nowrap;
-            }
-            .dash-kpi-val {
-                font-size: 1.75rem;
-                font-weight: 900;
-                color: #0F172A;
-                line-height: 1.12;
-            }
-            .dash-kpi-sub {
-                font-size: 0.8rem;
-                color: #64748B;
-                margin-top: 0.45rem;
-                line-height: 1.35;
-            }
-            .dash-donut-wrap {
-                display: flex;
-                align-items: center;
-                gap: 1.25rem;
-                flex-wrap: wrap;
-                margin-top: 0.35rem;
-            }
-            .dash-liq-list {
-                flex: 1 1 220px;
-                display: flex;
-                flex-direction: column;
-                gap: 0.55rem;
-                min-width: 200px;
-            }
-            .dash-liq-item {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                border-radius: 9999px;
-                padding: 0.55rem 0.9rem;
-                font-size: 0.88rem;
-                font-weight: 700;
-            }
-            .dash-top-row {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                padding: 0.42rem 0;
-                border-bottom: 1px solid #F1F5F9;
-                font-size: 0.86rem;
-                gap: 0.5rem;
-            }
+/* Botones de método de pago en POS, Pedidos Web y Abono de Fiado (sin partir texto) */
+div.st-key-pos_metodo_pago div[role="radiogroup"],
+div[class*="st-key-web_met_entrega_"] div[role="radiogroup"],
+div.st-key-abono_metodo_turno div[role="radiogroup"] {
+display: flex !important;
+flex-wrap: nowrap !important;
+gap: 0.4rem !important;
+width: 100% !important;
+}
+div.st-key-pos_metodo_pago div[role="radiogroup"] > label,
+div[class*="st-key-web_met_entrega_"] div[role="radiogroup"] > label,
+div.st-key-abono_metodo_turno div[role="radiogroup"] > label {
+position: relative !important;
+flex: 1 1 0 !important;
+min-width: 0 !important;
+justify-content: center !important;
+align-items: center !important;
+background: #FFFFFF !important;
+border: 1px solid #DCE5D8 !important;
+border-radius: 10px !important;
+padding: 0.45rem 0.5rem !important;
+min-height: 42px !important;
+margin: 0 !important;
+white-space: nowrap !important;
+font-size: 0.88rem !important;
+cursor: pointer !important;
+transition: all 0.15s ease !important;
+}
+div.st-key-pos_metodo_pago div[role="radiogroup"] > label > div:first-child,
+div[class*="st-key-web_met_entrega_"] div[role="radiogroup"] > label > div:first-child,
+div.st-key-abono_metodo_turno div[role="radiogroup"] > label > div:first-child {
+position: absolute !important;
+width: 0 !important;
+height: 0 !important;
+opacity: 0 !important;
+margin: 0 !important;
+padding: 0 !important;
+overflow: hidden !important;
+pointer-events: none !important;
+}
+div.st-key-pos_metodo_pago div[role="radiogroup"] > label p,
+div[class*="st-key-web_met_entrega_"] div[role="radiogroup"] > label p,
+div.st-key-abono_metodo_turno div[role="radiogroup"] > label p {
+white-space: nowrap !important;
+font-size: 0.88rem !important;
+font-weight: 700 !important;
+color: #054204 !important;
+margin: 0 !important;
+line-height: 1.2 !important;
+}
+div.st-key-pos_metodo_pago div[role="radiogroup"] > label:hover,
+div[class*="st-key-web_met_entrega_"] div[role="radiogroup"] > label:hover,
+div.st-key-abono_metodo_turno div[role="radiogroup"] > label:hover {
+background: #F1F8EC !important;
+border-color: #79B425 !important;
+}
+div.st-key-pos_metodo_pago div[role="radiogroup"] > label:has(input:checked),
+div[class*="st-key-web_met_entrega_"] div[role="radiogroup"] > label:has(input:checked),
+div.st-key-abono_metodo_turno div[role="radiogroup"] > label:has(input:checked) {
+background: #1D6517 !important;
+border-color: #1D6517 !important;
+}
+div.st-key-pos_metodo_pago div[role="radiogroup"] > label:has(input:checked) p,
+div[class*="st-key-web_met_entrega_"] div[role="radiogroup"] > label:has(input:checked) p,
+div.st-key-abono_metodo_turno div[role="radiogroup"] > label:has(input:checked) p {
+color: #FFFFFF !important;
+font-weight: 800 !important;
+}
 
-            /* Responsivo Tablet y Celular */
-            @media (max-width: 1024px) {
-                .block-container, div[data-testid="stMainBlockContainer"] {
-                    padding-left: 0.9rem !important;
-                    padding-right: 0.9rem !important;
-                    max-width: 100% !important;
-                }
-                div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) {
-                    display: flex !important;
-                    flex-direction: row !important;
-                    flex-wrap: wrap !important;
-                    gap: 0.6rem !important;
-                }
-                div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] {
-                    flex: 0 0 calc(50% - 0.35rem) !important;
-                    width: calc(50% - 0.35rem) !important;
-                    max-width: calc(50% - 0.35rem) !important;
-                    min-width: 0 !important;
-                }
-                div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) {
-                    display: flex !important;
-                    flex-direction: row !important;
-                    flex-wrap: wrap !important;
-                    gap: 0.45rem !important;
-                }
-                div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] {
-                    flex: 0 0 calc(33.33% - 0.35rem) !important;
-                    width: calc(33.33% - 0.35rem) !important;
-                    max-width: calc(33.33% - 0.35rem) !important;
-                    min-width: 0 !important;
-                }
-            }
-            @media (max-width: 767px) {
-                div[data-testid="stHorizontalBlock"]:not(:has(.pos-keep-row)):not(:has(.pos-grid-row-marker)):not(:has(.pos-quick-row-marker)) {
-                    flex-direction: column !important;
-                }
-                div[data-testid="stHorizontalBlock"]:not(:has(.pos-keep-row)):not(:has(.pos-grid-row-marker)):not(:has(.pos-quick-row-marker)) > div[data-testid="stColumn"] {
-                    flex: 1 1 100% !important;
-                    width: 100% !important;
-                    max-width: 100% !important;
-                    min-width: 0 !important;
-                }
-                div[data-testid="stHorizontalBlock"]:has(.pos-keep-row) {
-                    flex-direction: row !important;
-                    flex-wrap: nowrap !important;
-                    align-items: center !important;
-                    gap: 0.35rem !important;
-                }
-                div[data-testid="stDataFrame"], div[data-testid="stTable"] {
-                    max-width: 100% !important;
-                    overflow-x: auto !important;
-                }
-            }
-        </style>
-        """,
+/* Encabezado superior y pastillas */
+.adm-header-title {
+display: flex;
+align-items: center;
+flex-wrap: wrap;
+gap: 0.7rem;
+margin: 0;
+}
+.adm-header-title h2 {
+margin: 0 !important;
+font-size: 1.6rem !important;
+font-weight: 800 !important;
+color: #054204 !important;
+line-height: 1.15 !important;
+letter-spacing: -0.3px !important;
+}
+.adm-caja-pill {
+display: inline-flex;
+align-items: center;
+background: #E7EFE3;
+border: 1px solid #C5DEC0;
+color: #1D6517;
+font-size: 0.84rem;
+font-weight: 700;
+padding: 0.28rem 0.78rem;
+border-radius: 9999px;
+white-space: nowrap;
+}
+.adm-header-sub {
+font-size: 0.88rem;
+color: #4B5E4A;
+margin-top: 0.2rem;
+}
+
+/* Tarjetas KPI Dashboard con altura igualada */
+div[data-testid="stHorizontalBlock"]:has(.dash-kpi-marker) {
+align-items: stretch !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.dash-kpi-marker) > div[data-testid="stColumn"] {
+display: flex !important;
+flex-direction: column !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.dash-kpi-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"],
+div[data-testid="stHorizontalBlock"]:has(.dash-kpi-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"],
+div[data-testid="stHorizontalBlock"]:has(.dash-kpi-marker) div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-kpi-marker) {
+height: 100% !important;
+flex: 1 1 auto !important;
+display: flex !important;
+flex-direction: column !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-kpi-marker) {
+min-height: 152px !important;
+background: #FFFFFF !important;
+border: 1px solid #DCE5D8 !important;
+border-radius: 14px !important;
+justify-content: space-between !important;
+}
+div.st-key-btn_dash_ir_fiados button {
+min-height: 28px !important;
+height: 28px !important;
+padding: 0.1rem 0.6rem !important;
+font-size: 0.78rem !important;
+font-weight: 700 !important;
+background: #F1F8EC !important;
+border: 1px solid #C5DEC0 !important;
+color: #1D6517 !important;
+border-radius: 9999px !important;
+justify-content: flex-start !important;
+width: auto !important;
+}
+div.st-key-btn_dash_ir_fiados button p {
+color: #1D6517 !important;
+font-size: 0.78rem !important;
+font-weight: 700 !important;
+}
+div.st-key-btn_dash_ir_fiados button:hover {
+background: #1D6517 !important;
+border-color: #1D6517 !important;
+color: #FFFFFF !important;
+}
+div.st-key-btn_dash_ir_fiados button:hover p {
+color: #FFFFFF !important;
+}
+
+.dash-kpi-head {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 0.45rem;
+margin-bottom: 0.35rem;
+}
+.dash-kpi-title {
+font-size: 0.86rem;
+font-weight: 700;
+color: #4B5E4A;
+}
+.dash-kpi-pill {
+font-size: 0.73rem;
+font-weight: 700;
+padding: 0.16rem 0.55rem;
+border-radius: 9999px;
+white-space: nowrap;
+}
+.dash-kpi-val {
+font-size: 1.8rem;
+font-weight: 800;
+color: #054204;
+line-height: 1.15;
+margin: 0.15rem 0;
+}
+.dash-kpi-sub {
+font-size: 0.8rem;
+color: #5C6F5B;
+margin-top: 0.35rem;
+line-height: 1.3;
+}
+
+/* Tarjetas POS */
+.pos-quick-card {
+background: #FFFFFF;
+border: 1px solid #DCE5D8;
+border-radius: 12px;
+padding: 0.5rem 0.4rem;
+text-align: center;
+margin-bottom: 0.35rem;
+}
+.pos-quick-img {
+height: 54px;
+display: flex;
+align-items: center;
+justify-content: center;
+margin-bottom: 0.3rem;
+}
+.pos-quick-img img {
+max-height: 50px;
+max-width: 100%;
+object-fit: contain;
+}
+.pos-quick-name {
+font-size: 0.76rem;
+font-weight: 700;
+color: #054204;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+.pos-prod-card {
+background: #FFFFFF;
+border: 1px solid #DCE5D8;
+border-radius: 14px;
+padding: 0.72rem;
+margin-bottom: 0.35rem;
+box-shadow: 0 1px 4px rgba(5, 66, 4, 0.03);
+}
+.pos-prod-top {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 0.3rem;
+margin-bottom: 0.45rem;
+}
+.pos-code {
+font-size: 0.72rem;
+font-weight: 700;
+color: #5C6F5B;
+}
+.pos-offer-badge {
+background: #79B425;
+color: #054204;
+font-size: 0.68rem;
+font-weight: 800;
+padding: 0.14rem 0.45rem;
+border-radius: 9999px;
+}
+.pos-stock-pill {
+font-size: 0.7rem;
+font-weight: 700;
+padding: 0.14rem 0.48rem;
+border-radius: 9999px;
+}
+.pos-img-wrap {
+height: 82px;
+display: flex;
+align-items: center;
+justify-content: center;
+margin-bottom: 0.45rem;
+}
+.pos-img-wrap img {
+max-height: 78px;
+max-width: 100%;
+object-fit: contain;
+}
+.pos-prod-name {
+font-size: 0.85rem;
+font-weight: 700;
+color: #054204;
+line-height: 1.25;
+min-height: 2.5em;
+margin-bottom: 0.35rem;
+}
+.pos-prod-foot {
+display: flex;
+justify-content: space-between;
+align-items: baseline;
+gap: 0.35rem;
+}
+.pos-prod-price {
+font-size: 1.02rem;
+font-weight: 800;
+color: #1D6517;
+}
+.pos-prod-price-old {
+font-size: 0.74rem;
+color: #94A3B8;
+text-decoration: line-through;
+margin-left: 0.25rem;
+}
+.pos-prod-cat {
+font-size: 0.7rem;
+color: #5C6F5B;
+text-align: right;
+}
+
+/* Cajas informativas y badges */
+.adm-efectivo-box {
+background: #F1F8EC;
+border: 1px solid #C5DEC0;
+border-radius: 10px;
+padding: 0.65rem 0.85rem;
+color: #1D6517;
+font-size: 0.88rem;
+font-weight: 700;
+margin: 0.35rem 0 0.65rem 0;
+}
+.adm-yape-box {
+background: #E7EFE3;
+border: 1px solid #C5DEC0;
+border-radius: 10px;
+padding: 0.65rem 0.85rem;
+color: #054204;
+font-size: 0.88rem;
+font-weight: 700;
+margin: 0.35rem 0 0.65rem 0;
+}
+.adm-badge-urg {
+background: #FFF1F2;
+color: #BE123C;
+border: 1px solid #FECDD3;
+font-size: 0.74rem;
+font-weight: 800;
+padding: 0.2rem 0.6rem;
+border-radius: 9999px;
+}
+.adm-badge-fefo {
+background: #FFFBEB;
+color: #B45309;
+border: 1px solid #FDE68A;
+font-size: 0.74rem;
+font-weight: 800;
+padding: 0.2rem 0.6rem;
+border-radius: 9999px;
+}
+.admin-pin-wrap input[type="password"] {
+font-size: 1.6rem !important;
+font-weight: 800 !important;
+letter-spacing: 0.45rem !important;
+text-align: center !important;
+min-height: 54px !important;
+}
+
+/* Selector temporal, barra degradada y tarjetas del Dashboard */
+div.st-key-dash_periodo_sel div[role="radiogroup"] {
+background: #F1F5EF !important;
+border: 1px solid #DCE5D8 !important;
+border-radius: 12px !important;
+padding: 0.25rem !important;
+gap: 0.25rem !important;
+display: inline-flex !important;
+flex-wrap: nowrap !important;
+}
+div.st-key-dash_periodo_sel div[role="radiogroup"] > label {
+position: relative !important;
+background: transparent !important;
+border: none !important;
+border-radius: 9px !important;
+padding: 0.36rem 0.82rem !important;
+margin: 0 !important;
+cursor: pointer !important;
+white-space: nowrap !important;
+transition: all 0.15s ease !important;
+}
+div.st-key-dash_periodo_sel div[role="radiogroup"] > label > div:first-child {
+position: absolute !important;
+width: 0 !important;
+height: 0 !important;
+opacity: 0 !important;
+margin: 0 !important;
+padding: 0 !important;
+overflow: hidden !important;
+pointer-events: none !important;
+}
+div.st-key-dash_periodo_sel div[role="radiogroup"] > label p {
+font-size: 0.84rem !important;
+font-weight: 600 !important;
+color: #4B5E4A !important;
+white-space: nowrap !important;
+margin: 0 !important;
+}
+div.st-key-dash_periodo_sel div[role="radiogroup"] > label:hover {
+background: rgba(29, 101, 23, 0.08) !important;
+}
+div.st-key-dash_periodo_sel div[role="radiogroup"] > label:has(input:checked) {
+background: #1D6517 !important;
+box-shadow: 0 2px 8px rgba(29, 101, 23, 0.25) !important;
+}
+div.st-key-dash_periodo_sel div[role="radiogroup"] > label:has(input:checked) p {
+color: #FFFFFF !important;
+font-weight: 800 !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div {
+background-color: #E7EFE3 !important;
+border-radius: 9999px !important;
+height: 11px !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div > div {
+background: linear-gradient(90deg, #1D6517 0%, #79B425 100%) !important;
+border-radius: 9999px !important;
+}
+.dash-donut-wrap {
+display: flex;
+align-items: center;
+gap: 1.15rem;
+flex-wrap: wrap;
+margin-top: 0.35rem;
+}
+.dash-liq-list {
+flex: 1 1 210px;
+display: flex;
+flex-direction: column;
+gap: 0.5rem;
+min-width: 195px;
+}
+.dash-liq-item {
+display: flex;
+justify-content: space-between;
+align-items: center;
+border-radius: 9999px;
+padding: 0.48rem 0.88rem;
+font-size: 0.86rem;
+font-weight: 700;
+}
+.dash-top-row {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 0.42rem 0;
+border-bottom: 1px solid #EEF2EC;
+font-size: 0.86rem;
+gap: 0.5rem;
+}
+
+/* Responsivo Tablet y Celular */
+@media (max-width: 1024px) {
+.block-container, div[data-testid="stMainBlockContainer"] {
+padding-top: 3.1rem !important;
+padding-left: 0.9rem !important;
+padding-right: 0.9rem !important;
+max-width: 100% !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) {
+display: flex !important;
+flex-direction: row !important;
+flex-wrap: wrap !important;
+gap: 0.6rem !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] {
+flex: 0 0 calc(50% - 0.35rem) !important;
+width: calc(50% - 0.35rem) !important;
+max-width: calc(50% - 0.35rem) !important;
+min-width: 0 !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) {
+display: flex !important;
+flex-direction: row !important;
+flex-wrap: wrap !important;
+gap: 0.45rem !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] {
+flex: 0 0 calc(33.33% - 0.35rem) !important;
+width: calc(33.33% - 0.35rem) !important;
+max-width: calc(33.33% - 0.35rem) !important;
+min-width: 0 !important;
+}
+}
+@media (max-width: 767px) {
+div[data-testid="stHorizontalBlock"]:not(:has(.pos-keep-row)):not(:has(.pos-grid-row-marker)):not(:has(.pos-quick-row-marker)) {
+flex-direction: column !important;
+}
+div[data-testid="stHorizontalBlock"]:not(:has(.pos-keep-row)):not(:has(.pos-grid-row-marker)):not(:has(.pos-quick-row-marker)) > div[data-testid="stColumn"] {
+flex: 1 1 100% !important;
+width: 100% !important;
+max-width: 100% !important;
+min-width: 0 !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.pos-keep-row) {
+flex-direction: row !important;
+flex-wrap: nowrap !important;
+align-items: center !important;
+gap: 0.35rem !important;
+}
+div.st-key-dash_periodo_sel div[role="radiogroup"] {
+flex-wrap: wrap !important;
+}
+div[data-testid="stDataFrame"], div[data-testid="stTable"] {
+max-width: 100% !important;
+overflow-x: auto !important;
+}
+}
+</style>""",
         unsafe_allow_html=True,
     )
 
@@ -2388,9 +2597,9 @@ def pagina_admin():
         _, col_login, _ = st.columns([1, 1.25, 1])
         with col_login:
             st.markdown(
-                '<div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:1.5rem; margin-bottom:1rem; box-shadow:0 4px 16px rgba(15,23,42,0.06); text-align:center;">'
-                '<div style="font-weight:800; font-size:1.35rem; color:#0F172A; margin-bottom:0.3rem;">🔐 Panel de Control — Minimarket Martita</div>'
-                '<div style="font-size:0.95rem; color:#64748B;">Ingresa tu PIN secreto de 4 dígitos para ingresar al panel de administración</div>'
+                '<div style="background:#FFFFFF; border:1px solid #DCE5D8; border-radius:16px; padding:1.5rem; margin-bottom:1rem; box-shadow:0 6px 20px rgba(5,66,4,0.06); text-align:center;">'
+                '<div style="font-family:\'Outfit\',sans-serif; font-weight:800; font-size:1.4rem; color:#054204; margin-bottom:0.3rem;">🔐 Panel de Control — Minimarket Martita</div>'
+                '<div style="font-size:0.95rem; color:#4B5E4A;">Ingresa tu PIN secreto de 4 dígitos para ingresar al panel de administración</div>'
                 '</div>',
                 unsafe_allow_html=True,
             )
@@ -2440,19 +2649,19 @@ def pagina_admin():
     cnt_inv_urgente = len(lista_acabarse_base)
 
     # -----------------------------------------------------------------
-    # BARRA LATERAL OSCURA (st.sidebar)
+    # BARRA LATERAL VERDE BOSQUE (st.sidebar)
     # -----------------------------------------------------------------
     with st.sidebar:
         st.markdown(
             '<div style="padding:0.2rem 0.25rem 0.65rem 0.25rem;">'
-            '<div style="font-size:1.05rem; font-weight:900; color:#F8FAFC; letter-spacing:-0.2px;">🏪 MINIMARKET MARTITA</div>'
-            '<div style="font-size:0.8rem; font-weight:700; color:#34D399; margin-top:0.25rem;">● Tienda activa</div>'
+            '<div style="font-family:\'Outfit\',sans-serif; font-size:1.12rem; font-weight:800; color:#F8FAF7; letter-spacing:-0.2px; line-height:1.15;">🏪 MINIMARKET MARTITA</div>'
+            '<div style="font-size:0.8rem; font-weight:700; color:#79B425; margin-top:0.28rem;">● Tienda activa</div>'
             '</div>',
             unsafe_allow_html=True,
         )
         st.markdown("---")
         st.markdown(
-            "<div style='font-size:0.72rem; font-weight:800; color:#94A3B8; letter-spacing:0.7px; margin-bottom:0.35rem;'>MENÚ PRINCIPAL</div>",
+            "<div style='font-size:0.72rem; font-weight:800; color:rgba(248,250,247,0.65); letter-spacing:0.8px; margin-bottom:0.35rem;'>MENÚ PRINCIPAL</div>",
             unsafe_allow_html=True,
         )
 
@@ -2472,9 +2681,9 @@ def pagina_admin():
 
         st.markdown("---")
         st.markdown(
-            f'<div style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:0.75rem; margin-bottom:0.75rem;">'
-            f'<div style="font-size:0.9rem; font-weight:800; color:#F8FAFC;">👩 Martita (Dueña)</div>'
-            f'<div style="font-size:0.78rem; color:#CBD5E1; margin-top:0.2rem;">{html.escape(DIRECCION_OFICIAL)}</div>'
+            f'<div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:0.75rem; margin-bottom:0.75rem;">'
+            f'<div style="font-size:0.9rem; font-weight:800; color:#F8FAF7;">👩 Martita (Dueña)</div>'
+            f'<div style="font-size:0.78rem; color:rgba(248,250,247,0.75); margin-top:0.2rem;">{html.escape(DIRECCION_OFICIAL)}</div>'
             f'</div>',
             unsafe_allow_html=True,
         )
@@ -2492,7 +2701,7 @@ def pagina_admin():
         ),
         "dashboard": (
             "📊 Dashboard del Negocio",
-            "Indicadores financieros, rotación Top 5 y alertas de reposición",
+            "Indicadores financieros, ingresos cobrados y rotación por horario",
         ),
         "inventario": (
             "📦 Inventario y Mercadería",
@@ -2506,7 +2715,7 @@ def pagina_admin():
     tit_vista, sub_vista = meta_vistas[vista_activa]
     vendido_hoy_val = float(resumen.get("vendido_hoy_total", 0.0) or 0.0)
 
-    c_top_izq, c_top_der = st.columns([2.6, 1.4], vertical_alignment="center")
+    c_top_izq, c_top_der = st.columns([2.45, 1.55], vertical_alignment="center")
     with c_top_izq:
         st.markdown(
             f'<div class="adm-header-title">'
@@ -2519,7 +2728,7 @@ def pagina_admin():
     with c_top_der:
         b_top1, b_top2 = st.columns(2, gap="small")
         with b_top1:
-            if st.button("+ Nueva Venta", type="primary", use_container_width=True, key="btn_top_nueva_venta"):
+            if st.button("Nueva Venta", type="primary", use_container_width=True, key="btn_top_nueva_venta"):
                 st.session_state._admin_vista_pendiente = "pos"
                 st.rerun()
         with b_top2:
@@ -2600,8 +2809,8 @@ def pagina_admin():
                     cq_t, cq_x = st.columns([5.2, 0.8], vertical_alignment="center")
                     with cq_t:
                         st.markdown(
-                            '<div class="pos-keep-row" style="font-size:0.92rem; font-weight:800; color:#0F172A;">'
-                            '⚡ Productos Más Comprados <span style="font-weight:500; color:#64748B;">(1 toque)</span>'
+                            '<div class="pos-keep-row" style="font-size:0.92rem; font-weight:800; color:#054204;">'
+                            '⚡ Productos Más Comprados <span style="font-weight:500; color:#4B5E4A;">(1 toque)</span>'
                             '</div>',
                             unsafe_allow_html=True,
                         )
@@ -2691,8 +2900,8 @@ def pagina_admin():
 
             st.markdown(
                 f'<div style="display:flex; justify-content:space-between; align-items:center; margin:0.65rem 0 0.5rem 0;">'
-                f'<span style="font-size:0.78rem; font-weight:800; color:#64748B; letter-spacing:0.6px;">CATÁLOGO DISPONIBLE EN TIENDA</span>'
-                f'<span style="font-size:0.8rem; font-weight:700; color:#64748B;">{len(prods_filtrados)} productos</span>'
+                f'<span style="font-size:0.78rem; font-weight:800; color:#4B5E4A; letter-spacing:0.6px;">CATÁLOGO DISPONIBLE EN TIENDA</span>'
+                f'<span style="font-size:0.8rem; font-weight:700; color:#4B5E4A;">{len(prods_filtrados)} productos</span>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
@@ -2718,18 +2927,18 @@ def pagina_admin():
                         p_b64 = obtener_imagen_recortada_b64(p_img_url) if p_img_url else None
 
                         if p_vencido:
-                            top_left_html = '<span style="background:#FFF1F2; color:#E11D48; font-size:0.7rem; font-weight:800; padding:0.15rem 0.5rem; border-radius:9999px;">VENCIDO</span>'
+                            top_left_html = '<span style="background:#FFF1F2; color:#BE123C; font-size:0.7rem; font-weight:800; padding:0.15rem 0.5rem; border-radius:9999px;">VENCIDO</span>'
                         elif p_oferta:
                             top_left_html = '<span class="pos-offer-badge">⚡ -20%</span>'
                         else:
                             top_left_html = f'<span class="pos-code">{html.escape(p_cod)}</span>'
 
                         if p_stk <= 0:
-                            stk_bg, stk_fg = "#FFF1F2", "#E11D48"
+                            stk_bg, stk_fg = "#FFF1F2", "#BE123C"
                         elif p_stk <= p_rop:
-                            stk_bg, stk_fg = "#FFFBEB", "#D97706"
+                            stk_bg, stk_fg = "#FFFBEB", "#B45309"
                         else:
-                            stk_bg, stk_fg = "#ECFDF5", "#059669"
+                            stk_bg, stk_fg = "#E7EFE3", "#1D6517"
 
                         media_html = (
                             f'<img src="{p_b64}" alt="{html.escape(p_nom)}">'
@@ -2764,7 +2973,7 @@ def pagina_admin():
                             elif p_stk <= 0:
                                 btn_pos_lbl, btn_pos_dis = "Agotado", True
                             else:
-                                btn_pos_lbl, btn_pos_dis = "Agregar", False
+                                btn_pos_lbl, btn_pos_dis = "+ Agregar", False
 
                             if st.button(
                                 btn_pos_lbl,
@@ -2796,8 +3005,8 @@ def pagina_admin():
                 cc_t, cc_clr = st.columns([3.2, 1.3], vertical_alignment="center")
                 with cc_t:
                     st.markdown(
-                        f'<div style="font-size:1.05rem; font-weight:800; color:#0F172A;">🧾 Carrito de Venta</div>'
-                        f'<div style="font-size:0.8rem; color:#64748B;">{total_items_pos} ítems agregados</div>',
+                        f'<div class="adm-outfit" style="font-size:1.1rem; font-weight:800; color:#054204;">🧾 Carrito de Venta</div>'
+                        f'<div style="font-size:0.8rem; color:#4B5E4A;">{total_items_pos} ítems agregados</div>',
                         unsafe_allow_html=True,
                     )
                 with cc_clr:
@@ -2810,11 +3019,11 @@ def pagina_admin():
                         st.session_state.carrito_pos = []
                         st.rerun()
 
-                st.markdown("<hr style='margin:0.55rem 0; border:none; border-top:1px solid #E2E8F0;'>", unsafe_allow_html=True)
+                st.markdown("<hr style='margin:0.55rem 0; border:none; border-top:1px solid #DCE5D8;'>", unsafe_allow_html=True)
 
                 if not st.session_state.carrito_pos:
                     st.markdown(
-                        '<div style="background:#F8FAFC; border:1px dashed #CBD5E1; border-radius:10px; padding:1.2rem 0.8rem; text-align:center; color:#64748B; font-size:0.88rem; margin-bottom:0.65rem;">'
+                        '<div style="background:#F8FAF7; border:1px dashed #C5DEC0; border-radius:10px; padding:1.2rem 0.8rem; text-align:center; color:#4B5E4A; font-size:0.88rem; margin-bottom:0.65rem;">'
                         'Carrito vacío. Toca un producto para iniciar la venta.'
                         '</div>',
                         unsafe_allow_html=True,
@@ -2828,17 +3037,17 @@ def pagina_admin():
                         c_max = int(it_c.get("stock_max", 0))
                         c_sub = round(c_cant * c_pu, 2)
                         aviso_stk = (
-                            f' <span style="color:#E11D48; font-size:0.75rem;">(Disp: {c_max})</span>'
+                            f' <span style="color:#BE123C; font-size:0.75rem;">(Disp: {c_max})</span>'
                             if c_cant > c_max
                             else ""
                         )
                         st.markdown(
-                            f'<div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:0.55rem 0.7rem; margin-bottom:0.35rem;">'
+                            f'<div style="background:#F8FAF7; border:1px solid #DCE5D8; border-radius:10px; padding:0.55rem 0.7rem; margin-bottom:0.35rem;">'
                             f'<div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">'
-                            f'<span style="font-size:0.86rem; font-weight:700; color:#0F172A;">{html.escape(c_nom)}{aviso_stk}</span>'
-                            f'<span style="font-size:0.88rem; font-weight:800; color:#059669;">S/ {c_sub:.2f}</span>'
+                            f'<span style="font-size:0.86rem; font-weight:700; color:#054204;">{html.escape(c_nom)}{aviso_stk}</span>'
+                            f'<span class="adm-outfit" style="font-size:0.92rem; font-weight:800; color:#1D6517;">S/ {c_sub:.2f}</span>'
                             f'</div>'
-                            f'<div style="font-size:0.75rem; color:#64748B;">S/ {c_pu:.2f} c/u • Código {html.escape(c_cod)}</div>'
+                            f'<div style="font-size:0.75rem; color:#4B5E4A;">S/ {c_pu:.2f} c/u • Código {html.escape(c_cod)}</div>'
                             f'</div>',
                             unsafe_allow_html=True,
                         )
@@ -2853,7 +3062,7 @@ def pagina_admin():
                                 st.rerun()
                         with b2:
                             st.markdown(
-                                f'<div style="text-align:center; font-weight:800; font-size:0.95rem; color:#0F172A; padding-top:0.65rem;">{c_cant}</div>',
+                                f'<div class="adm-outfit" style="text-align:center; font-weight:800; font-size:0.95rem; color:#054204; padding-top:0.65rem;">{c_cant}</div>',
                                 unsafe_allow_html=True,
                             )
                         with b3:
@@ -2869,20 +3078,20 @@ def pagina_admin():
                                 st.rerun()
 
                 st.markdown(
-                    f'<div style="border-top:1px solid #E2E8F0; padding-top:0.55rem; margin-top:0.35rem;">'
-                    f'<div style="display:flex; justify-content:space-between; font-size:0.88rem; color:#64748B; margin-bottom:0.25rem;">'
+                    f'<div style="border-top:1px solid #DCE5D8; padding-top:0.55rem; margin-top:0.35rem;">'
+                    f'<div style="display:flex; justify-content:space-between; font-size:0.88rem; color:#4B5E4A; margin-bottom:0.25rem;">'
                     f'<span>Subtotal</span><span>S/ {total_pos:,.2f}</span>'
                     f'</div>'
                     f'<div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:0.65rem;">'
-                    f'<span style="font-size:1.05rem; font-weight:800; color:#0F172A;">TOTAL</span>'
-                    f'<span style="font-size:1.55rem; font-weight:900; color:#059669;">S/ {total_pos:,.2f}</span>'
+                    f'<span class="adm-outfit" style="font-size:1.05rem; font-weight:800; color:#054204;">TOTAL</span>'
+                    f'<span class="pos-cart-total" style="font-size:1.6rem; font-weight:900; color:#1D6517;">S/ {total_pos:,.2f}</span>'
                     f'</div>'
                     f'</div>',
                     unsafe_allow_html=True,
                 )
 
                 st.markdown(
-                    '<div style="font-size:0.76rem; font-weight:800; color:#64748B; letter-spacing:0.6px; margin-bottom:0.25rem;">MÉTODO DE PAGO</div>',
+                    '<div style="font-size:0.76rem; font-weight:800; color:#4B5E4A; letter-spacing:0.6px; margin-bottom:0.25rem;">MÉTODO DE PAGO</div>',
                     unsafe_allow_html=True,
                 )
                 pos_metodo = st.radio(
@@ -2897,7 +3106,7 @@ def pagina_admin():
                 nom_fiado_val = ""
                 if pos_metodo == "Efectivo":
                     st.markdown(
-                        '<div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:10px; padding:0.65rem 0.85rem; color:#059669; font-size:0.9rem; font-weight:700; margin:0.35rem 0 0.65rem 0;">💵 Pago en efectivo directo en mostrador.</div>',
+                        '<div class="adm-efectivo-box">💵 Pago en efectivo directo en mostrador.</div>',
                         unsafe_allow_html=True,
                     )
                 elif pos_metodo == "Yape":
@@ -2920,7 +3129,7 @@ def pagina_admin():
 
                 st.markdown("<div style='height:0.45rem;'></div>", unsafe_allow_html=True)
                 if st.button(
-                    f"💰 COBRAR S/ {total_pos:.2f}",
+                    f"COBRAR S/ {total_pos:.2f}",
                     type="primary",
                     use_container_width=True,
                     disabled=(len(st.session_state.carrito_pos) == 0),
@@ -3008,10 +3217,11 @@ def pagina_admin():
             # === PEDIDOS WEB POR RECOGER ===
             st.markdown("<div style='height:0.6rem;'></div>", unsafe_allow_html=True)
             with st.container(border=True):
+                st.markdown('<div class="pos-web-orders-marker" style="display:none;"></div>', unsafe_allow_html=True)
                 st.markdown(
                     f'<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">'
-                    f'<span style="font-size:0.86rem; font-weight:800; color:#0F172A;">🛍️ PEDIDOS WEB POR RECOGER ({cnt_pedidos_web})</span>'
-                    f'<span style="background:#FFFBEB; color:#D97706; border:1px solid #FDE68A; font-size:0.72rem; font-weight:800; padding:0.15rem 0.5rem; border-radius:9999px;">Reserva 40 min</span>'
+                    f'<span class="adm-outfit" style="font-size:0.94rem; font-weight:800; color:#054204;">🛍️ PEDIDOS WEB POR RECOGER ({cnt_pedidos_web})</span>'
+                    f'<span style="background:#E7EFE3; color:#1D6517; border:1px solid #79B425; font-size:0.72rem; font-weight:800; padding:0.15rem 0.55rem; border-radius:9999px;">Reserva 40 min</span>'
                     f'</div>',
                     unsafe_allow_html=True,
                 )
@@ -3058,7 +3268,7 @@ def pagina_admin():
                         )
                         if p_met.lower() == "efectivo":
                             pago_tag = "💵 Pago en Efectivo"
-                            pago_bg, pago_fg = "#ECFDF5", "#059669"
+                            pago_bg, pago_fg = "#E7EFE3", "#1D6517"
                         else:
                             cod_y_txt = (
                                 f" • Op: {html.escape(p_yape)}"
@@ -3066,24 +3276,24 @@ def pagina_admin():
                                 else " • Confirmar Yape al entregar"
                             )
                             pago_tag = f"📲 Yape{cod_y_txt}"
-                            pago_bg, pago_fg = "#F5F3FF", "#5B21B6"
+                            pago_bg, pago_fg = "#F1F8EC", "#054204"
 
                         items_li = [it.strip() for it in p_items.split(",") if it.strip()]
                         items_ul = (
-                            "<ul style='margin:4px 0 6px 16px; padding:0; font-size:0.84rem; color:#334155;'>"
+                            "<ul style='margin:4px 0 6px 16px; padding:0; font-size:0.84rem; color:#374151;'>"
                             + "".join(f"<li>{html.escape(x)}</li>" for x in items_li)
                             + "</ul>"
                             if items_li
-                            else "<div style='font-size:0.82rem; color:#64748B;'>Sin detalle de productos</div>"
+                            else "<div style='font-size:0.82rem; color:#4B5E4A;'>Sin detalle de productos</div>"
                         )
 
                         st.markdown(
-                            f'<div style="background:#FFFFFF; border:1px solid #FCD34D; border-left:4px solid #D97706; border-radius:12px; padding:0.75rem; margin-bottom:0.45rem;">'
+                            f'<div style="background:#FFFFFF; border:1px solid #DCE5D8; border-left:4px solid #79B425; border-radius:12px; padding:0.75rem; margin-bottom:0.45rem;">'
                             f'<div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; flex-wrap:wrap;">'
-                            f'<strong style="font-size:0.95rem; color:#0F172A;">#{p_id} — {html.escape(p_cli)}</strong>'
-                            f'<strong style="font-size:0.95rem; color:#059669;">S/ {p_tot:.2f}</strong>'
+                            f'<strong style="font-size:0.95rem; color:#054204;">#{p_id} — {html.escape(p_cli)}</strong>'
+                            f'<strong class="adm-outfit" style="font-size:0.98rem; color:#1D6517;">S/ {p_tot:.2f}</strong>'
                             f'</div>'
-                            f'<div style="font-size:0.78rem; color:#64748B; margin-top:0.2rem;">📱 {html.escape(p_wsp)} • 📅 {html.escape(p_fecha)}</div>'
+                            f'<div style="font-size:0.78rem; color:#4B5E4A; margin-top:0.2rem;">📱 {html.escape(p_wsp)} • 📅 {html.escape(p_fecha)}</div>'
                             f'{items_ul}'
                             f'<div style="background:{pago_bg}; color:{pago_fg}; border-radius:8px; padding:0.35rem 0.6rem; font-size:0.8rem; font-weight:700;">{pago_tag}</div>'
                             f'</div>',
@@ -3150,9 +3360,9 @@ def pagina_admin():
                             pa_est = str(p_ant.get("estado", "")).strip()
                             pa_cli = str(p_ant.get("cliente", ""))
                             pa_tot = float(p_ant.get("total", 0.0) or 0.0)
-                            pa_col = "#059669" if pa_est == "Entregado" else "#E11D48"
+                            pa_col = "#1D6517" if pa_est == "Entregado" else "#BE123C"
                             st.markdown(
-                                f'<div style="border-bottom:1px solid #F1F5F9; padding:0.4rem 0; font-size:0.82rem;">'
+                                f'<div style="border-bottom:1px solid #DCE5D8; padding:0.4rem 0; font-size:0.82rem;">'
                                 f'<strong>#{pa_id} {html.escape(pa_cli)}</strong> — S/ {pa_tot:.2f} '
                                 f'<span style="color:{pa_col}; font-weight:700;">({html.escape(pa_est)})</span>'
                                 f'</div>',
@@ -3189,12 +3399,12 @@ def pagina_admin():
                     pass
             return 12
 
-        def _svg_donut_b64(segmentos: list, top_txt: str, mid_txt: str, bot_txt: str, bot_color: str = "#059669") -> str:
+        def _svg_donut_b64(segmentos: list, top_txt: str, mid_txt: str, bot_txt: str, bot_color: str = "#1D6517") -> str:
             radio = 58
             circ = 2.0 * 3.141592653589793 * radio
             total_seg = sum(max(0.0, float(s[0])) for s in segmentos)
             circulos = [
-                f'<circle cx="75" cy="75" r="{radio}" fill="none" stroke="#E2E8F0" stroke-width="22"/>'
+                f'<circle cx="75" cy="75" r="{radio}" fill="none" stroke="#E7EFE3" stroke-width="22"/>'
             ]
             if total_seg > 0:
                 offset = 0.0
@@ -3213,25 +3423,41 @@ def pagina_admin():
             svg_str = (
                 f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" width="146" height="146">'
                 f'{"".join(circulos)}'
-                f'<text x="75" y="57" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" '
-                f'font-size="10" font-weight="700" fill="#94A3B8">{html.escape(top_txt)}</text>'
-                f'<text x="75" y="81" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" '
-                f'font-size="22" font-weight="900" fill="#0F172A">{html.escape(mid_txt)}</text>'
-                f'<text x="75" y="99" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" '
-                f'font-size="11" font-weight="800" fill="{bot_color}">{html.escape(bot_txt)}</text>'
+                f'<text x="75" y="57" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" '
+                f'font-size="10" font-weight="700" fill="#5C6F5B">{html.escape(top_txt)}</text>'
+                f'<text x="75" y="81" text-anchor="middle" font-family="Outfit, Arial, sans-serif" '
+                f'font-size="22" font-weight="800" fill="#054204">{html.escape(mid_txt)}</text>'
+                f'<text x="75" y="99" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" '
+                f'font-size="11" font-weight="700" fill="{bot_color}">{html.escape(bot_txt)}</text>'
                 f'</svg>'
             )
             b64_svg = base64.b64encode(svg_str.encode("utf-8")).decode("ascii")
             return f"data:image/svg+xml;base64,{b64_svg}"
 
+        def _porcentajes_exactos_100(valores: list) -> list:
+            tot_v = sum(max(0.0, float(x)) for x in valores)
+            if tot_v <= 0:
+                return [0 for _ in valores]
+            exactos = [(max(0.0, float(x)) / tot_v) * 100.0 for x in valores]
+            pisos = [int(v) for v in exactos]
+            faltante = 100 - sum(pisos)
+            orden = sorted(
+                range(len(valores)),
+                key=lambda i: (exactos[i] - pisos[i], float(valores[i])),
+                reverse=True,
+            )
+            for idx_rem in orden[:max(0, faltante)]:
+                pisos[idx_rem] += 1
+            return pisos
+
         # 1. Tarjeta superior: Pulso Financiero, Selector Temporal y Meta de Venta
         with st.container(border=True):
             st.markdown('<div class="dash-meta-prog" style="display:none;"></div>', unsafe_allow_html=True)
-            cp_izq, cp_der = st.columns([1.25, 1.35], vertical_alignment="center")
+            cp_izq, cp_der = st.columns([1.2, 1.4], vertical_alignment="center")
             with cp_izq:
                 st.markdown(
-                    '<div style="font-size:1.15rem; font-weight:800; color:#0F172A;">Pulso Financiero y Operativo</div>'
-                    '<div style="font-size:0.84rem; color:#64748B; margin-top:0.15rem;">'
+                    '<div class="adm-outfit" style="font-size:1.18rem; font-weight:800; color:#054204;">Pulso Financiero y Operativo</div>'
+                    '<div style="font-size:0.84rem; color:#4B5E4A; margin-top:0.15rem;">'
                     'Lectura inmediata de ventas, utilidad limpia, cuentas por cobrar y alertas FEFO.'
                     '</div>',
                     unsafe_allow_html=True,
@@ -3290,16 +3516,16 @@ def pagina_admin():
             pct_meta = round((vendido_periodo / meta_periodo) * 100.0, 1) if meta_periodo > 0 else 0.0
             prog_val = min(1.0, max(0.0, vendido_periodo / meta_periodo)) if meta_periodo > 0 else 0.0
 
-            st.markdown("<hr style='margin:0.65rem 0 0.7rem 0; border:none; border-top:1px solid #F1F5F9;'>", unsafe_allow_html=True)
+            st.markdown("<hr style='margin:0.65rem 0 0.7rem 0; border:none; border-top:1px solid #E7EFE3;'>", unsafe_allow_html=True)
             st.markdown(
                 f'<div style="display:flex; justify-content:space-between; align-items:flex-end; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.45rem;">'
                 f'<div>'
-                f'<div style="font-size:0.75rem; font-weight:800; color:#64748B; letter-spacing:0.6px; text-transform:uppercase;">{html.escape(titulo_meta)}</div>'
-                f'<div style="font-size:1.25rem; font-weight:900; color:#0F172A; margin-top:0.1rem;">'
-                f'S/ {vendido_periodo:,.2f} <span style="font-size:1rem; font-weight:700; color:#475569;">de S/ {meta_periodo:,.2f}</span>'
+                f'<div style="font-size:0.75rem; font-weight:800; color:#5C6F5B; letter-spacing:0.6px; text-transform:uppercase;">{html.escape(titulo_meta)}</div>'
+                f'<div class="dash-meta-amount" style="font-size:1.28rem; font-weight:800; color:#054204; margin-top:0.1rem;">'
+                f'S/ {vendido_periodo:,.2f} <span style="font-size:1rem; font-weight:600; color:#4B5E4A;">de S/ {meta_periodo:,.2f}</span>'
                 f'</div>'
                 f'</div>'
-                f'<span style="background:#ECFDF5; border:1px solid #A7F3D0; color:#059669; font-size:0.82rem; font-weight:800; padding:0.25rem 0.75rem; border-radius:9999px;">'
+                f'<span style="background:#E7EFE3; border:1px solid #C5DEC0; color:#1D6517; font-size:0.82rem; font-weight:800; padding:0.25rem 0.75rem; border-radius:9999px;">'
                 f'{pct_meta:.1f}% completado'
                 f'</span>'
                 f'</div>',
@@ -3360,196 +3586,68 @@ def pagina_admin():
 
         st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
 
-        # 2. Fila de 4 Tarjetas KPI
+        # 2. Fila de 4 Tarjetas KPI con altura visual igualada
         k1, k2, k3, k4 = st.columns(4, gap="medium")
         with k1:
-            st.markdown(
-                f'<div class="dash-kpi-card">'
-                f'<div class="dash-kpi-head">'
-                f'<span class="dash-kpi-title">Vendido ({html.escape(etiqueta_per)})</span>'
-                f'<span class="dash-kpi-pill" style="background:#ECFDF5; color:#059669;">{num_ventas} ventas</span>'
-                f'</div>'
-                f'<div class="dash-kpi-val">S/ {vendido_periodo:,.2f}</div>'
-                f'<div class="dash-kpi-sub">💵 Efectivo: S/ {efec_periodo:,.2f} • 📱 Yape: S/ {yape_periodo:,.2f}</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
+            with st.container(border=True):
+                st.markdown('<div class="dash-kpi-marker" style="display:none;"></div>', unsafe_allow_html=True)
+                st.markdown(
+                    f'<div class="dash-kpi-head">'
+                    f'<span class="dash-kpi-title">Vendido ({html.escape(etiqueta_per)})</span>'
+                    f'<span class="dash-kpi-pill" style="background:#E7EFE3; color:#1D6517;">{num_ventas} ventas</span>'
+                    f'</div>'
+                    f'<div class="dash-kpi-val">S/ {vendido_periodo:,.2f}</div>'
+                    f'<div class="dash-kpi-sub">💵 Efec: S/ {efec_periodo:,.2f} • 📱 Yape: S/ {yape_periodo:,.2f}</div>',
+                    unsafe_allow_html=True,
+                )
         with k2:
-            st.markdown(
-                f'<div class="dash-kpi-card">'
-                f'<div class="dash-kpi-head">'
-                f'<span class="dash-kpi-title">Ganancia Limpia</span>'
-                f'<span class="dash-kpi-pill" style="background:#ECFCCB; color:#4D7C0F;">{margen_pct:.1f}% margen</span>'
-                f'</div>'
-                f'<div class="dash-kpi-val" style="color:#4D7C0F;">S/ {ganancia_limpia:,.2f}</div>'
-                f'<div class="dash-kpi-sub">Utilidad neta descontando costo</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
+            with st.container(border=True):
+                st.markdown('<div class="dash-kpi-marker" style="display:none;"></div>', unsafe_allow_html=True)
+                st.markdown(
+                    f'<div class="dash-kpi-head">'
+                    f'<span class="dash-kpi-title">Ganancia Limpia</span>'
+                    f'<span class="dash-kpi-pill" style="background:#F1F8EC; color:#1D6517; border:1px solid #D4E8B8;">{margen_pct:.1f}% margen</span>'
+                    f'</div>'
+                    f'<div class="dash-kpi-val" style="color:#1D6517;">S/ {ganancia_limpia:,.2f}</div>'
+                    f'<div class="dash-kpi-sub">Utilidad neta descontando costo</div>',
+                    unsafe_allow_html=True,
+                )
         with k3:
-            st.markdown(
-                f'<div class="dash-kpi-card">'
-                f'<div class="dash-kpi-head">'
-                f'<span class="dash-kpi-title">Por Cobrar (Fiados)</span>'
-                f'<span class="dash-kpi-pill" style="background:#FEF3C7; color:#D97706;">{num_clientes_fiado} vecinos</span>'
-                f'</div>'
-                f'<div class="dash-kpi-val" style="color:#D97706;">S/ {fiados_cobrar:,.2f}</div>'
-                f'<div class="dash-kpi-sub">Saldo pendiente acumulado</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-            st.markdown("<div style='height:0.35rem;'></div>", unsafe_allow_html=True)
-            if st.button("Registrar abono →", key="btn_dash_ir_fiados", use_container_width=True):
-                st.session_state._admin_vista_pendiente = "fiados"
-                st.rerun()
+            with st.container(border=True):
+                st.markdown('<div class="dash-kpi-marker" style="display:none;"></div>', unsafe_allow_html=True)
+                st.markdown(
+                    f'<div class="dash-kpi-head">'
+                    f'<span class="dash-kpi-title">Por Cobrar (Fiados)</span>'
+                    f'<span class="dash-kpi-pill" style="background:#FEF3C7; color:#B45309;">{num_clientes_fiado} vecinos</span>'
+                    f'</div>'
+                    f'<div class="dash-kpi-val" style="color:#D97706;">S/ {fiados_cobrar:,.2f}</div>',
+                    unsafe_allow_html=True,
+                )
+                if st.button("Registrar abono →", key="btn_dash_ir_fiados"):
+                    st.session_state._admin_vista_pendiente = "fiados"
+                    st.rerun()
         with k4:
-            st.markdown(
-                f'<div class="dash-kpi-card">'
-                f'<div class="dash-kpi-head">'
-                f'<span class="dash-kpi-title">Ticket Promedio</span>'
-                f'<span class="dash-kpi-pill" style="background:#F1F5F9; color:#475569;">Por boleta</span>'
-                f'</div>'
-                f'<div class="dash-kpi-val">S/ {ticket_prom:,.2f}</div>'
-                f'<div class="dash-kpi-sub">{num_ventas} ventas registradas</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
+            with st.container(border=True):
+                st.markdown('<div class="dash-kpi-marker" style="display:none;"></div>', unsafe_allow_html=True)
+                st.markdown(
+                    f'<div class="dash-kpi-head">'
+                    f'<span class="dash-kpi-title">Ticket Promedio</span>'
+                    f'<span class="dash-kpi-pill" style="background:#F1F5F9; color:#475569;">Por boleta</span>'
+                    f'</div>'
+                    f'<div class="dash-kpi-val">S/ {ticket_prom:,.2f}</div>'
+                    f'<div class="dash-kpi-sub">{num_ventas} ventas registradas</div>',
+                    unsafe_allow_html=True,
+                )
 
         st.markdown("<div style='height:0.75rem;'></div>", unsafe_allow_html=True)
 
-        # 3. Bloque Principal a Ancho Completo: CURVA DE VENTAS POR HORARIO (Altair)
-        franjas_orden = ["8am", "10am", "12pm", "2pm", "4pm", "6pm", "8pm", "10pm"]
-        montos_franja = {f: 0.0 for f in franjas_orden}
-        conteos_franja = {f: 0 for f in franjas_orden}
-
-        for v in ventas_periodo:
-            hr = _extraer_hora_reg(v.get("fecha"))
-            if hr < 10:
-                slot = "8am"
-            elif hr < 12:
-                slot = "10am"
-            elif hr < 14:
-                slot = "12pm"
-            elif hr < 16:
-                slot = "2pm"
-            elif hr < 18:
-                slot = "4pm"
-            elif hr < 20:
-                slot = "6pm"
-            elif hr < 22:
-                slot = "8pm"
-            else:
-                slot = "10pm"
-            montos_franja[slot] += float(v.get("total", 0.0) or 0.0)
-            conteos_franja[slot] += 1
-
-        promedio_hora = round(sum(montos_franja.values()) / len(franjas_orden), 2)
-        datos_horas = [
-            {
-                "franja": f,
-                "monto": round(montos_franja[f], 2),
-                "ventas": conteos_franja[f],
-                "promedio": promedio_hora,
-            }
-            for f in franjas_orden
-        ]
-
-        with st.container(border=True):
-            st.markdown(
-                '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">'
-                '<div>'
-                '<div style="font-size:1.02rem; font-weight:900; color:#0F172A; letter-spacing:0.2px;">📈 CURVA DE VENTAS POR HORARIO</div>'
-                '<div style="font-size:0.82rem; color:#64748B;">Pasa el cursor o toca los puntos para ver el detalle exacto</div>'
-                '</div>'
-                '<div style="display:flex; align-items:center; gap:1rem; font-size:0.84rem; font-weight:700;">'
-                '<span style="color:#059669;">● Venta Real</span>'
-                '<span style="color:#64748B;">— Promedio</span>'
-                '</div>'
-                '</div>',
-                unsafe_allow_html=True,
-            )
-            max_m = max([d["monto"] for d in datos_horas] + [promedio_hora, 10.0])
-            y_top = round(max_m * 1.18, 2)
-            base_h = alt.Chart(alt.Data(values=datos_horas)).encode(
-                x=alt.X(
-                    "franja:O",
-                    sort=franjas_orden,
-                    title=None,
-                    axis=alt.Axis(
-                        labelAngle=0,
-                        labelColor="#475569",
-                        labelFontWeight="bold",
-                        labelFontSize=12,
-                        domain=False,
-                        ticks=False,
-                    ),
-                )
-            )
-            y_axis_h = alt.Y(
-                "monto:Q",
-                title=None,
-                scale=alt.Scale(domain=[0, y_top]),
-                axis=alt.Axis(
-                    tickCount=3,
-                    labelExpr="'S/' + format(datum.value, ',.0f')",
-                    labelColor="#94A3B8",
-                    labelFontSize=11,
-                    gridColor="#F1F5F9",
-                    gridDash=[4, 4],
-                    domain=False,
-                    ticks=False,
-                ),
-            )
-            area_h = base_h.mark_area(
-                color=alt.Gradient(
-                    gradient="linear",
-                    stops=[
-                        alt.GradientStop(color="rgba(5, 150, 105, 0.01)", offset=0),
-                        alt.GradientStop(color="rgba(5, 150, 105, 0.28)", offset=1),
-                    ],
-                    x1=1,
-                    x2=1,
-                    y1=1,
-                    y2=0,
-                )
-            ).encode(y=y_axis_h)
-            line_h = base_h.mark_line(color="#059669", strokeWidth=3).encode(y="monto:Q")
-            rule_h = (
-                alt.Chart(alt.Data(values=[{"promedio": promedio_hora}]))
-                .mark_rule(color="#94A3B8", strokeDash=[6, 4], strokeWidth=1.8)
-                .encode(y="promedio:Q")
-            )
-            pts_h = base_h.mark_point(
-                filled=True,
-                fill="#FFFFFF",
-                stroke="#059669",
-                strokeWidth=3,
-                size=95,
-            ).encode(
-                y="monto:Q",
-                tooltip=[
-                    alt.Tooltip("franja:O", title="Franja horaria"),
-                    alt.Tooltip("monto:Q", title="Vendido (S/)", format=",.2f"),
-                    alt.Tooltip("ventas:Q", title="Cantidad de ventas"),
-                    alt.Tooltip("promedio:Q", title="Promedio horario (S/)", format=",.2f"),
-                ],
-            )
-            chart_horas = (
-                alt.layer(area_h, line_h, rule_h, pts_h)
-                .properties(height=270)
-                .configure_view(strokeWidth=0)
-            )
-            st.altair_chart(chart_horas, use_container_width=True)
-
-        st.markdown("<div style='height:0.75rem;'></div>", unsafe_allow_html=True)
-
-        # 4. Fila de 2 Columnas: Liquidez por Medio de Pago y Top 5 Productos
-        col_liq, col_top = st.columns(2, gap="medium")
+        # 3. Fila de 2 Columnas: Dinero Cobrado vs. Pendiente + Curva de Ventas por Horario
+        col_liq, col_curva = st.columns(2, gap="medium")
         with col_liq:
             with st.container(border=True):
                 st.markdown(
-                    '<div style="font-size:1.02rem; font-weight:900; color:#0F172A;">🍩 LIQUIDEZ POR MEDIO DE PAGO</div>'
-                    '<div style="font-size:0.82rem; color:#64748B; margin-bottom:0.6rem;">Efectivo, Yape directo y crédito fiado</div>',
+                    '<div class="adm-outfit" style="font-size:1.05rem; font-weight:800; color:#054204;">🍩 Dinero Cobrado vs. Pendiente</div>'
+                    '<div style="font-size:0.82rem; color:#4B5E4A; margin-bottom:0.6rem;">Desglose completo al 100% del período</div>',
                     unsafe_allow_html=True,
                 )
                 df_pedidos_dash = negocio.obtener_pedidos()
@@ -3562,58 +3660,183 @@ def pagina_admin():
                     ),
                     2,
                 )
-                total_liquidez = efec_periodo + yape_periodo + fiado_periodo + reservado_web_periodo
-                pct_cobrado = int(round(((efec_periodo + yape_periodo) / total_liquidez) * 100.0)) if total_liquidez > 0 else 0
-                pct_cobrado = min(100, max(0, pct_cobrado))
-                pct_efec = int(round((efec_periodo / total_liquidez) * 100.0)) if total_liquidez > 0 else 0
-                pct_yape = int(round((yape_periodo / total_liquidez) * 100.0)) if total_liquidez > 0 else 0
-                pct_fiado = int(round((fiado_periodo / total_liquidez) * 100.0)) if total_liquidez > 0 else 0
-                pct_web = int(round((reservado_web_periodo / total_liquidez) * 100.0)) if total_liquidez > 0 else 0
+                montos_liq = [efec_periodo, yape_periodo, fiado_periodo, reservado_web_periodo]
+                pct_efec, pct_yape, pct_fiado, pct_web = _porcentajes_exactos_100(montos_liq)
+                pct_cobrado = pct_efec + pct_yape
 
                 liq_svg_b64 = _svg_donut_b64(
                     [
-                        (efec_periodo, "#059669"),
-                        (yape_periodo, "#7C3AED"),
+                        (efec_periodo, "#1D6517"),
+                        (yape_periodo, "#79B425"),
                         (fiado_periodo, "#D97706"),
-                        (reservado_web_periodo, "#0284C7"),
+                        (reservado_web_periodo, "#64748B"),
                     ],
-                    "LIQUIDEZ",
+                    "INGRESO",
                     f"{pct_cobrado}%",
-                    "Cobrado",
-                    "#059669",
+                    "Ya ingresado",
+                    "#1D6517",
                 )
                 st.markdown(
                     f'<div class="dash-donut-wrap">'
                     f'<div style="flex:0 0 auto; display:flex; justify-content:center;">'
-                    f'<img src="{liq_svg_b64}" alt="Liquidez" style="width:146px; height:146px;">'
+                    f'<img src="{liq_svg_b64}" alt="Dinero Cobrado vs. Pendiente" style="width:146px; height:146px;">'
                     f'</div>'
                     f'<div class="dash-liq-list">'
-                    f'<div class="dash-liq-item" style="background:#F0FDF4; border:1px solid #DCFCE7;">'
-                    f'<span style="color:#0F172A;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#059669; margin-right:0.5rem;"></span>Efectivo ({pct_efec}%)</span>'
-                    f'<span style="color:#0F172A; font-weight:900;">S/ {efec_periodo:,.2f}</span>'
+                    f'<div class="dash-liq-item" style="background:#E7EFE3; border:1px solid #C5DEC0;">'
+                    f'<span style="color:#054204;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#1D6517; margin-right:0.5rem;"></span>Efectivo ({pct_efec}%)</span>'
+                    f'<span class="adm-outfit" style="color:#054204; font-weight:800;">S/ {efec_periodo:,.2f}</span>'
                     f'</div>'
-                    f'<div class="dash-liq-item" style="background:#FAF5FF; border:1px solid #F3E8FF;">'
-                    f'<span style="color:#0F172A;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#7C3AED; margin-right:0.5rem;"></span>Yape ({pct_yape}%)</span>'
-                    f'<span style="color:#7C3AED; font-weight:900;">S/ {yape_periodo:,.2f}</span>'
+                    f'<div class="dash-liq-item" style="background:#F1F8EC; border:1px solid #D4E8B8;">'
+                    f'<span style="color:#054204;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#79B425; margin-right:0.5rem;"></span>Yape ({pct_yape}%)</span>'
+                    f'<span class="adm-outfit" style="color:#1D6517; font-weight:800;">S/ {yape_periodo:,.2f}</span>'
                     f'</div>'
-                    f'<div class="dash-liq-item" style="background:#FFFBEB; border:1px solid #FEF3C7;">'
-                    f'<span style="color:#0F172A;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#D97706; margin-right:0.5rem;"></span>Fiado ({pct_fiado}%)</span>'
-                    f'<span style="color:#D97706; font-weight:900;">S/ {fiado_periodo:,.2f}</span>'
+                    f'<div class="dash-liq-item" style="background:#FEF3C7; border:1px solid #FDE68A;">'
+                    f'<span style="color:#92400E;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#D97706; margin-right:0.5rem;"></span>Fiado ({pct_fiado}%)</span>'
+                    f'<span class="adm-outfit" style="color:#B45309; font-weight:800;">S/ {fiado_periodo:,.2f}</span>'
                     f'</div>'
-                    f'<div class="dash-liq-item" style="background:#F0F9FF; border:1px solid #BAE6FD;">'
-                    f'<span style="color:#0F172A;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#0284C7; margin-right:0.5rem;"></span>Pedido Web ({pct_web}%)</span>'
-                    f'<span style="color:#0284C7; font-weight:900;">S/ {reservado_web_periodo:,.2f}</span>'
+                    f'<div class="dash-liq-item" style="background:#F1F5F9; border:1px solid #CBD5E1;">'
+                    f'<span style="color:#334155;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#64748B; margin-right:0.5rem;"></span>Web por recoger ({pct_web}%)</span>'
+                    f'<span class="adm-outfit" style="color:#475569; font-weight:800;">S/ {reservado_web_periodo:,.2f}</span>'
                     f'</div>'
                     f'</div>'
                     f'</div>',
                     unsafe_allow_html=True,
                 )
 
+        with col_curva:
+            franjas_orden = ["8am", "10am", "12pm", "2pm", "4pm", "6pm", "8pm", "10pm"]
+            montos_franja = {f: 0.0 for f in franjas_orden}
+            conteos_franja = {f: 0 for f in franjas_orden}
+
+            for v in ventas_periodo:
+                hr = _extraer_hora_reg(v.get("fecha"))
+                if hr < 10:
+                    slot = "8am"
+                elif hr < 12:
+                    slot = "10am"
+                elif hr < 14:
+                    slot = "12pm"
+                elif hr < 16:
+                    slot = "2pm"
+                elif hr < 18:
+                    slot = "4pm"
+                elif hr < 20:
+                    slot = "6pm"
+                elif hr < 22:
+                    slot = "8pm"
+                else:
+                    slot = "10pm"
+                montos_franja[slot] += float(v.get("total", 0.0) or 0.0)
+                conteos_franja[slot] += 1
+
+            promedio_hora = round(sum(montos_franja.values()) / len(franjas_orden), 2)
+            datos_horas = [
+                {
+                    "franja": f,
+                    "monto": round(montos_franja[f], 2),
+                    "ventas": conteos_franja[f],
+                    "promedio": promedio_hora,
+                }
+                for f in franjas_orden
+            ]
+
+            with st.container(border=True):
+                st.markdown(
+                    '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.35rem;">'
+                    '<div>'
+                    '<div class="adm-outfit" style="font-size:1.05rem; font-weight:800; color:#054204;">📈 Curva de Ventas por Horario</div>'
+                    '<div style="font-size:0.82rem; color:#4B5E4A;">Pasa el cursor o toca los puntos para ver el detalle</div>'
+                    '</div>'
+                    '<div style="display:flex; align-items:center; gap:0.9rem; font-size:0.82rem; font-weight:700;">'
+                    '<span style="color:#1D6517;">● Venta Real</span>'
+                    '<span style="color:#79B425;">-- Promedio</span>'
+                    '</div>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
+                max_m = max([d["monto"] for d in datos_horas] + [promedio_hora, 10.0])
+                y_top = round(max_m * 1.18, 2)
+                base_h = alt.Chart(alt.Data(values=datos_horas)).encode(
+                    x=alt.X(
+                        "franja:O",
+                        sort=franjas_orden,
+                        title=None,
+                        axis=alt.Axis(
+                            labelAngle=0,
+                            labelColor="#4B5E4A",
+                            labelFontWeight="bold",
+                            labelFontSize=11,
+                            domain=False,
+                            ticks=False,
+                        ),
+                    )
+                )
+                y_axis_h = alt.Y(
+                    "monto:Q",
+                    title=None,
+                    scale=alt.Scale(domain=[0, y_top]),
+                    axis=alt.Axis(
+                        tickCount=3,
+                        labelExpr="'S/' + format(datum.value, ',.0f')",
+                        labelColor="#64748B",
+                        labelFontSize=11,
+                        gridColor="#E7EFE3",
+                        gridDash=[4, 4],
+                        domain=False,
+                        ticks=False,
+                    ),
+                )
+                area_h = base_h.mark_area(
+                    interpolate="monotone",
+                    color=alt.Gradient(
+                        gradient="linear",
+                        stops=[
+                            alt.GradientStop(color="rgba(29, 101, 23, 0.02)", offset=0),
+                            alt.GradientStop(color="rgba(121, 180, 37, 0.28)", offset=1),
+                        ],
+                        x1=1,
+                        x2=1,
+                        y1=1,
+                        y2=0,
+                    ),
+                ).encode(y=y_axis_h)
+                line_h = base_h.mark_line(interpolate="monotone", color="#1D6517", strokeWidth=3).encode(y="monto:Q")
+                rule_h = (
+                    alt.Chart(alt.Data(values=[{"promedio": promedio_hora}]))
+                    .mark_rule(color="#79B425", strokeDash=[6, 4], strokeWidth=2)
+                    .encode(y="promedio:Q")
+                )
+                pts_h = base_h.mark_point(
+                    filled=True,
+                    fill="#FFFFFF",
+                    stroke="#1D6517",
+                    strokeWidth=2.5,
+                    size=80,
+                ).encode(
+                    y="monto:Q",
+                    tooltip=[
+                        alt.Tooltip("franja:O", title="Franja horaria"),
+                        alt.Tooltip("monto:Q", title="Vendido (S/)", format=",.2f"),
+                        alt.Tooltip("ventas:Q", title="Cantidad de ventas"),
+                        alt.Tooltip("promedio:Q", title="Promedio horario (S/)", format=",.2f"),
+                    ],
+                )
+                chart_horas = (
+                    alt.layer(area_h, line_h, rule_h, pts_h)
+                    .properties(height=215)
+                    .configure_view(strokeWidth=0)
+                )
+                st.altair_chart(chart_horas, use_container_width=True)
+
+        st.markdown("<div style='height:0.75rem;'></div>", unsafe_allow_html=True)
+
+        # 4. Fila de 2 Columnas: Top 5 Productos Más Vendidos y Alertas de Reposición / FEFO
+        col_top, col_alertas_stack = st.columns(2, gap="medium")
         with col_top:
             with st.container(border=True):
                 st.markdown(
-                    f'<div style="font-size:1.02rem; font-weight:900; color:#0F172A;">🏆 Top 5 Productos Más Vendidos ({html.escape(etiqueta_per)})</div>'
-                    f'<div style="font-size:0.82rem; color:#64748B; margin-bottom:0.6rem;">Participación por rotación en mostrador</div>',
+                    f'<div class="adm-outfit" style="font-size:1.05rem; font-weight:800; color:#054204;">🏆 Top 5 Productos Más Vendidos ({html.escape(etiqueta_per)})</div>'
+                    f'<div style="font-size:0.82rem; color:#4B5E4A; margin-bottom:0.6rem;">Participación por rotación en mostrador</div>',
                     unsafe_allow_html=True,
                 )
                 top_agg = {}
@@ -3635,27 +3858,27 @@ def pagina_admin():
                 if not top5_lista:
                     st.info(f"Sin ventas registradas en el período ({etiqueta_per}).")
                 else:
-                    colores_top = ["#059669", "#4D7C0F", "#0F766E", "#D97706", "#34D399"]
+                    colores_top = ["#054204", "#1D6517", "#79B425", "#D97706", "#64748B"]
                     tot_u_top5 = sum(it["unidades"] for it in top5_lista)
+                    pcts_top5 = _porcentajes_exactos_100([it["unidades"] for it in top5_lista])
                     segs_top = [(it["unidades"], colores_top[idx % len(colores_top)]) for idx, it in enumerate(top5_lista)]
-                    top_svg_b64 = _svg_donut_b64(segs_top, "TOP 5", "100%", "Rotación", "#059669")
+                    top_svg_b64 = _svg_donut_b64(segs_top, "TOP 5", "100%", "Rotación", "#1D6517")
 
                     filas_html = []
                     for idx_t, it_t in enumerate(top5_lista):
                         c_dot = colores_top[idx_t % len(colores_top)]
-                        pct_t = int(round((it_t["unidades"] / tot_u_top5) * 100.0)) if tot_u_top5 > 0 else 0
+                        pct_t = pcts_top5[idx_t]
                         filas_html.append(
                             f'<div class="dash-top-row">'
-                            f'<span style="color:#0F172A; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">'
+                            f'<span style="color:#054204; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">'
                             f'<span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:{c_dot}; margin-right:0.45rem;"></span>'
-                            f'{html.escape(it_t["nombre"])} <span style="color:#94A3B8; font-weight:500;">({it_t["unidades"]} u.)</span></span>'
-                            f'<span style="color:#0F172A; font-weight:800; flex-shrink:0;">{pct_t}%</span>'
+                            f'{html.escape(it_t["nombre"])} <span style="color:#5C6F5B; font-weight:500;">({it_t["unidades"]} u.)</span></span>'
+                            f'<span class="adm-outfit" style="color:#054204; font-weight:800; flex-shrink:0;">{pct_t}%</span>'
                             f'</div>'
                         )
 
                     lideres = [it["nombre"] for it in top5_lista[:2]]
-                    unid_2 = sum(it["unidades"] for it in top5_lista[:2])
-                    pct_2 = int(round((unid_2 / tot_u_top5) * 100.0)) if tot_u_top5 > 0 else 0
+                    pct_2 = sum(pcts_top5[:2])
                     nota_top = (
                         f"💡 <strong>{html.escape(' y '.join(lideres))}</strong> concentran el "
                         f"<strong>{pct_2}%</strong> de la rotación del Top 5."
@@ -3667,96 +3890,20 @@ def pagina_admin():
                         f'</div>'
                         f'<div style="flex:1 1 210px; min-width:190px;">{"".join(filas_html)}</div>'
                         f'</div>'
-                        f'<div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:10px; padding:0.5rem 0.75rem; margin-top:0.65rem; font-size:0.82rem; color:#065F46;">'
+                        f'<div style="background:#E7EFE3; border:1px solid #C5DEC0; border-radius:10px; padding:0.5rem 0.75rem; margin-top:0.65rem; font-size:0.82rem; color:#054204;">'
                         f'{nota_top}'
                         f'</div>',
                         unsafe_allow_html=True,
                     )
 
-        st.markdown("<div style='height:0.75rem;'></div>", unsafe_allow_html=True)
-
-        # 5. Fila de 2 Columnas: Inventario por Categoría y Stock Crítico (todos los períodos)
-        col_cat_fin, col_stk_crit = st.columns(2, gap="medium")
-        with col_cat_fin:
-            with st.container(border=True):
-                st.markdown(
-                    '<div style="font-size:1rem; font-weight:800; color:#0F172A;">📦 Capital Invertido vs. Venta Potencial por Categoría (S/)</div>'
-                    '<div style="font-size:0.8rem; color:#64748B; margin-bottom:0.5rem;">Valor en tienda a costo vs. ingreso potencial al público</div>',
-                    unsafe_allow_html=True,
-                )
-                df_fin_cat = negocio.obtener_resumen_financiero_categorias()
-                if not df_fin_cat.empty:
-                    st.bar_chart(
-                        df_fin_cat,
-                        use_container_width=True,
-                        color=["#059669", "#4D7C0F"],
-                        height=300,
-                        stack=False,
-                    )
-                else:
-                    st.info("Sin inventario registrado por categoría.")
-
-        with col_stk_crit:
-            with st.container(border=True):
-                st.markdown(
-                    '<div style="font-size:1rem; font-weight:800; color:#0F172A;">📉 Stock Crítico vs. Mínimo Recomendado (ROP)</div>'
-                    '<div style="font-size:0.8rem; color:#64748B; margin-bottom:0.5rem;">Productos por debajo del punto de reorden</div>',
-                    unsafe_allow_html=True,
-                )
-                df_crit = negocio.obtener_comparativa_stock_critico()
-                if not df_crit.empty:
-                    st.bar_chart(
-                        df_crit,
-                        use_container_width=True,
-                        color=["#E11D48", "#D97706"],
-                        height=300,
-                        stack=False,
-                    )
-                else:
-                    st.success("✅ Todos tus productos tienen buen stock por encima de su ROP.")
-
-        st.markdown("<div style='height:0.75rem;'></div>", unsafe_allow_html=True)
-
-        # 6. Fila Adicional de 2 Columnas: Evolución por Día y Mes
-        col_dia_sem, col_mes_ev = st.columns(2, gap="medium")
-        with col_dia_sem:
-            with st.container(border=True):
-                st.markdown(
-                    '<div style="font-size:1rem; font-weight:800; color:#0F172A;">📅 Ingresos por Día de la Semana (S/)</div>'
-                    '<div style="font-size:0.8rem; color:#64748B; margin-bottom:0.5rem;">Histórico acumulado de lunes a domingo</div>',
-                    unsafe_allow_html=True,
-                )
-                df_dia_sem = negocio.obtener_ventas_por_dia_semana()
-                if not df_dia_sem.empty:
-                    st.bar_chart(df_dia_sem, use_container_width=True, color="#059669", height=280)
-                else:
-                    st.info("Aún no hay ventas registradas por día de la semana.")
-
-        with col_mes_ev:
-            with st.container(border=True):
-                st.markdown(
-                    '<div style="font-size:1rem; font-weight:800; color:#0F172A;">📆 Evolución de Ventas por Mes (S/)</div>'
-                    '<div style="font-size:0.8rem; color:#64748B; margin-bottom:0.5rem;">Tendencia mensual acumulada</div>',
-                    unsafe_allow_html=True,
-                )
-                df_mes_ev = negocio.obtener_ventas_por_mes()
-                if not df_mes_ev.empty:
-                    st.bar_chart(df_mes_ev, use_container_width=True, color="#4D7C0F", height=280)
-                else:
-                    st.info("Aún no hay ventas registradas por mes.")
-
-        st.markdown("<div style='height:0.75rem;'></div>", unsafe_allow_html=True)
-
-        # 7. Fila Inferior de 2 Columnas: Alertas Operativas (intactas)
-        col_urg, col_fefo = st.columns(2, gap="medium")
-        with col_urg:
+        with col_alertas_stack:
             with st.container(border=True):
                 st.markdown(
                     '<div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">'
-                    '<span style="font-size:1rem; font-weight:800; color:#0F172A;">🚚 Reposición Urgente al Proveedor</span>'
+                    '<span class="adm-outfit" style="font-size:1.02rem; font-weight:800; color:#054204;">🚚 Reposición Urgente al Proveedor</span>'
                     '<span class="adm-badge-urg">Acción hoy</span>'
                     '</div>'
-                    '<div style="font-size:0.82rem; color:#64748B; margin-bottom:0.7rem;">Productos por debajo de su stock mínimo (Punto de Reorden)</div>',
+                    '<div style="font-size:0.82rem; color:#4B5E4A; margin-bottom:0.65rem;">Productos por debajo de su stock mínimo (Punto de Reorden)</div>',
                     unsafe_allow_html=True,
                 )
                 if not lista_acabarse_base:
@@ -3769,22 +3916,23 @@ def pagina_admin():
                         u_prov = str(item_u.get("proveedor", "") or "")
                         st.markdown(
                             f'<div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:0.35rem;">'
-                            f'<span style="font-size:0.88rem; font-weight:700; color:#0F172A;">{html.escape(u_nom)} '
-                            f'<span style="font-size:0.76rem; color:#64748B; font-weight:500;">({html.escape(u_prov)})</span></span>'
-                            f'<span style="font-size:0.84rem; font-weight:800; color:#E11D48;">{u_stk} / {u_rop} unid.</span>'
+                            f'<span style="font-size:0.86rem; font-weight:700; color:#054204;">{html.escape(u_nom)} '
+                            f'<span style="font-size:0.75rem; color:#4B5E4A; font-weight:500;">({html.escape(u_prov)})</span></span>'
+                            f'<span style="font-size:0.82rem; font-weight:800; color:#BE123C;">{u_stk} / {u_rop} unid.</span>'
                             f'</div>',
                             unsafe_allow_html=True,
                         )
                         st.progress(min(1.0, max(0.0, u_stk / u_rop)))
 
-        with col_fefo:
+            st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
+
             with st.container(border=True):
                 st.markdown(
                     '<div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">'
-                    '<span style="font-size:1rem; font-weight:800; color:#0F172A;">⏳ Semáforo de Perecibles (FEFO)</span>'
+                    '<span class="adm-outfit" style="font-size:1.02rem; font-weight:800; color:#054204;">⏳ Semáforo de Perecibles (FEFO)</span>'
                     '<span class="adm-badge-fefo">Rotación rápida</span>'
                     '</div>'
-                    '<div style="font-size:0.82rem; color:#64748B; margin-bottom:0.7rem;">Lotes próximos a vencer con descuento automático activo</div>',
+                    '<div style="font-size:0.82rem; color:#4B5E4A; margin-bottom:0.65rem;">Lotes próximos a vencer con descuento automático activo</div>',
                     unsafe_allow_html=True,
                 )
                 df_vencer = resumen.get("lista_por_vencer")
@@ -3802,12 +3950,84 @@ def pagina_admin():
                         v_txt = "Vence hoy • Oferta activa -20%" if v_dias == 0 else f"Vence en {v_dias} días • Oferta activa -20%"
                         st.markdown(
                             f'<div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:0.35rem;">'
-                            f'<span style="font-size:0.88rem; font-weight:700; color:#0F172A;">{html.escape(v_nom)}</span>'
-                            f'<span style="font-size:0.82rem; font-weight:800; color:#D97706;">{v_txt}</span>'
+                            f'<span style="font-size:0.86rem; font-weight:700; color:#054204;">{html.escape(v_nom)}</span>'
+                            f'<span style="font-size:0.8rem; font-weight:800; color:#B45309;">{v_txt}</span>'
                             f'</div>',
                             unsafe_allow_html=True,
                         )
                         st.progress(min(1.0, max(0.05, v_dias / 10.0)))
+
+        st.markdown("<div style='height:0.75rem;'></div>", unsafe_allow_html=True)
+
+        # 5. Fila de 2 Columnas: Inventario por Categoría y Stock Crítico (todos los períodos)
+        col_cat_fin, col_stk_crit = st.columns(2, gap="medium")
+        with col_cat_fin:
+            with st.container(border=True):
+                st.markdown(
+                    '<div class="adm-outfit" style="font-size:1.02rem; font-weight:800; color:#054204;">📦 Capital Invertido vs. Venta Potencial por Categoría (S/)</div>'
+                    '<div style="font-size:0.8rem; color:#4B5E4A; margin-bottom:0.5rem;">Valor en tienda a costo vs. ingreso potencial al público</div>',
+                    unsafe_allow_html=True,
+                )
+                df_fin_cat = negocio.obtener_resumen_financiero_categorias()
+                if not df_fin_cat.empty:
+                    st.bar_chart(
+                        df_fin_cat,
+                        use_container_width=True,
+                        color=["#1D6517", "#79B425"],
+                        height=300,
+                        stack=False,
+                    )
+                else:
+                    st.info("Sin inventario registrado por categoría.")
+
+        with col_stk_crit:
+            with st.container(border=True):
+                st.markdown(
+                    '<div class="adm-outfit" style="font-size:1.02rem; font-weight:800; color:#054204;">📉 Stock Crítico vs. Mínimo Recomendado (ROP)</div>'
+                    '<div style="font-size:0.8rem; color:#4B5E4A; margin-bottom:0.5rem;">Productos por debajo del punto de reorden</div>',
+                    unsafe_allow_html=True,
+                )
+                df_crit = negocio.obtener_comparativa_stock_critico()
+                if not df_crit.empty:
+                    st.bar_chart(
+                        df_crit,
+                        use_container_width=True,
+                        color=["#DC2626", "#D97706"],
+                        height=300,
+                        stack=False,
+                    )
+                else:
+                    st.success("✅ Todos tus productos tienen buen stock por encima de su ROP.")
+
+        st.markdown("<div style='height:0.75rem;'></div>", unsafe_allow_html=True)
+
+        # 6. Fila Adicional de 2 Columnas: Evolución por Día y Mes
+        col_dia_sem, col_mes_ev = st.columns(2, gap="medium")
+        with col_dia_sem:
+            with st.container(border=True):
+                st.markdown(
+                    '<div class="adm-outfit" style="font-size:1.02rem; font-weight:800; color:#054204;">📅 Ingresos por Día de la Semana (S/)</div>'
+                    '<div style="font-size:0.8rem; color:#4B5E4A; margin-bottom:0.5rem;">Histórico acumulado de lunes a domingo</div>',
+                    unsafe_allow_html=True,
+                )
+                df_dia_sem = negocio.obtener_ventas_por_dia_semana()
+                if not df_dia_sem.empty:
+                    st.bar_chart(df_dia_sem, use_container_width=True, color="#1D6517", height=280)
+                else:
+                    st.info("Aún no hay ventas registradas por día de la semana.")
+
+        with col_mes_ev:
+            with st.container(border=True):
+                st.markdown(
+                    '<div class="adm-outfit" style="font-size:1.02rem; font-weight:800; color:#054204;">📆 Evolución de Ventas por Mes (S/)</div>'
+                    '<div style="font-size:0.8rem; color:#4B5E4A; margin-bottom:0.5rem;">Tendencia mensual acumulada</div>',
+                    unsafe_allow_html=True,
+                )
+                df_mes_ev = negocio.obtener_ventas_por_mes()
+                if not df_mes_ev.empty:
+                    st.bar_chart(df_mes_ev, use_container_width=True, color="#79B425", height=280)
+                else:
+                    st.info("Aún no hay ventas registradas por mes.")
 
     def _render_vista_inventario():
         if st.session_state.msg_inv_auditoria is not None:
@@ -3866,9 +4086,9 @@ def pagina_admin():
                     total_invertido = int(cajas_rep) * float(costo_rep)
                     costo_unit_nuevo = float(costo_rep) / factor_rep
                     ganancia_unit_nueva = p_venta_rep - costo_unit_nuevo
-                    color_gan = "#059669" if ganancia_unit_nueva > 0 else "#E11D48"
-                    bg_gan = "#ECFDF5" if ganancia_unit_nueva > 0 else "#FFF1F2"
-                    bdr_gan = "#A7F3D0" if ganancia_unit_nueva > 0 else "#FECDD3"
+                    color_gan = "#1D6517" if ganancia_unit_nueva > 0 else "#BE123C"
+                    bg_gan = "#E7EFE3" if ganancia_unit_nueva > 0 else "#FFF1F2"
+                    bdr_gan = "#C5DEC0" if ganancia_unit_nueva > 0 else "#FECDD3"
                     aviso_gan = (
                         f"Ganas <strong>S/ {ganancia_unit_nueva:.2f}</strong> por unidad"
                         if ganancia_unit_nueva > 0
@@ -4177,18 +4397,18 @@ def pagina_admin():
                     badge_rev = (
                         '<span style="background:#F1F5F9; color:#64748B; padding:2px 8px; border-radius:6px; font-size:0.78rem; font-weight:700;">Deshecho</span>'
                         if es_revertido
-                        else '<span style="background:#ECFDF5; color:#059669; padding:2px 8px; border-radius:6px; font-size:0.78rem; font-weight:700;">Activo</span>'
+                        else '<span style="background:#E7EFE3; color:#1D6517; padding:2px 8px; border-radius:6px; font-size:0.78rem; font-weight:700;">Activo</span>'
                     )
                     col_h_info, col_h_btn = st.columns([5, 1.4], vertical_alignment="center")
                     with col_h_info:
                         st.markdown(
-                            f'<div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:0.65rem 0.85rem; margin-bottom:0.35rem;">'
+                            f'<div style="background:#F8FAF7; border:1px solid #DCE5D8; border-radius:10px; padding:0.65rem 0.85rem; margin-bottom:0.35rem;">'
                             f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">'
-                            f'<span><strong>#{c_id} • {html.escape(c_acc)}</strong> — <code>{html.escape(c_cod)}</code> {html.escape(c_nom)}</span>'
+                            f'<span style="color:#054204;"><strong>#{c_id} • {html.escape(c_acc)}</strong> — <code>{html.escape(c_cod)}</code> {html.escape(c_nom)}</span>'
                             f'{badge_rev}'
                             f'</div>'
-                            f'<div style="font-size:0.85rem; color:#475569; margin-top:0.2rem;">{html.escape(c_res)}</div>'
-                            f'<div style="font-size:0.76rem; color:#94A3B8; margin-top:0.15rem;">📅 {html.escape(c_fecha)}</div>'
+                            f'<div style="font-size:0.85rem; color:#4B5E4A; margin-top:0.2rem;">{html.escape(c_res)}</div>'
+                            f'<div style="font-size:0.76rem; color:#64748B; margin-top:0.15rem;">📅 {html.escape(c_fecha)}</div>'
                             f'</div>',
                             unsafe_allow_html=True,
                         )
@@ -4233,8 +4453,8 @@ def pagina_admin():
                             disp_cred = max(0.0, lim_cred - deuda_act)
                             st.markdown(
                                 f'<div style="background:#FFFBEB; border:1px solid #FDE68A; border-left:4px solid #D97706; border-radius:10px; padding:0.75rem 0.9rem; margin:0.5rem 0;">'
-                                f'<div style="font-weight:800; color:#0F172A;">👤 {html.escape(str(info_f.get("nombre", "")))} (DNI {html.escape(str(info_f.get("dni", "")))})</div>'
-                                f'<div style="font-size:0.92rem; margin-top:0.25rem;">Deuda pendiente: <strong style="color:#D97706;">S/ {deuda_act:.2f}</strong> • Límite: S/ {lim_cred:.2f} • Disponible: <strong style="color:#059669;">S/ {disp_cred:.2f}</strong></div>'
+                                f'<div style="font-weight:800; color:#054204;">👤 {html.escape(str(info_f.get("nombre", "")))} (DNI {html.escape(str(info_f.get("dni", "")))})</div>'
+                                f'<div style="font-size:0.92rem; margin-top:0.25rem;">Deuda pendiente: <strong style="color:#D97706;">S/ {deuda_act:.2f}</strong> • Límite: S/ {lim_cred:.2f} • Disponible: <strong style="color:#1D6517;">S/ {disp_cred:.2f}</strong></div>'
                                 f'</div>',
                                 unsafe_allow_html=True,
                             )
@@ -4260,12 +4480,12 @@ def pagina_admin():
                 with ca2:
                     abono_nom = st.text_input("Nombre del Cliente (opcional)", placeholder="Ej: Rosa Pérez", key="abono_nom_input")
 
-                ca3, ca4 = st.columns([1.1, 1.3], vertical_alignment="bottom")
+                ca3, ca4 = st.columns([1.0, 1.35], vertical_alignment="bottom")
                 with ca3:
                     abono_monto = st.number_input("Monto a abonar (S/) *", min_value=0.50, value=10.0, step=1.0, format="%.2f", key="abono_monto_input")
                 with ca4:
                     medio_abono_turno = st.radio(
-                        "Medio de pago del turno",
+                        "Medio de pago del abono",
                         ["Efectivo", "Yape"],
                         horizontal=True,
                         key="abono_metodo_turno",
@@ -4350,17 +4570,17 @@ def pagina_admin():
                         if isinstance(it, dict)
                     )
                     st.markdown(
-                        f'<div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:0.85rem;">'
-                        f'<div style="font-weight:800; color:#0F172A;">Boleta {html.escape(str(bol_sel.get("numero_boleta", "")))}</div>'
-                        f'<div style="font-size:0.86rem; color:#475569; margin-top:0.2rem;">'
+                        f'<div style="background:#F8FAF7; border:1px solid #DCE5D8; border-radius:10px; padding:0.85rem;">'
+                        f'<div style="font-weight:800; color:#054204;">Boleta {html.escape(str(bol_sel.get("numero_boleta", "")))}</div>'
+                        f'<div style="font-size:0.86rem; color:#4B5E4A; margin-top:0.2rem;">'
                         f'👤 <strong>Cliente:</strong> {html.escape(str(bol_sel.get("cliente_nombre", "Cliente General")))} '
                         f'| DNI: <strong>{html.escape(str(bol_sel.get("cliente_dni", "") or "-"))}</strong><br>'
                         f'💳 <strong>Pago:</strong> {html.escape(str(bol_sel.get("metodo_pago", "")))} '
                         f'| 🏷️ <strong>Canal:</strong> {html.escape(str(bol_sel.get("origen", "")))} '
                         f'| 📅 {html.escape(str(bol_sel.get("fecha", "")))}'
                         f'</div>'
-                        f'<ul style="margin:0.45rem 0; padding-left:1.2rem; font-size:0.88rem;">{items_bol_html or "<li>Sin detalle</li>"}</ul>'
-                        f'<div style="font-weight:800; color:#059669;">Total: S/ {float(bol_sel.get("total", 0.0)):.2f}</div>'
+                        f'<ul style="margin:0.45rem 0; padding-left:1.2rem; font-size:0.88rem; color:#054204;">{items_bol_html or "<li>Sin detalle</li>"}</ul>'
+                        f'<div class="adm-outfit" style="font-weight:800; color:#1D6517;">Total: S/ {float(bol_sel.get("total", 0.0)):.2f}</div>'
                         f'</div>',
                         unsafe_allow_html=True,
                     )
