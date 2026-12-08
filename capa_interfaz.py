@@ -1771,25 +1771,26 @@ def pagina_tienda():
 
     with st.expander("💳 Consultar mi Cuenta / Fiado", expanded=False):
         st.markdown(
-            "<p style='font-size:0.88rem; color:#4B5563;'>Ingresa tu DNI o número de celular para ver tu saldo pendiente, crédito disponible y el detalle de tus compras fiadas.</p>",
+            "<p style='font-size:0.88rem; color:#4B5563;'>Ingresa tu DNI de 8 dígitos para ver tu saldo pendiente, crédito disponible y el detalle de tus compras fiadas.</p>",
             unsafe_allow_html=True,
         )
         col_dni, col_btn_dni = st.columns([3, 1], vertical_alignment="bottom")
         with col_dni:
             dni_input = st.text_input(
-                "DNI o número de celular",
-                max_chars=15,
-                placeholder="Ej: 12345678 o 987654321",
+                "DNI del cliente (8 dígitos)",
+                max_chars=8,
+                placeholder="Ej: 12345678",
                 key="txt_dni_fiado",
             )
         with col_btn_dni:
             btn_cons_dni = st.button("Consultar Saldo", use_container_width=True, key="btn_cons_fiado_cli")
 
         if btn_cons_dni:
-            if not dni_input.strip():
-                st.warning("Por favor ingresa tu DNI o número de celular.")
+            dni_cli_limpio = dni_input.strip()
+            if not (len(dni_cli_limpio) == 8 and dni_cli_limpio.isdigit()):
+                st.warning("Por favor ingresa un DNI válido de exactamente 8 dígitos numéricos.")
             else:
-                res_fiado = negocio.consultar_fiado(dni_input.strip())
+                res_fiado = negocio.consultar_fiado(dni_cli_limpio)
                 if res_fiado is not None:
                     deuda_actual = float(res_fiado["deuda_actual"])
                     limite_credito = float(res_fiado["limite_credito"])
@@ -1829,7 +1830,7 @@ def pagina_tienda():
                                 unsafe_allow_html=True,
                             )
                 else:
-                    st.info("No se encontró registro de cliente con ese DNI o número de celular.")
+                    st.info("No se encontró registro de cliente con ese DNI.")
 
     st.markdown(
         f"<div style='font-size:0.75rem; color:#9CA3AF; margin-top: 0.8rem;'>© 2026 MINIMARKET MARTITA • Sistema de Bodega Inteligente • {DIRECCION_OFICIAL}</div>",
@@ -2536,11 +2537,14 @@ def pagina_admin():
         cod = str(prod_dict.get("codigo", "")).strip()
         nom = str(prod_dict.get("nombre", "Producto")).strip()
         stk = int(prod_dict.get("stock_actual", 0) or 0)
+        dias_v = int(prod_dict.get("dias_vencer", 9999) or 9999)
+        if dias_v < 0:
+            st.toast(f"Producto vencido: {nom}", icon="⛔")
+            return
         if stk <= 0:
             st.toast(f"Sin stock disponible de {nom}", icon="⚠️")
             return
 
-        dias_v = int(prod_dict.get("dias_vencer", 9999) or 9999)
         en_of = 0 <= dias_v <= 10
         p_base = float(prod_dict.get("precio_venta_unit", 0.0) or 0.0)
         p_fin = round(p_base * 0.80, 2) if en_of else round(p_base, 2)
@@ -2615,7 +2619,7 @@ def pagina_admin():
                         prods_por_nom = {
                             str(r.get("nombre", "")).strip().lower(): r
                             for r in prods_recs
-                            if int(r.get("stock_actual", 0) or 0) > 0
+                            if int(r.get("stock_actual", 0) or 0) > 0 and int(r.get("dias_vencer", 9999) or 9999) >= 0
                         }
                         for tr in top_recs:
                             t_nom = str(tr.get("nombre_producto") or tr.get("index") or "").strip().lower()
@@ -2632,7 +2636,11 @@ def pagina_admin():
                         if len(rapidos_list) >= 6:
                             break
                         c_r = str(r.get("codigo", "")).strip()
-                        if c_r not in vistos_cod and int(r.get("stock_actual", 0) or 0) > 0:
+                        if (
+                            c_r not in vistos_cod
+                            and int(r.get("stock_actual", 0) or 0) > 0
+                            and int(r.get("dias_vencer", 9999) or 9999) >= 0
+                        ):
                             rapidos_list.append(r)
                             vistos_cod.add(c_r)
 
@@ -2702,17 +2710,20 @@ def pagina_admin():
                         p_stk = int(p.get("stock_actual", 0) or 0)
                         p_rop = int(p.get("rop", 0) or 0)
                         p_dias = int(p.get("dias_vencer", 9999) or 9999)
+                        p_vencido = p_dias < 0
                         p_oferta = 0 <= p_dias <= 10
                         p_base = float(p.get("precio_venta_unit", 0.0) or 0.0)
                         p_fin = round(p_base * 0.80, 2) if p_oferta else round(p_base, 2)
                         p_img_url = str(p.get("imagen_url") or "").strip()
                         p_b64 = obtener_imagen_recortada_b64(p_img_url) if p_img_url else None
 
-                        top_left_html = (
-                            '<span class="pos-offer-badge">⚡ -20%</span>'
-                            if p_oferta
-                            else f'<span class="pos-code">{html.escape(p_cod)}</span>'
-                        )
+                        if p_vencido:
+                            top_left_html = '<span style="background:#FFF1F2; color:#E11D48; font-size:0.7rem; font-weight:800; padding:0.15rem 0.5rem; border-radius:9999px;">VENCIDO</span>'
+                        elif p_oferta:
+                            top_left_html = '<span class="pos-offer-badge">⚡ -20%</span>'
+                        else:
+                            top_left_html = f'<span class="pos-code">{html.escape(p_cod)}</span>'
+
                         if p_stk <= 0:
                             stk_bg, stk_fg = "#FFF1F2", "#E11D48"
                         elif p_stk <= p_rop:
@@ -2748,11 +2759,18 @@ def pagina_admin():
                                 f'</div>',
                                 unsafe_allow_html=True,
                             )
+                            if p_vencido:
+                                btn_pos_lbl, btn_pos_dis = "Vencido", True
+                            elif p_stk <= 0:
+                                btn_pos_lbl, btn_pos_dis = "Agotado", True
+                            else:
+                                btn_pos_lbl, btn_pos_dis = "Agregar", False
+
                             if st.button(
-                                "Agregar" if p_stk > 0 else "Agotado",
+                                btn_pos_lbl,
                                 key=f"btn_pos_add_{row_start}_{c_idx}_{p_cod}",
                                 use_container_width=True,
-                                disabled=(p_stk <= 0),
+                                disabled=btn_pos_dis,
                             ):
                                 _agregar_a_carrito_pos(p)
 
@@ -2934,49 +2952,13 @@ def pagina_admin():
                         st.error(error_validacion)
                     else:
                         try:
-                            resultados_venta = []
-                            for it_c in st.session_state.carrito_pos:
-                                res_v = negocio.registrar_venta_mostrador(
-                                    codigo=it_c["codigo"],
-                                    cantidad=int(it_c["cantidad"]),
-                                    metodo_pago=pos_metodo,
-                                    dni_fiado=dni_limpio if pos_metodo == "Fiado" else "",
-                                    nombre_fiado=nom_limpio if pos_metodo == "Fiado" else "",
-                                )
-                                resultados_venta.append(res_v)
-
-                            if len(resultados_venta) == 1:
-                                venta_resumen = dict(resultados_venta[0])
-                            else:
-                                items_consolidados = []
-                                nums_boleta = []
-                                for rv in resultados_venta:
-                                    b_rv = rv.get("boleta") or {}
-                                    if b_rv.get("numero_boleta"):
-                                        nums_boleta.append(str(b_rv["numero_boleta"]))
-                                    items_consolidados.extend(_parsear_items_boleta(b_rv.get("items_json")))
-                                ultima_b = resultados_venta[-1].get("boleta") or {}
-                                boleta_consolidada = {
-                                    "numero_boleta": " / ".join(nums_boleta) if nums_boleta else ultima_b.get("numero_boleta", ""),
-                                    "fecha": ultima_b.get("fecha", ""),
-                                    "origen": "Mostrador",
-                                    "cliente_nombre": ultima_b.get("cliente_nombre", "Cliente General"),
-                                    "cliente_dni": ultima_b.get("cliente_dni", ""),
-                                    "metodo_pago": pos_metodo,
-                                    "items_json": items_consolidados,
-                                    "total": round(sum(float(rv.get("total", 0.0)) for rv in resultados_venta), 2),
-                                }
-                                venta_resumen = {
-                                    "cantidad": sum(int(rv.get("cantidad", 0)) for rv in resultados_venta),
-                                    "nombre": f"{len(resultados_venta)} productos",
-                                    "total": boleta_consolidada["total"],
-                                    "metodo_pago": pos_metodo,
-                                    "stock_restante": resultados_venta[-1].get("stock_restante", 0),
-                                    "deuda_fiado_actual": resultados_venta[-1].get("deuda_fiado_actual"),
-                                    "boleta": boleta_consolidada,
-                                    "multi": True,
-                                }
-
+                            res_carrito = negocio.registrar_venta_carrito_mostrador(
+                                items=st.session_state.carrito_pos,
+                                metodo_pago=pos_metodo,
+                                dni_fiado=dni_limpio if pos_metodo == "Fiado" else "",
+                                nombre_fiado=nom_limpio if pos_metodo == "Fiado" else "",
+                            )
+                            venta_resumen = dict(res_carrito)
                             venta_resumen["dni_fiado_ref"] = dni_limpio
                             st.session_state.ultima_venta_pos = venta_resumen
                             st.session_state.carrito_pos = []
@@ -2988,9 +2970,10 @@ def pagina_admin():
                     rv = st.session_state.ultima_venta_pos
                     boleta_pos = rv.get("boleta")
                     num_bol = boleta_pos.get("numero_boleta") if isinstance(boleta_pos, dict) else ""
+                    cant_tot = int(rv.get("cantidad_total", rv.get("cantidad", 0)) or 0)
                     msg_bol = f" | Boleta: **{num_bol}**" if num_bol else ""
                     st.success(
-                        f"✅ Venta registrada: {rv['cantidad']}x {rv['nombre']} | "
+                        f"✅ Venta registrada ({cant_tot} ítem(s)) | "
                         f"Total: S/ {float(rv['total']):.2f} ({rv['metodo_pago']}){msg_bol}"
                     )
                     if rv.get("deuda_fiado_actual") is not None:
@@ -3001,7 +2984,7 @@ def pagina_admin():
                     if isinstance(boleta_pos, dict):
                         c_dlp, c_clrp = st.columns([2.6, 1])
                         with c_dlp:
-                            fname_safe = str(num_bol or "boleta_mostrador").split(" / ")[0].strip()
+                            fname_safe = str(num_bol or "boleta_mostrador").strip()
                             st.download_button(
                                 label="🧾 Descargar Boleta (.txt)",
                                 data=_generar_texto_boleta(boleta_pos),
@@ -3106,19 +3089,49 @@ def pagina_admin():
                             f'</div>',
                             unsafe_allow_html=True,
                         )
+                        idx_met_def = 1 if p_met.lower() == "yape" else 0
+                        met_entrega = st.radio(
+                            "Método de cobro al entregar:",
+                            ["Efectivo", "Yape", "Fiado"],
+                            index=idx_met_def,
+                            horizontal=True,
+                            key=f"web_met_entrega_{p_id}",
+                        )
+                        tiene_cod_yape = bool(p_yape and p_yape.lower() not in ("nan", "none", ""))
+                        if tiene_cod_yape and met_entrega in ("Efectivo", "Fiado"):
+                            st.warning(
+                                f"⚠️ Este pedido ya tiene un código Yape registrado ({p_yape}) desde la web."
+                            )
+                        dni_entrega = ""
+                        if met_entrega == "Fiado":
+                            dni_entrega = st.text_input(
+                                "DNI del Cliente (8 dígitos) *",
+                                max_chars=8,
+                                placeholder="Ej: 12345678",
+                                key=f"web_dni_fiado_{p_id}",
+                            ).strip()
+
                         cw1, cw2 = st.columns(2, gap="small")
                         with cw1:
                             if st.button("✅ Entregar", key=f"btn_entregar_{p_id}", type="primary", use_container_width=True):
-                                try:
-                                    res_ent = negocio.gestionar_pedido_duena(p_id, "Entregado")
-                                    st.session_state.ultima_entrega_web = (
-                                        res_ent
-                                        if isinstance(res_ent, dict)
-                                        else {"pedido_id": p_id, "estado": "Entregado"}
-                                    )
-                                    st.rerun()
-                                except Exception as e:
-                                    st.error(f"Error al entregar pedido: {e}")
+                                if met_entrega == "Fiado" and not (len(dni_entrega) == 8 and dni_entrega.isdigit()):
+                                    st.error("Para entregar al Fiado debes ingresar un DNI válido de 8 dígitos numéricos.")
+                                else:
+                                    try:
+                                        res_ent = negocio.gestionar_pedido_duena(
+                                            p_id,
+                                            "Entregado",
+                                            metodo_pago_real=met_entrega,
+                                            dni_fiado=dni_entrega,
+                                        )
+                                        st.session_state.ultima_entrega_web = (
+                                            res_ent
+                                            if isinstance(res_ent, dict)
+                                            else {"pedido_id": p_id, "estado": "Entregado"}
+                                        )
+                                        st.rerun()
+                                    except Exception as e:
+                                        st.error(f"Error al entregar pedido: {e}")
                         with cw2:
                             if st.button("❌ Cancelar", key=f"btn_cancel_duena_{p_id}", use_container_width=True):
                                 try:
@@ -3539,14 +3552,31 @@ def pagina_admin():
                     '<div style="font-size:0.82rem; color:#64748B; margin-bottom:0.6rem;">Efectivo, Yape directo y crédito fiado</div>',
                     unsafe_allow_html=True,
                 )
-                pct_cobrado = int(round(((efec_periodo + yape_periodo) / vendido_periodo) * 100.0)) if vendido_periodo > 0 else 0
+                df_pedidos_dash = negocio.obtener_pedidos()
+                pedidos_dash_all = df_pedidos_dash.to_dict(orient="records") if not df_pedidos_dash.empty else []
+                reservado_web_periodo = round(
+                    sum(
+                        float(p.get("total", 0.0) or 0.0)
+                        for p in pedidos_dash_all
+                        if str(p.get("estado", "")).strip() == "Reservado" and _en_periodo(p.get("fecha_creacion"))
+                    ),
+                    2,
+                )
+                total_liquidez = efec_periodo + yape_periodo + fiado_periodo + reservado_web_periodo
+                pct_cobrado = int(round(((efec_periodo + yape_periodo) / total_liquidez) * 100.0)) if total_liquidez > 0 else 0
                 pct_cobrado = min(100, max(0, pct_cobrado))
-                pct_efec = int(round((efec_periodo / vendido_periodo) * 100.0)) if vendido_periodo > 0 else 0
-                pct_yape = int(round((yape_periodo / vendido_periodo) * 100.0)) if vendido_periodo > 0 else 0
-                pct_fiado = int(round((fiado_periodo / vendido_periodo) * 100.0)) if vendido_periodo > 0 else 0
+                pct_efec = int(round((efec_periodo / total_liquidez) * 100.0)) if total_liquidez > 0 else 0
+                pct_yape = int(round((yape_periodo / total_liquidez) * 100.0)) if total_liquidez > 0 else 0
+                pct_fiado = int(round((fiado_periodo / total_liquidez) * 100.0)) if total_liquidez > 0 else 0
+                pct_web = int(round((reservado_web_periodo / total_liquidez) * 100.0)) if total_liquidez > 0 else 0
 
                 liq_svg_b64 = _svg_donut_b64(
-                    [(efec_periodo, "#059669"), (yape_periodo, "#7C3AED"), (fiado_periodo, "#D97706")],
+                    [
+                        (efec_periodo, "#059669"),
+                        (yape_periodo, "#7C3AED"),
+                        (fiado_periodo, "#D97706"),
+                        (reservado_web_periodo, "#0284C7"),
+                    ],
                     "LIQUIDEZ",
                     f"{pct_cobrado}%",
                     "Cobrado",
@@ -3569,6 +3599,10 @@ def pagina_admin():
                     f'<div class="dash-liq-item" style="background:#FFFBEB; border:1px solid #FEF3C7;">'
                     f'<span style="color:#0F172A;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#D97706; margin-right:0.5rem;"></span>Fiado ({pct_fiado}%)</span>'
                     f'<span style="color:#D97706; font-weight:900;">S/ {fiado_periodo:,.2f}</span>'
+                    f'</div>'
+                    f'<div class="dash-liq-item" style="background:#F0F9FF; border:1px solid #BAE6FD;">'
+                    f'<span style="color:#0F172A;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#0284C7; margin-right:0.5rem;"></span>Pedido Web ({pct_web}%)</span>'
+                    f'<span style="color:#0284C7; font-weight:900;">S/ {reservado_web_periodo:,.2f}</span>'
                     f'</div>'
                     f'</div>'
                     f'</div>',
@@ -4179,19 +4213,20 @@ def pagina_admin():
                 c_cdni, c_cbtn = st.columns([2.4, 1.1], vertical_alignment="bottom")
                 with c_cdni:
                     dni_cons_admin = st.text_input(
-                        "DNI o celular del cliente:",
-                        max_chars=15,
-                        placeholder="Ej: 12345678 o 987654321",
+                        "DNI del cliente (8 dígitos):",
+                        max_chars=8,
+                        placeholder="Ej: 12345678",
                         key="admin_cons_dni",
                     )
                 with c_cbtn:
                     btn_cons_admin = st.button("Buscar Saldo", type="primary", use_container_width=True, key="btn_admin_cons_dni")
 
                 if btn_cons_admin:
-                    if not dni_cons_admin.strip():
-                        st.warning("Ingresa un DNI o celular para buscar.")
+                    dni_adm_limpio = dni_cons_admin.strip()
+                    if not (len(dni_adm_limpio) == 8 and dni_adm_limpio.isdigit()):
+                        st.warning("Ingresa un DNI válido de exactamente 8 dígitos numéricos.")
                     else:
-                        info_f = negocio.consultar_fiado(dni_cons_admin.strip())
+                        info_f = negocio.consultar_fiado(dni_adm_limpio)
                         if info_f is not None:
                             deuda_act = float(info_f["deuda_actual"])
                             lim_cred = float(info_f["limite_credito"])
@@ -4213,7 +4248,7 @@ def pagina_admin():
                             else:
                                 st.info("Sin boletas fiadas registradas todavía.")
                         else:
-                            st.info("No se encontró cuenta de fiado con ese DNI o celular.")
+                            st.info("No se encontró cuenta de fiado con ese DNI.")
 
         # 2. Registrar Abono de Fiado (con medio de pago visual en session_state y abonar_fiado de 3 params)
         with c_abon:
