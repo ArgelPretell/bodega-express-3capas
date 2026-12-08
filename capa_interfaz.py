@@ -310,6 +310,71 @@ def obtener_imagen_banner_b64(nombre_base: str):
         return None
 
 
+@st.cache_data(show_spinner=False, ttl=3600)
+def obtener_ilustracion_banner_der_b64():
+    """Carga banner_promo_der, recorta su margen vacío exterior (RGB > 15) y retorna Base64."""
+    ext_validas = (".jpg", ".jpeg", ".png", ".webp")
+    dir_banners = os.path.join("assets", "banners")
+    raw_bytes = None
+
+    try:
+        if os.path.isdir(dir_banners):
+            for fname in sorted(os.listdir(dir_banners)):
+                stem, ext = os.path.splitext(fname)
+                if ext.lower() in ext_validas and stem.lower() == "banner_promo_der":
+                    with open(os.path.join(dir_banners, fname), "rb") as f:
+                        raw_bytes = f.read()
+                    break
+    except Exception:
+        raw_bytes = None
+
+    if raw_bytes is None:
+        for ext in ext_validas:
+            url = f"https://raw.githubusercontent.com/ArgelPretell/bodega-express-3capas/main/assets/banners/banner_promo_der{ext}"
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=3) as resp:
+                    raw_bytes = resp.read()
+                if raw_bytes:
+                    break
+            except Exception:
+                continue
+
+    if not raw_bytes:
+        return None
+
+    try:
+        with Image.open(io.BytesIO(raw_bytes)) as img_src:
+            img_rgba = img_src.convert("RGBA")
+
+        # 1. Recorte de bordes transparentes si existieran
+        alpha = img_rgba.getchannel("A")
+        bbox_alpha = alpha.point(lambda a: 255 if a > 15 else 0).getbbox()
+        if bbox_alpha:
+            img_rgba = img_rgba.crop(bbox_alpha)
+
+        # 2. Recorte del margen vacío exterior (tolerancia RGB > 15 respecto al fondo de la esquina)
+        base_bg = Image.new("RGBA", img_rgba.size, (242, 245, 240, 255))
+        comp_rgb = Image.alpha_composite(base_bg, img_rgba).convert("RGB")
+        color_fondo = comp_rgb.getpixel((0, 0))
+        diff = ImageChops.difference(comp_rgb, Image.new("RGB", comp_rgb.size, color_fondo))
+        r_ch, g_ch, b_ch = diff.split()
+        mask_rgb = ImageChops.lighter(ImageChops.lighter(r_ch, g_ch), b_ch).point(
+            lambda p: 255 if p > 15 else 0
+        )
+        bbox_rgb = mask_rgb.getbbox()
+        if bbox_rgb:
+            comp_rgb = comp_rgb.crop(bbox_rgb)
+
+        comp_rgb.thumbnail((720, 720), Image.Resampling.LANCZOS)
+        out = io.BytesIO()
+        comp_rgb.save(out, format="JPEG", quality=88, optimize=True)
+        b64 = base64.b64encode(out.getvalue()).decode("ascii")
+        return f"data:image/jpeg;base64,{b64}"
+    except Exception:
+        return None
+
+
 def _parsear_items_boleta(items_raw) -> list:
     """Normaliza items_json desde lista o cadena JSON."""
     if isinstance(items_raw, list):
@@ -1112,30 +1177,33 @@ def pagina_tienda():
 
     duo_css = (
         "<style>"
-        ".martita-duo-left-box { background: linear-gradient(135deg, #054204 0%, #0D540B 65%, #166813 100%); border: 1px solid #134B0F; border-radius: 18px; overflow: hidden; position: relative; min-height: 225px; margin-bottom: 0.55rem; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.08); }"
+        ".martita-duo-left-box { background: linear-gradient(135deg, #054204 0%, #134B0F 54%, #EDF6E8 54.5%, #F4F8F0 100%); border: 1px solid #C8DEC0; border-radius: 18px; overflow: hidden; position: relative; min-height: 225px; margin-bottom: 0.55rem; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.08); }"
+        '.martita-duo-left-box::before { content: ""; position: absolute; top: -18%; bottom: -18%; left: -4%; width: 62%; background: linear-gradient(135deg, #054204 0%, #134B0F 100%); border-right: 4px solid #79B425; border-radius: 0 52% 52% 0 / 0 65% 65% 0; z-index: 0; pointer-events: none; }'
+        '.martita-duo-left-box::after { content: ""; position: absolute; right: -24px; top: -28px; width: 175px; height: 175px; border-radius: 50%; background: radial-gradient(circle, rgba(121, 180, 37, 0.16) 0%, rgba(121, 180, 37, 0.05) 65%, transparent 72%); box-shadow: -70px 140px 0 -22px rgba(121, 180, 37, 0.11); z-index: 0; pointer-events: none; }'
         ".martita-duo-left-static { background: #054204; display: flex; align-items: center; }"
-        ".martita-duo-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 1.65rem; gap: 1rem; opacity: 0; z-index: 1; overflow: hidden; }"
+        ".martita-duo-left-static::before, .martita-duo-left-static::after { display: none; }"
+        ".martita-duo-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 1.35rem 1.2rem 1.6rem; gap: 0.9rem; opacity: 0; z-index: 1; overflow: hidden; }"
         ".martita-duo-left-box:hover .martita-duo-slide { animation-play-state: paused !important; }"
         ".martita-duo-slide-left { flex: 1.35; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.36rem; }"
         ".martita-duo-tag { color: #79B425; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.55px; text-transform: uppercase; line-height: 1.2; }"
-        ".martita-duo-title { color: #FFFFFF; font-size: 1.25rem; font-weight: 800; line-height: 1.2; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }"
+        ".martita-duo-title { color: #FFFFFF; font-size: 1.24rem; font-weight: 800; line-height: 1.2; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }"
         ".martita-duo-prices { display: flex; align-items: baseline; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.1rem; }"
         ".martita-duo-price-now { color: #79B425; font-size: 1.82rem; font-weight: 900; line-height: 1; }"
         ".martita-duo-price-old { color: #CBD5E1; font-size: 0.96rem; text-decoration: line-through; font-weight: 600; }"
         ".martita-duo-meta { color: #E2E8F0; font-size: 0.78rem; font-weight: 500; line-height: 1.25; }"
-        ".martita-duo-slide-right { flex: 0 0 185px; display: flex; align-items: center; justify-content: center; position: relative; }"
-        ".martita-duo-halo { position: relative; width: 158px; height: 158px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.16); display: flex; align-items: center; justify-content: center; padding: 14px; }"
-        ".martita-duo-halo img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.28)); }"
-        ".martita-duo-seal { position: absolute; left: -6px; top: 6px; width: 64px; height: 64px; border-radius: 50%; background: #79B425; color: #054204; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 900; line-height: 1.05; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28); border: 2px solid #054204; z-index: 4; }"
+        ".martita-duo-slide-right { flex: 0 0 210px; display: flex; align-items: center; justify-content: center; position: relative; }"
+        ".martita-duo-halo { position: relative; width: 168px; height: 168px; border-radius: 50%; background: #FFFFFF; border: 2px solid #DCE5D8; box-shadow: 0 8px 20px rgba(5, 66, 4, 0.10); display: flex; align-items: center; justify-content: center; padding: 14px; }"
+        ".martita-duo-halo img { max-width: 100%; max-height: 132px; width: auto; height: auto; object-fit: contain; }"
+        ".martita-duo-seal { position: absolute; left: -10px; top: 6px; width: 62px; height: 62px; border-radius: 50%; background: #79B425; color: #054204; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 900; line-height: 1.05; box-shadow: 0 4px 12px rgba(5, 66, 4, 0.22); border: 2px solid #FFFFFF; z-index: 4; }"
         ".martita-duo-seal-top { font-size: 0.56rem; letter-spacing: 0.4px; text-transform: uppercase; }"
         ".martita-duo-seal-val { font-size: 1.02rem; }"
-        ".martita-duo-right-box { background: #F2F5F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 225px; margin-bottom: 0.55rem; display: flex; align-items: center; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); }"
-        ".martita-duo-right-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; z-index: 1; }"
-        ".martita-duo-right-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(242,245,240,0.97) 0%, rgba(242,245,240,0.92) 48%, rgba(242,245,240,0.08) 72%); z-index: 2; pointer-events: none; }"
-        ".martita-duo-right-content { position: relative; z-index: 3; max-width: 56%; padding: 1.2rem 1.25rem; display: flex; flex-direction: column; justify-content: center; gap: 0.38rem; }"
+        ".martita-duo-right-box { background: #F2F5F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 225px; margin-bottom: 0.55rem; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); }"
+        ".martita-duo-right-content { flex: 1.15; min-width: 0; padding: 1.15rem 0.6rem 1.15rem 1.25rem; display: flex; flex-direction: column; justify-content: center; gap: 0.36rem; }"
         ".martita-duo-right-tag { color: #2E6B24; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; line-height: 1.2; }"
-        ".martita-duo-right-title { color: #054204; font-size: 1.18rem; font-weight: 800; line-height: 1.18; margin: 0; }"
-        ".martita-duo-right-sub { color: #4B5563; font-size: 0.8rem; font-weight: 500; line-height: 1.3; margin: 0; }"
+        ".martita-duo-right-title { color: #054204; font-size: 1.16rem; font-weight: 800; line-height: 1.18; margin: 0; }"
+        ".martita-duo-right-sub { color: #4B5563; font-size: 0.79rem; font-weight: 500; line-height: 1.3; margin: 0; }"
+        ".martita-duo-right-media { flex: 0 0 46%; display: flex; align-items: center; justify-content: center; padding: 0.45rem 0.65rem 0.45rem 0; }"
+        ".martita-duo-right-media img { max-height: 195px; max-width: 100%; width: auto; height: auto; object-fit: contain; border-radius: 12px; }"
         "div.st-key-btn_duo_ver_ofertas button, div.st-key-btn_duo_ver_todas button { background-color: #79B425 !important; border: 1px solid #79B425 !important; color: #054204 !important; font-weight: 800 !important; border-radius: 10px !important; height: 42px !important; min-height: 42px !important; margin: 0 !important; }"
         "div.st-key-btn_duo_ver_ofertas button p, div.st-key-btn_duo_ver_todas button p { color: #054204 !important; font-weight: 800 !important; }"
         "div.st-key-btn_duo_ver_ofertas button:hover, div.st-key-btn_duo_ver_todas button:hover { background-color: #88C530 !important; border-color: #88C530 !important; color: #054204 !important; }"
@@ -1150,42 +1218,50 @@ def pagina_tienda():
         "}"
         "@media (min-width: 768px) and (max-width: 1024px) {"
         " .martita-duo-left-box, .martita-duo-right-box { min-height: 215px; }"
-        " .martita-duo-slide { padding: 1rem 1.15rem; gap: 0.7rem; }"
-        " .martita-duo-tag { font-size: 0.65rem; }"
-        " .martita-duo-title { font-size: 1.04rem; }"
-        " .martita-duo-price-now { font-size: 1.48rem; }"
+        " .martita-duo-left-box::before { width: 61%; }"
+        " .martita-duo-slide { padding: 1rem 1rem 1rem 1.15rem; gap: 0.65rem; }"
+        " .martita-duo-tag { font-size: 0.64rem; }"
+        " .martita-duo-title { font-size: 1.02rem; }"
+        " .martita-duo-price-now { font-size: 1.46rem; }"
         " .martita-duo-price-old { font-size: 0.84rem; }"
-        " .martita-duo-meta { font-size: 0.7rem; }"
-        " .martita-duo-slide-right { flex: 0 0 138px; }"
-        " .martita-duo-halo { width: 122px; height: 122px; padding: 10px; }"
-        " .martita-duo-seal { width: 52px; height: 52px; left: -6px; top: 4px; }"
+        " .martita-duo-meta { font-size: 0.69rem; }"
+        " .martita-duo-slide-right { flex: 0 0 162px; }"
+        " .martita-duo-halo { width: 136px; height: 136px; padding: 11px; }"
+        " .martita-duo-halo img { max-height: 104px; }"
+        " .martita-duo-seal { width: 52px; height: 52px; left: -8px; top: 4px; }"
         " .martita-duo-seal-top { font-size: 0.48rem; }"
         " .martita-duo-seal-val { font-size: 0.86rem; }"
-        " .martita-duo-right-content { max-width: 60%; padding: 0.95rem 0.95rem; gap: 0.3rem; }"
-        " .martita-duo-right-tag { font-size: 0.64rem; }"
-        " .martita-duo-right-title { font-size: 1.0rem; }"
-        " .martita-duo-right-sub { font-size: 0.72rem; }"
+        " .martita-duo-right-content { padding: 0.85rem 0.35rem 0.85rem 0.9rem; gap: 0.28rem; }"
+        " .martita-duo-right-tag { font-size: 0.62rem; }"
+        " .martita-duo-right-title { font-size: 0.94rem; }"
+        " .martita-duo-right-sub { font-size: 0.69rem; }"
+        " .martita-duo-right-media { padding: 0.35rem 0.45rem 0.35rem 0; }"
+        " .martita-duo-right-media img { max-height: 180px; }"
         "}"
         "@media (max-width: 767px) {"
         ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) { flex-direction: column !important; flex-wrap: nowrap !important; gap: 0.9rem !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) > div[data-testid="stColumn"] { flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important; min-width: 100% !important; }'
-        " .martita-duo-left-box { min-height: 205px; }"
+        " .martita-duo-left-box { min-height: 210px; background: linear-gradient(135deg, #054204 0%, #134B0F 57%, #EDF6E8 57.5%, #F4F8F0 100%); }"
+        " .martita-duo-left-box::before { width: 65%; top: -15%; bottom: -15%; border-radius: 0 44% 44% 0 / 0 60% 60% 0; }"
         " .martita-duo-right-box { min-height: 195px; }"
-        " .martita-duo-slide { padding: 1rem 0.95rem; gap: 0.65rem; }"
-        " .martita-duo-tag { font-size: 0.64rem; }"
-        " .martita-duo-title { font-size: 1.02rem; }"
-        " .martita-duo-price-now { font-size: 1.44rem; }"
+        " .martita-duo-slide { padding: 0.95rem 0.85rem 0.95rem 1rem; gap: 0.6rem; }"
+        " .martita-duo-tag { font-size: 0.62rem; }"
+        " .martita-duo-title { font-size: 1.0rem; }"
+        " .martita-duo-price-now { font-size: 1.42rem; }"
         " .martita-duo-price-old { font-size: 0.82rem; }"
-        " .martita-duo-meta { font-size: 0.7rem; }"
-        " .martita-duo-slide-right { flex: 0 0 120px; }"
-        " .martita-duo-halo { width: 106px; height: 106px; padding: 10px; }"
+        " .martita-duo-meta { font-size: 0.68rem; }"
+        " .martita-duo-slide-right { flex: 0 0 132px; }"
+        " .martita-duo-halo { width: 114px; height: 114px; padding: 10px; }"
+        " .martita-duo-halo img { max-height: 88px; }"
         " .martita-duo-seal { width: 48px; height: 48px; left: -6px; top: 2px; }"
         " .martita-duo-seal-top { font-size: 0.45rem; }"
         " .martita-duo-seal-val { font-size: 0.82rem; }"
-        " .martita-duo-right-content { max-width: 58%; padding: 1rem 0.95rem; gap: 0.32rem; }"
+        " .martita-duo-right-content { padding: 0.95rem 0.45rem 0.95rem 1rem; gap: 0.3rem; }"
         " .martita-duo-right-tag { font-size: 0.64rem; }"
         " .martita-duo-right-title { font-size: 1.02rem; }"
         " .martita-duo-right-sub { font-size: 0.74rem; }"
+        " .martita-duo-right-media { padding: 0.45rem 0.55rem 0.45rem 0; }"
+        " .martita-duo-right-media img { max-height: 175px; }"
         "}"
         "</style>"
     )
@@ -1264,22 +1340,23 @@ def pagina_tienda():
                 st.rerun()
 
     with col_duo_der:
-        banner_der_b64 = obtener_imagen_banner_b64("banner_promo_der")
-        banner_der_bg_html = (
-            f'<img class="martita-duo-right-bg" src="{banner_der_b64}" alt="Recojo en tienda">'
-            '<div class="martita-duo-right-overlay"></div>'
-            if banner_der_b64
+        ilust_der_b64 = obtener_ilustracion_banner_der_b64()
+        ilust_der_html = (
+            '<div class="martita-duo-right-media">'
+            f'<img src="{ilust_der_b64}" alt="Recojo en máximo 40 minutos">'
+            '</div>'
+            if ilust_der_b64
             else ""
         )
         banner_der_sub = html.escape(f"Separa desde tu celular y recoge en {DIRECCION_OFICIAL} sin colas.")
         st.markdown(
             '<div class="martita-duo-right-box">'
-            f'{banner_der_bg_html}'
             '<div class="martita-duo-right-content">'
             '<div class="martita-duo-right-tag">RECOJO EN TIENDA</div>'
             '<div class="martita-duo-right-title">Recoge tu pedido en máximo <span style="color:#2E6B24">40 minutos</span></div>'
             f'<div class="martita-duo-right-sub">{banner_der_sub}</div>'
             '</div>'
+            f'{ilust_der_html}'
             '</div>',
             unsafe_allow_html=True,
         )
