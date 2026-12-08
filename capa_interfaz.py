@@ -759,6 +759,7 @@ st.markdown("""
         margin-bottom: 0.4rem;
         text-transform: uppercase;
         letter-spacing: 0.3px;
+        white-space: nowrap !important;
     }
 
     .prod-img-box {
@@ -1172,14 +1173,25 @@ def pagina_tienda():
     # -------------------------------------------------------------
     # 4B. DOS BANNERS INFERIORES (OFERTAS FEFO -20% + RECOJO 40 MIN)
     # -------------------------------------------------------------
-    if (
-        not df_cat_completo.empty
-        and "en_oferta" in df_cat_completo.columns
-        and "stock_actual" in df_cat_completo.columns
-    ):
-        df_ofertas_fefo = df_cat_completo[
-            (df_cat_completo["en_oferta"] == True) & (df_cat_completo["stock_actual"] > 0)
-        ]
+    def _mask_ofertas_fefo(df_in: pd.DataFrame) -> pd.Series:
+        mask = pd.Series(False, index=df_in.index)
+        if "en_oferta" in df_in.columns:
+            mask = mask | df_in["en_oferta"].apply(
+                lambda v: (
+                    (v is True)
+                    or (isinstance(v, (int, float)) and not pd.isna(v) and v == 1)
+                    or (str(v).strip().lower() in ("true", "1", "si", "sí"))
+                )
+            )
+        if "precio_final" in df_in.columns and "precio_venta_unit" in df_in.columns:
+            pf = pd.to_numeric(df_in["precio_final"], errors="coerce")
+            pr = pd.to_numeric(df_in["precio_venta_unit"], errors="coerce")
+            mask = mask | (pf.notna() & pr.notna() & (pf < pr))
+        return mask
+
+    if not df_cat_completo.empty and "stock_actual" in df_cat_completo.columns:
+        stk_cli = pd.to_numeric(df_cat_completo["stock_actual"], errors="coerce").fillna(0)
+        df_ofertas_fefo = df_cat_completo[_mask_ofertas_fefo(df_cat_completo) & (stk_cli > 0)]
     else:
         df_ofertas_fefo = df_cat_completo.iloc[0:0] if hasattr(df_cat_completo, "iloc") else []
 
@@ -1417,8 +1429,7 @@ def pagina_tienda():
 
     if not df_catalogo.empty:
         if st.session_state.cat_activa == "Ofertas -20%":
-            if "en_oferta" in df_catalogo.columns:
-                df_catalogo = df_catalogo[df_catalogo["en_oferta"] == True]
+            df_catalogo = df_catalogo[_mask_ofertas_fefo(df_catalogo)]
         elif st.session_state.cat_activa != "Todas":
             if "categoria" in df_catalogo.columns:
                 df_catalogo = df_catalogo[df_catalogo["categoria"] == st.session_state.cat_activa]
@@ -1470,10 +1481,18 @@ def pagina_tienda():
                     p_id = p.get("codigo") or p.get("id")
                     p_nombre = str(p.get("nombre", "Producto"))
                     p_cat = str(p.get("categoria", ""))
-                    p_reg = float(p.get("precio_venta_unit", 0.0))
-                    p_fin = float(p.get("precio_final", p_reg))
-                    p_stock = int(p.get("stock_actual", 0))
-                    p_oferta = bool(p.get("en_oferta", False))
+                    p_reg = float(p.get("precio_venta_unit", 0.0) or 0.0)
+                    p_fin = float(p.get("precio_final", p_reg) or p_reg)
+                    p_stock = int(p.get("stock_actual", 0) or 0)
+                    p_of_raw = p.get("en_oferta", False)
+                    p_oferta = (
+                        (p_of_raw is True)
+                        or (isinstance(p_of_raw, (int, float)) and not pd.isna(p_of_raw) and p_of_raw == 1)
+                        or (str(p_of_raw).strip().lower() in ("true", "1", "si", "sí"))
+                        or (p_fin < p_reg)
+                    )
+                    if p_oferta and p_fin >= p_reg and p_reg > 0:
+                        p_fin = round(p_reg * 0.80, 2)
                     p_img = str(p.get("imagen_url", "")).strip() if p.get("imagen_url") is not None else ""
 
                     with grid_cols[c_idx]:
@@ -2116,25 +2135,25 @@ div[class*="st-key-web_met_entrega_"] div[role="radiogroup"],
 div.st-key-abono_metodo_turno div[role="radiogroup"] {
 display: flex !important;
 flex-wrap: nowrap !important;
-gap: 0.32rem !important;
+gap: 0.25rem !important;
 width: 100% !important;
 }
 div.st-key-pos_metodo_pago div[role="radiogroup"] > label,
 div[class*="st-key-web_met_entrega_"] div[role="radiogroup"] > label,
 div.st-key-abono_metodo_turno div[role="radiogroup"] > label {
 position: relative !important;
-flex: 1 1 0 !important;
+flex: 1 1 auto !important;
 min-width: 0 !important;
 justify-content: center !important;
 align-items: center !important;
 background: #FFFFFF !important;
 border: 1px solid #DCE5D8 !important;
 border-radius: 10px !important;
-padding: 0.4rem 0.3rem !important;
-min-height: 40px !important;
+padding: 0.35rem 0.25rem !important;
+min-height: 36px !important;
 margin: 0 !important;
 white-space: nowrap !important;
-font-size: 0.84rem !important;
+font-size: 0.78rem !important;
 cursor: pointer !important;
 transition: all 0.15s ease !important;
 }
@@ -2154,7 +2173,7 @@ div.st-key-pos_metodo_pago div[role="radiogroup"] > label p,
 div[class*="st-key-web_met_entrega_"] div[role="radiogroup"] > label p,
 div.st-key-abono_metodo_turno div[role="radiogroup"] > label p {
 white-space: nowrap !important;
-font-size: 0.84rem !important;
+font-size: 0.78rem !important;
 font-weight: 700 !important;
 color: #054204 !important;
 margin: 0 !important;
@@ -2474,14 +2493,14 @@ white-space: nowrap !important;
 
 /* Carrito de Venta POS compacto (- 1 + 🗑️) */
 div.st-key-pos_cart_outer_box {
-padding: 0.85rem 1rem !important;
+padding: 0.7rem 0.85rem !important;
 }
 div.st-key-btn_pos_limpiar button {
 white-space: nowrap !important;
-padding: 0 0.5rem !important;
-min-height: 34px !important;
-height: 34px !important;
-font-size: 0.84rem !important;
+padding: 0 0.45rem !important;
+min-height: 30px !important;
+height: 30px !important;
+font-size: 0.78rem !important;
 }
 div.st-key-pos_cart_items_list {
 gap: 0 !important;
@@ -2493,19 +2512,21 @@ div[class*="st-key-pos_cart_row_"] {
 background: #F8FAF7 !important;
 border: 1px solid #DCE5D8 !important;
 border-radius: 10px !important;
-padding: 0.35rem 0.55rem !important;
+padding: 0.35rem 0.5rem !important;
 margin-bottom: 0 !important;
-gap: 0 !important;
+gap: 0.22rem !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] {
-gap: 0.22rem !important;
+display: flex !important;
+flex-direction: row !important;
+flex-wrap: nowrap !important;
+gap: 0.25rem !important;
 align-items: center !important;
 }
-div[class*="st-key-pos_cart_row_"] div[data-testid="stColumn"] {
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+flex: 1 1 0 !important;
 min-width: 0 !important;
-}
-div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(n+2) {
-min-width: 26px !important;
+width: auto !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stElementContainer"],
 div[class*="st-key-pos_cart_row_"] div[data-testid="stMarkdownContainer"],
@@ -2525,7 +2546,7 @@ gap: 0.35rem;
 min-width: 0;
 }
 .pos-cart-name {
-font-size: 0.82rem;
+font-size: 0.8rem;
 font-weight: 700;
 color: #054204;
 line-height: 1.15;
@@ -2536,7 +2557,7 @@ min-width: 0;
 flex: 1 1 auto;
 }
 .pos-cart-sub {
-font-size: 0.84rem;
+font-size: 0.82rem;
 font-weight: 800;
 color: #1D6517;
 line-height: 1.15;
@@ -2544,10 +2565,10 @@ white-space: nowrap;
 flex-shrink: 0;
 }
 .pos-cart-meta {
-font-size: 0.71rem;
+font-size: 0.7rem;
 color: #4B5E4A;
 line-height: 1.15;
-margin-top: 0.08rem;
+margin-top: 0.06rem;
 white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
@@ -2555,15 +2576,15 @@ text-overflow: ellipsis;
 .pos-cart-qty {
 height: 26px;
 min-height: 26px;
-line-height: 24px;
+line-height: 22px;
 text-align: center;
 font-weight: 800;
-font-size: 0.82rem;
+font-size: 0.8rem;
 color: #054204;
 background: #FFFFFF;
 border: 1px solid #DCE5D8;
 border-radius: 7px;
-padding: 0 0.25rem;
+padding: 0.05rem 0.35rem;
 box-sizing: border-box;
 }
 div[class*="st-key-pos_cart_dec_"] button,
@@ -2572,8 +2593,8 @@ div[class*="st-key-pos_cart_rm_"] button {
 height: 26px !important;
 min-height: 26px !important;
 max-height: 26px !important;
-padding: 0 0.35rem !important;
-font-size: 0.82rem !important;
+padding: 0.05rem 0.35rem !important;
+font-size: 0.8rem !important;
 line-height: 1 !important;
 border-radius: 7px !important;
 min-width: 0 !important;
@@ -2585,7 +2606,7 @@ white-space: nowrap !important;
 div[class*="st-key-pos_cart_dec_"] button p,
 div[class*="st-key-pos_cart_inc_"] button p,
 div[class*="st-key-pos_cart_rm_"] button p {
-font-size: 0.82rem !important;
+font-size: 0.8rem !important;
 line-height: 1 !important;
 margin: 0 !important;
 }
@@ -2932,17 +2953,15 @@ align-items: center !important;
 gap: 0.35rem !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] {
+flex-direction: row !important;
+flex-wrap: nowrap !important;
 gap: 0.2rem !important;
 }
-div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:first-child {
-flex: 1 1 auto !important;
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+flex: 1 1 0 !important;
+width: auto !important;
+max-width: none !important;
 min-width: 0 !important;
-}
-div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(n+2) {
-flex: 0 0 30px !important;
-width: 30px !important;
-max-width: 30px !important;
-min-width: 28px !important;
 }
 div.st-key-dash_periodo_sel div[role="radiogroup"] {
 flex-wrap: wrap !important;
@@ -3109,11 +3128,19 @@ overflow-x: auto !important;
     # -----------------------------------------------------------------
     # HELPERS INTERNOS DE LAS 4 VISTAS
     # -----------------------------------------------------------------
+    def _safe_int_dias(val, default: int = 9999) -> int:
+        if val is None or pd.isna(val):
+            return default
+        try:
+            return int(float(val))
+        except (TypeError, ValueError):
+            return default
+
     def _agregar_a_carrito_pos(prod_dict: dict):
         cod = str(prod_dict.get("codigo", "")).strip()
         nom = str(prod_dict.get("nombre", "Producto")).strip()
         stk = int(prod_dict.get("stock_actual", 0) or 0)
-        dias_v = int(prod_dict.get("dias_vencer", 9999) or 9999)
+        dias_v = _safe_int_dias(prod_dict.get("dias_vencer"), 9999)
         if dias_v < 0:
             st.toast(f"Producto vencido: {nom}", icon="⛔")
             return
@@ -3121,9 +3148,13 @@ overflow-x: auto !important;
             st.toast(f"Sin stock disponible de {nom}", icon="⚠️")
             return
 
-        en_of = 0 <= dias_v <= 10
+        en_of = (0 <= dias_v <= 10) or bool(prod_dict.get("en_oferta", False)) or (str(prod_dict.get("estado_vencimiento", "")).strip() == "Oferta FEFO (<=10d)")
         p_base = float(prod_dict.get("precio_venta_unit", 0.0) or 0.0)
-        p_fin = round(p_base * 0.80, 2) if en_of else round(p_base, 2)
+        p_fin_raw = prod_dict.get("precio_final")
+        if p_fin_raw is not None and not pd.isna(p_fin_raw) and en_of:
+            p_fin = round(float(p_fin_raw), 2)
+        else:
+            p_fin = round(p_base * 0.80, 2) if en_of else round(p_base, 2)
 
         existente = next((it for it in st.session_state.carrito_pos if it["codigo"] == cod), None)
         if existente is not None:
@@ -3159,7 +3190,27 @@ overflow-x: auto !important;
         prods_recs = df_panel.to_dict(orient="records") if not df_panel.empty else []
         prods_map = {str(r.get("codigo", "")).strip(): r for r in prods_recs}
 
-        col_izq, col_der = st.columns([2.55, 1], gap="medium")
+        df_cat_cli_pos = negocio.obtener_catalogo_cliente()
+        cat_cli_ofertas = {}
+        if not df_cat_cli_pos.empty and "codigo" in df_cat_cli_pos.columns:
+            for r_cc in df_cat_cli_pos.to_dict(orient="records"):
+                cc_cod = str(r_cc.get("codigo", "")).strip()
+                cc_reg = float(r_cc.get("precio_venta_unit", 0.0) or 0.0)
+                cc_fin = float(r_cc.get("precio_final", cc_reg) or cc_reg)
+                cc_of_raw = r_cc.get("en_oferta", False)
+                cc_of = (
+                    (cc_of_raw is True)
+                    or (isinstance(cc_of_raw, (int, float)) and not pd.isna(cc_of_raw) and cc_of_raw == 1)
+                    or (str(cc_of_raw).strip().lower() in ("true", "1", "si", "sí"))
+                    or (cc_fin < cc_reg)
+                )
+                if cc_cod and cc_of:
+                    cat_cli_ofertas[cc_cod] = {
+                        "precio_final": round(cc_fin, 2) if cc_fin < cc_reg else round(cc_reg * 0.80, 2),
+                        "precio_venta_unit": round(cc_reg, 2),
+                    }
+
+        col_izq, col_der = st.columns([3.1, 1], gap="small")
 
         # === COLUMNA IZQUIERDA: BUSCADOR + RÁPIDOS + CATÁLOGO 4 COLS ===
         with col_izq:
@@ -3195,7 +3246,7 @@ overflow-x: auto !important;
                         prods_por_nom = {
                             str(r.get("nombre", "")).strip().lower(): r
                             for r in prods_recs
-                            if int(r.get("stock_actual", 0) or 0) > 0 and int(r.get("dias_vencer", 9999) or 9999) >= 0
+                            if int(r.get("stock_actual", 0) or 0) > 0 and _safe_int_dias(r.get("dias_vencer"), 9999) >= 0
                         }
                         for tr in top_recs:
                             t_nom = str(tr.get("nombre_producto") or tr.get("index") or "").strip().lower()
@@ -3215,7 +3266,7 @@ overflow-x: auto !important;
                         if (
                             c_r not in vistos_cod
                             and int(r.get("stock_actual", 0) or 0) > 0
-                            and int(r.get("dias_vencer", 9999) or 9999) >= 0
+                            and _safe_int_dias(r.get("dias_vencer"), 9999) >= 0
                         ):
                             rapidos_list.append(r)
                             vistos_cod.add(c_r)
@@ -3226,9 +3277,13 @@ overflow-x: auto !important;
                             q_cod = str(pq.get("codigo", "")).strip()
                             q_nom = str(pq.get("nombre", "Producto")).strip()
                             q_cat = str(pq.get("categoria", "")).strip()
-                            q_dias = int(pq.get("dias_vencer", 9999) or 9999)
+                            q_dias = _safe_int_dias(pq.get("dias_vencer"), 9999)
                             q_pbase = float(pq.get("precio_venta_unit", 0.0) or 0.0)
-                            q_pfin = round(q_pbase * 0.80, 2) if 0 <= q_dias <= 10 else round(q_pbase, 2)
+                            q_en_of = (0 <= q_dias <= 10) or (q_cod in cat_cli_ofertas) or (str(pq.get("estado_vencimiento", "")).strip() == "Oferta FEFO (<=10d)")
+                            if q_cod in cat_cli_ofertas:
+                                q_pfin = float(cat_cli_ofertas[q_cod]["precio_final"])
+                            else:
+                                q_pfin = round(q_pbase * 0.80, 2) if q_en_of else round(q_pbase, 2)
                             q_img_url = str(pq.get("imagen_url") or "").strip()
                             q_b64 = obtener_imagen_recortada_b64(q_img_url) if q_img_url else None
                             q_media = (
@@ -3285,11 +3340,18 @@ overflow-x: auto !important;
                         p_cat = str(p.get("categoria", "")).strip()
                         p_stk = int(p.get("stock_actual", 0) or 0)
                         p_rop = int(p.get("rop", 0) or 0)
-                        p_dias = int(p.get("dias_vencer", 9999) or 9999)
+                        p_dias = _safe_int_dias(p.get("dias_vencer"), 9999)
                         p_vencido = p_dias < 0
-                        p_oferta = 0 <= p_dias <= 10
+                        p_oferta = (not p_vencido) and (
+                            (0 <= p_dias <= 10)
+                            or (p_cod in cat_cli_ofertas)
+                            or (str(p.get("estado_vencimiento", "")).strip() == "Oferta FEFO (<=10d)")
+                        )
                         p_base = float(p.get("precio_venta_unit", 0.0) or 0.0)
-                        p_fin = round(p_base * 0.80, 2) if p_oferta else round(p_base, 2)
+                        if p_oferta and p_cod in cat_cli_ofertas:
+                            p_fin = float(cat_cli_ofertas[p_cod]["precio_final"])
+                        else:
+                            p_fin = round(p_base * 0.80, 2) if p_oferta else round(p_base, 2)
                         p_img_url = str(p.get("imagen_url") or "").strip()
                         p_b64 = obtener_imagen_recortada_b64(p_img_url) if p_img_url else None
 
@@ -3357,10 +3419,18 @@ overflow-x: auto !important;
                 live_p = prods_map.get(it_c["codigo"])
                 if live_p is not None:
                     it_c["stock_max"] = int(live_p.get("stock_actual", 0) or 0)
-                    d_v = int(live_p.get("dias_vencer", 9999) or 9999)
+                    d_v = _safe_int_dias(live_p.get("dias_vencer"), 9999)
                     p_b = float(live_p.get("precio_venta_unit", 0.0) or 0.0)
-                    it_c["en_oferta"] = 0 <= d_v <= 10
-                    it_c["precio_unit"] = round(p_b * 0.80, 2) if it_c["en_oferta"] else round(p_b, 2)
+                    es_of_live = (d_v >= 0) and (
+                        (0 <= d_v <= 10)
+                        or (it_c["codigo"] in cat_cli_ofertas)
+                        or (str(live_p.get("estado_vencimiento", "")).strip() == "Oferta FEFO (<=10d)")
+                    )
+                    it_c["en_oferta"] = es_of_live
+                    if es_of_live and it_c["codigo"] in cat_cli_ofertas:
+                        it_c["precio_unit"] = float(cat_cli_ofertas[it_c["codigo"]]["precio_final"])
+                    else:
+                        it_c["precio_unit"] = round(p_b * 0.80, 2) if es_of_live else round(p_b, 2)
 
             total_items_pos = sum(int(it.get("cantidad", 1)) for it in st.session_state.carrito_pos)
             total_pos = round(
@@ -3369,11 +3439,12 @@ overflow-x: auto !important;
             )
 
             with st.container(border=True, key="pos_cart_outer_box"):
-                cc_t, cc_clr = st.columns([2.6, 1.4], vertical_alignment="center")
+                cc_t, cc_clr = st.columns([2.2, 1], gap="small", vertical_alignment="center")
                 with cc_t:
                     st.markdown(
-                        f'<div class="adm-outfit" style="font-size:1.1rem; font-weight:800; color:#054204;">🧾 Carrito de Venta</div>'
-                        f'<div style="font-size:0.8rem; color:#4B5E4A;">{total_items_pos} ítems agregados</div>',
+                        f'<div class="adm-outfit" style="font-size:1.0rem; font-weight:800; color:#054204; white-space:nowrap;">'
+                        f'<span class="pos-keep-row" style="display:none;"></span>🧾 Carrito de Venta</div>'
+                        f'<div style="font-size:0.76rem; color:#4B5E4A;">{total_items_pos} ítems agregados</div>',
                         unsafe_allow_html=True,
                     )
                 with cc_clr:
@@ -3386,11 +3457,11 @@ overflow-x: auto !important;
                         st.session_state.carrito_pos = []
                         st.rerun()
 
-                st.markdown("<hr style='margin:0.55rem 0; border:none; border-top:1px solid #DCE5D8;'>", unsafe_allow_html=True)
+                st.markdown("<hr style='margin:0.45rem 0; border:none; border-top:1px solid #DCE5D8;'>", unsafe_allow_html=True)
 
                 if not st.session_state.carrito_pos:
                     st.markdown(
-                        '<div style="background:#F8FAF7; border:1px dashed #C5DEC0; border-radius:10px; padding:1.2rem 0.8rem; text-align:center; color:#4B5E4A; font-size:0.88rem; margin-bottom:0.65rem;">'
+                        '<div style="background:#F8FAF7; border:1px dashed #C5DEC0; border-radius:10px; padding:1rem 0.65rem; text-align:center; color:#4B5E4A; font-size:0.84rem; margin-bottom:0.55rem;">'
                         'Carrito vacío. Toca un producto para iniciar la venta.'
                         '</div>',
                         unsafe_allow_html=True,
@@ -3405,48 +3476,43 @@ overflow-x: auto !important;
                             c_max = int(it_c.get("stock_max", 0))
                             c_sub = round(c_cant * c_pu, 2)
                             aviso_stk = (
-                                f' <span style="color:#BE123C; font-size:0.72rem;">(Disp: {c_max})</span>'
+                                f' <span style="color:#BE123C; font-size:0.7rem;">(Disp: {c_max})</span>'
                                 if c_cant > c_max
                                 else ""
                             )
                             with st.container(border=True, key=f"pos_cart_row_{idx_c}_{c_cod}"):
-                                c_info, c_dec, c_qty, c_inc, c_rm = st.columns(
-                                    [2.6, 0.5, 0.5, 0.5, 0.5],
-                                    gap="small",
-                                    vertical_alignment="center",
+                                st.markdown(
+                                    f'<div class="pos-cart-info">'
+                                    f'<div class="pos-cart-info-top">'
+                                    f'<span class="pos-cart-name" title="{html.escape(c_nom)}">{html.escape(c_nom)}{aviso_stk}</span>'
+                                    f'<span class="adm-outfit pos-cart-sub">S/ {c_sub:.2f}</span>'
+                                    f'</div>'
+                                    f'<div class="pos-cart-meta">S/ {c_pu:.2f} c/u • {html.escape(c_cod)}</div>'
+                                    f'</div>',
+                                    unsafe_allow_html=True,
                                 )
-                                with c_info:
-                                    st.markdown(
-                                        f'<div class="pos-cart-info">'
-                                        f'<span class="pos-keep-row" style="display:none;"></span>'
-                                        f'<div class="pos-cart-info-top">'
-                                        f'<span class="pos-cart-name" title="{html.escape(c_nom)}">{html.escape(c_nom)}{aviso_stk}</span>'
-                                        f'<span class="adm-outfit pos-cart-sub">S/ {c_sub:.2f}</span>'
-                                        f'</div>'
-                                        f'<div class="pos-cart-meta">S/ {c_pu:.2f} c/u • {html.escape(c_cod)}</div>'
-                                        f'</div>',
-                                        unsafe_allow_html=True,
-                                    )
-                                with c_dec:
+                                b1, b2, b3, b4 = st.columns([1, 0.8, 1, 1], gap="small", vertical_alignment="center")
+                                with b1:
                                     if st.button("-", key=f"pos_cart_dec_{idx_c}_{c_cod}", use_container_width=True):
                                         if c_cant > 1:
                                             it_c["cantidad"] -= 1
                                         else:
                                             st.session_state.carrito_pos.pop(idx_c)
                                         st.rerun()
-                                with c_qty:
+                                with b2:
                                     st.markdown(
-                                        f'<div class="adm-outfit pos-cart-qty">{c_cant}</div>',
+                                        f'<div class="adm-outfit pos-cart-qty">'
+                                        f'<span class="pos-keep-row" style="display:none;"></span>{c_cant}</div>',
                                         unsafe_allow_html=True,
                                     )
-                                with c_inc:
+                                with b3:
                                     if st.button("+", key=f"pos_cart_inc_{idx_c}_{c_cod}", use_container_width=True):
                                         if c_cant + 1 <= c_max:
                                             it_c["cantidad"] += 1
                                             st.rerun()
                                         else:
                                             st.toast(f"Stock máximo: {c_max} unid.", icon="⚠️")
-                                with c_rm:
+                                with b4:
                                     if st.button("🗑️", key=f"pos_cart_rm_{idx_c}_{c_cod}", use_container_width=True):
                                         st.session_state.carrito_pos.pop(idx_c)
                                         st.rerun()
