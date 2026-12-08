@@ -1173,33 +1173,37 @@ def pagina_tienda():
     # -------------------------------------------------------------
     # 4B. DOS BANNERS INFERIORES (OFERTAS FEFO -20% + RECOJO 40 MIN)
     # -------------------------------------------------------------
-    def _mask_ofertas_fefo(df_in: pd.DataFrame) -> pd.Series:
-        mask = pd.Series(False, index=df_in.index)
-        if "en_oferta" in df_in.columns:
-            mask = mask | df_in["en_oferta"].apply(
-                lambda v: (
-                    (v is True)
-                    or (isinstance(v, (int, float)) and not pd.isna(v) and v == 1)
-                    or (str(v).strip().lower() in ("true", "1", "si", "sí"))
-                )
-            )
-        if "precio_final" in df_in.columns and "precio_venta_unit" in df_in.columns:
-            pf = pd.to_numeric(df_in["precio_final"], errors="coerce")
-            pr = pd.to_numeric(df_in["precio_venta_unit"], errors="coerce")
-            mask = mask | (pf.notna() & pr.notna() & (pf < pr))
-        return mask
+    def _es_oferta_fila(row_dict: dict) -> bool:
+        v = row_dict.get("en_oferta", False)
+        if (
+            (v is True)
+            or (v is not None and isinstance(v, (int, float)) and v == v and v == 1)
+            or (str(v).strip().lower() in ("true", "1", "si", "sí"))
+        ):
+            return True
+        try:
+            pf_val = row_dict.get("precio_final")
+            pr_val = row_dict.get("precio_venta_unit")
+            if pf_val is not None and pr_val is not None:
+                pf_f = float(pf_val)
+                pr_f = float(pr_val)
+                if pf_f == pf_f and pr_f == pr_f and pf_f < pr_f:
+                    return True
+        except (TypeError, ValueError):
+            pass
+        return False
 
     if not df_cat_completo.empty and "stock_actual" in df_cat_completo.columns:
-        stk_cli = pd.to_numeric(df_cat_completo["stock_actual"], errors="coerce").fillna(0)
-        df_ofertas_fefo = df_cat_completo[_mask_ofertas_fefo(df_cat_completo) & (stk_cli > 0)]
+        ofertas_fefo_list = []
+        for row_of_c in df_cat_completo.to_dict(orient="records"):
+            try:
+                stk_cli_val = float(row_of_c.get("stock_actual") or 0)
+            except (TypeError, ValueError):
+                stk_cli_val = 0.0
+            if stk_cli_val > 0 and _es_oferta_fila(row_of_c):
+                ofertas_fefo_list.append(row_of_c)
     else:
-        df_ofertas_fefo = df_cat_completo.iloc[0:0] if hasattr(df_cat_completo, "iloc") else []
-
-    ofertas_fefo_list = (
-        df_ofertas_fefo.to_dict(orient="records")
-        if hasattr(df_ofertas_fefo, "to_dict") and len(df_ofertas_fefo) > 0
-        else []
-    )
+        ofertas_fefo_list = []
     n_ofertas_duo = len(ofertas_fefo_list)
     duracion_slide_duo = 4.0
     duracion_total_duo = n_ofertas_duo * duracion_slide_duo
@@ -1429,7 +1433,8 @@ def pagina_tienda():
 
     if not df_catalogo.empty:
         if st.session_state.cat_activa == "Ofertas -20%":
-            df_catalogo = df_catalogo[_mask_ofertas_fefo(df_catalogo)]
+            mask_of = df_catalogo.apply(lambda r: _es_oferta_fila(r.to_dict()), axis=1)
+            df_catalogo = df_catalogo[mask_of]
         elif st.session_state.cat_activa != "Todas":
             if "categoria" in df_catalogo.columns:
                 df_catalogo = df_catalogo[df_catalogo["categoria"] == st.session_state.cat_activa]
@@ -1487,7 +1492,7 @@ def pagina_tienda():
                     p_of_raw = p.get("en_oferta", False)
                     p_oferta = (
                         (p_of_raw is True)
-                        or (isinstance(p_of_raw, (int, float)) and not pd.isna(p_of_raw) and p_of_raw == 1)
+                        or (p_of_raw is not None and isinstance(p_of_raw, (int, float)) and p_of_raw == p_of_raw and p_of_raw == 1)
                         or (str(p_of_raw).strip().lower() in ("true", "1", "si", "sí"))
                         or (p_fin < p_reg)
                     )
@@ -3129,10 +3134,13 @@ overflow-x: auto !important;
     # HELPERS INTERNOS DE LAS 4 VISTAS
     # -----------------------------------------------------------------
     def _safe_int_dias(val, default: int = 9999) -> int:
-        if val is None or pd.isna(val):
+        if val is None:
             return default
         try:
-            return int(float(val))
+            num_v = float(val)
+            if num_v != num_v:
+                return default
+            return int(num_v)
         except (TypeError, ValueError):
             return default
 
@@ -3151,9 +3159,15 @@ overflow-x: auto !important;
         en_of = (0 <= dias_v <= 10) or bool(prod_dict.get("en_oferta", False)) or (str(prod_dict.get("estado_vencimiento", "")).strip() == "Oferta FEFO (<=10d)")
         p_base = float(prod_dict.get("precio_venta_unit", 0.0) or 0.0)
         p_fin_raw = prod_dict.get("precio_final")
-        if p_fin_raw is not None and not pd.isna(p_fin_raw) and en_of:
-            p_fin = round(float(p_fin_raw), 2)
-        else:
+        p_fin = None
+        if p_fin_raw is not None and en_of:
+            try:
+                p_fin_f = float(p_fin_raw)
+                if p_fin_f == p_fin_f:
+                    p_fin = round(p_fin_f, 2)
+            except (TypeError, ValueError):
+                p_fin = None
+        if p_fin is None:
             p_fin = round(p_base * 0.80, 2) if en_of else round(p_base, 2)
 
         existente = next((it for it in st.session_state.carrito_pos if it["codigo"] == cod), None)
@@ -3200,7 +3214,7 @@ overflow-x: auto !important;
                 cc_of_raw = r_cc.get("en_oferta", False)
                 cc_of = (
                     (cc_of_raw is True)
-                    or (isinstance(cc_of_raw, (int, float)) and not pd.isna(cc_of_raw) and cc_of_raw == 1)
+                    or (cc_of_raw is not None and isinstance(cc_of_raw, (int, float)) and cc_of_raw == cc_of_raw and cc_of_raw == 1)
                     or (str(cc_of_raw).strip().lower() in ("true", "1", "si", "sí"))
                     or (cc_fin < cc_reg)
                 )
