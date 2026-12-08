@@ -530,6 +530,8 @@ def _dialog_confirmar_reversion(cambio_row: dict):
 # Inyección de estilos CSS limpios, paleta oficial y bordes neutros
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
     /* Ocultar menús y pie nativos de Streamlit (stHeader se oculta solo en pagina_tienda) */
     #MainMenu, footer, .stDeployButton, div[data-testid="stDecoration"] {
         display: none !important;
@@ -538,8 +540,16 @@ st.markdown("""
         visibility: hidden !important;
     }
 
+    html, body, .stApp, div[data-testid="stAppViewContainer"], button, input, select, textarea {
+        font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    }
+
     html, body, .stApp, div[data-testid="stAppViewContainer"] {
         overflow-x: hidden !important;
+    }
+
+    h1, h2, h3, .brand-title, .prod-price {
+        font-family: 'Outfit', sans-serif;
     }
 
     /* Eliminar espacio superior en contenedor principal */
@@ -551,7 +561,7 @@ st.markdown("""
         padding-bottom: 2rem !important;
         padding-left: 1.5rem !important;
         padding-right: 1.5rem !important;
-        max-width: 1400px;
+        max-width: 100% !important;
     }
 
     /* Franja verde superior de ancho completo */
@@ -921,16 +931,11 @@ st.markdown("""
 # =====================================================================
 def pagina_tienda():
     st.markdown(
-        """
-        <style>
-            header[data-testid="stHeader"], div[data-testid="stToolbar"] {
-                display: none !important;
-                height: 0px !important;
-                min-height: 0px !important;
-                visibility: hidden !important;
-            }
-        </style>
-        """,
+        "<style>"
+        'header[data-testid="stHeader"], div[data-testid="stToolbar"] { display: none !important; height: 0px !important; min-height: 0px !important; visibility: hidden !important; }'
+        '.block-container, div[data-testid="stMainBlockContainer"] { max-width: 100% !important; padding-left: 1.5rem !important; padding-right: 1.5rem !important; }'
+        '@media (max-width: 767px) { .block-container, div[data-testid="stMainBlockContainer"] { padding-left: 0.75rem !important; padding-right: 0.75rem !important; } }'
+        "</style>",
         unsafe_allow_html=True,
     )
     if st.session_state.cat_activa not in IMAGENES_CATEGORIAS:
@@ -1022,37 +1027,36 @@ def pagina_tienda():
     banner_1_b64 = obtener_imagen_banner_b64("banner_1")
     hero_css = (
         "<style>"
-        ".martita-hero-wrap { position: relative; width: 100%; height: 280px; background: #F4F8F2; border: 1px solid #DCE5D8; border-radius: 20px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); display: flex; align-items: center; }"
-        ".martita-brand-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; z-index: 1; }"
-        ".martita-brand-overlay { position: absolute; inset: 0; z-index: 2; pointer-events: none; }"
-        ".martita-hero-left { position: relative; z-index: 3; max-width: 54%; padding: 1.5rem 2.2rem; display: flex; flex-direction: column; justify-content: center; gap: 0.55rem; }"
-        ".martita-hero-tag { display: inline-block; align-self: flex-start; background: #1D6517; color: #FFFFFF; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.5px; padding: 0.28rem 0.85rem; border-radius: 9999px; text-transform: uppercase; }"
-        ".martita-hero-title { font-size: 1.78rem; font-weight: 800; color: #054204; line-height: 1.18; letter-spacing: -0.4px; margin: 0; }"
-        ".martita-hero-sub { font-size: 0.94rem; color: #374151; font-weight: 500; line-height: 1.35; margin: 0; }"
-        ".martita-hero-note { font-size: 0.8rem; color: #134B0F; font-weight: 600; background: rgba(231, 239, 227, 0.94); border: 1px solid #DCE5D8; border-radius: 10px; padding: 0.4rem 0.75rem; align-self: flex-start; }"
+        ".martita-hero-wrap { background-color: #EEF1EC; border: 1px solid #DCE5D8; border-radius: 20px; position: relative; overflow: hidden; width: 100%; height: 295px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); display: flex; align-items: center; }"
+        ".martita-brand-bg { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; object-fit: cover !important; object-position: right center !important; display: block !important; margin: 0 !important; z-index: 1 !important; }"
+        ".martita-hero-left { position: relative; z-index: 3; max-width: 54%; padding: 1.5rem 2.4rem; display: flex; flex-direction: column; justify-content: center; gap: 0.65rem; }"
+        ".martita-hero-tag { display: inline-block; align-self: flex-start; background: #1D6517; color: #FFFFFF; font-size: 0.86rem; font-weight: 700; letter-spacing: 0.45px; padding: 0.36rem 1rem; border-radius: 9999px; text-transform: uppercase; }"
+        ".martita-hero-title { font-family: 'Outfit', sans-serif; font-size: clamp(1.75rem, 2.7vw, 2.45rem); font-weight: 800; color: #054204; line-height: 1.14; letter-spacing: -0.4px; margin: 0; }"
+        ".martita-hero-sub { font-size: clamp(0.95rem, 1.25vw, 1.12rem); color: #374151; font-weight: 500; line-height: 1.35; margin: 0; }"
+        ".martita-hero-note { font-size: 0.92rem; color: #134B0F; font-weight: 600; background: rgba(231, 239, 227, 0.95); border: 1px solid #DCE5D8; border-radius: 10px; padding: 0.48rem 0.95rem; align-self: flex-start; }"
         "@media (min-width: 768px) and (max-width: 1024px) {"
-        " .martita-hero-wrap { height: 230px; }"
-        " .martita-hero-left { max-width: 54%; padding: 1.15rem 1.6rem; gap: 0.4rem; }"
-        " .martita-hero-title { font-size: 1.42rem; }"
-        " .martita-hero-sub { font-size: 0.84rem; }"
-        " .martita-hero-note { font-size: 0.74rem; padding: 0.32rem 0.65rem; }"
+        " .martita-hero-wrap { height: 240px; }"
+        " .martita-hero-left { max-width: 54%; padding: 1.15rem 1.65rem; gap: 0.45rem; }"
+        " .martita-hero-tag { font-size: 0.76rem; padding: 0.3rem 0.85rem; }"
+        " .martita-hero-title { font-size: clamp(1.42rem, 2.5vw, 1.85rem); }"
+        " .martita-hero-sub { font-size: 0.92rem; }"
+        " .martita-hero-note { font-size: 0.82rem; padding: 0.38rem 0.78rem; }"
         "}"
         "@media (max-width: 767px) {"
-        " .martita-hero-wrap { width: 100vw; margin-left: calc(50% - 50vw); border-radius: 0; border-left: none; border-right: none; height: auto; min-height: 195px; }"
-        " .martita-brand-bg { object-position: 82% center; }"
-        " .martita-brand-overlay { background: linear-gradient(90deg, rgba(244,248,242,0.96) 0%, rgba(244,248,242,0.88) 52%, rgba(244,248,242,0.05) 75%); }"
-        " .martita-hero-left { max-width: 64%; padding: 1rem 0.9rem; gap: 0.38rem; }"
-        " .martita-hero-tag { font-size: 0.62rem; padding: 0.22rem 0.6rem; }"
-        " .martita-hero-title { font-size: clamp(16px, 4.4vw, 20px); line-height: 1.15; }"
-        " .martita-hero-sub { font-size: 0.78rem; line-height: 1.25; }"
-        " .martita-hero-note { font-size: 0.68rem; padding: 0.28rem 0.55rem; line-height: 1.25; }"
+        " .martita-hero-wrap { width: 100vw; margin-left: calc(50% - 50vw); border-radius: 0; border-left: none; border-right: none; height: 210px; }"
+        " .martita-brand-bg { object-position: 86% center !important; }"
+        ' .martita-hero-wrap::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, rgba(238,241,236,0.96) 0%, rgba(238,241,236,0.88) 54%, rgba(238,241,236,0.04) 76%); }'
+        " .martita-hero-left { max-width: 65%; padding: 0.9rem 0.95rem; gap: 0.38rem; }"
+        " .martita-hero-tag { font-size: 0.68rem; padding: 0.24rem 0.68rem; }"
+        " .martita-hero-title { font-size: clamp(1.15rem, 4.6vw, 1.42rem); line-height: 1.14; }"
+        " .martita-hero-sub { font-size: 0.82rem; line-height: 1.25; }"
+        " .martita-hero-note { font-size: 0.74rem; padding: 0.3rem 0.62rem; line-height: 1.25; }"
         "}"
         "</style>"
     )
 
     hero_bg_html = (
         f'<img class="martita-brand-bg" src="{banner_1_b64}" alt="FRESCURA Y RAPIDEZ EN TU BARRIO">'
-        '<div class="martita-brand-overlay"></div>'
         if banner_1_b64
         else ""
     )
@@ -1063,7 +1067,7 @@ def pagina_tienda():
         f'{hero_bg_html}'
         '<div class="martita-hero-left">'
         '<div class="martita-hero-tag">FRESCURA Y RAPIDEZ EN TU BARRIO</div>'
-        '<div class="martita-hero-title">Tu compra diaria, <span style="color:#2E6B24">lista para recoger</span></div>'
+        '<div class="martita-hero-title">Tu compra diaria, <span style="color:#1D6517">lista para recoger</span></div>'
         f'<div class="martita-hero-sub">{hero_sub_txt}</div>'
         '<div class="martita-hero-note">Solo recojo en tienda • Reserva válida por 40 minutos</div>'
         '</div>'
@@ -1175,41 +1179,54 @@ def pagina_tienda():
         fade_seg_duo = 0.0
         keyframes_duo_css = ""
 
+    duo_wave_svg = (
+        '<svg class="martita-duo-wave-bg" viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true">'
+        '<defs>'
+        '<linearGradient id="martitaForestGrad" x1="0%" y1="0%" x2="100%" y2="100%">'
+        '<stop offset="0%" stop-color="#054204"/>'
+        '<stop offset="100%" stop-color="#134B0F"/>'
+        '</linearGradient>'
+        '</defs>'
+        '<circle cx="725" cy="40" r="95" fill="rgba(121, 180, 37, 0.11)"/>'
+        '<circle cx="640" cy="215" r="78" fill="rgba(29, 101, 23, 0.08)"/>'
+        '<path d="M 0 0 L 472 0 C 448 75, 494 165, 456 240 L 0 240 Z" fill="url(#martitaForestGrad)"/>'
+        '<path d="M 472 0 C 448 75, 494 165, 456 240" stroke="#79B425" stroke-width="5" vector-effect="non-scaling-stroke" fill="none"/>'
+        '</svg>'
+    )
+
     duo_css = (
         "<style>"
-        ".martita-duo-left-box { background: linear-gradient(135deg, #054204 0%, #134B0F 54%, #EDF6E8 54.5%, #F4F8F0 100%); border: 1px solid #C8DEC0; border-radius: 18px; overflow: hidden; position: relative; min-height: 225px; margin-bottom: 0.55rem; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.08); }"
-        '.martita-duo-left-box::before { content: ""; position: absolute; top: -18%; bottom: -18%; left: -4%; width: 62%; background: linear-gradient(135deg, #054204 0%, #134B0F 100%); border-right: 4px solid #79B425; border-radius: 0 52% 52% 0 / 0 65% 65% 0; z-index: 0; pointer-events: none; }'
-        '.martita-duo-left-box::after { content: ""; position: absolute; right: -24px; top: -28px; width: 175px; height: 175px; border-radius: 50%; background: radial-gradient(circle, rgba(121, 180, 37, 0.16) 0%, rgba(121, 180, 37, 0.05) 65%, transparent 72%); box-shadow: -70px 140px 0 -22px rgba(121, 180, 37, 0.11); z-index: 0; pointer-events: none; }'
+        ".martita-duo-left-box { background: #F3F8F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 225px; margin-bottom: 0.55rem; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.07); }"
+        ".martita-duo-wave-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }"
         ".martita-duo-left-static { background: #054204; display: flex; align-items: center; }"
-        ".martita-duo-left-static::before, .martita-duo-left-static::after { display: none; }"
-        ".martita-duo-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 1.35rem 1.2rem 1.6rem; gap: 0.9rem; opacity: 0; z-index: 1; overflow: hidden; }"
+        ".martita-duo-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 1.05rem 1.25rem 1.05rem 1.5rem; gap: 0.5rem; opacity: 0; z-index: 1; overflow: hidden; }"
         ".martita-duo-left-box:hover .martita-duo-slide { animation-play-state: paused !important; }"
-        ".martita-duo-slide-left { flex: 1.35; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.36rem; }"
-        ".martita-duo-tag { color: #79B425; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.55px; text-transform: uppercase; line-height: 1.2; }"
-        ".martita-duo-title { color: #FFFFFF; font-size: 1.24rem; font-weight: 800; line-height: 1.2; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }"
-        ".martita-duo-prices { display: flex; align-items: baseline; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.1rem; }"
-        ".martita-duo-price-now { color: #79B425; font-size: 1.82rem; font-weight: 900; line-height: 1; }"
-        ".martita-duo-price-old { color: #CBD5E1; font-size: 0.96rem; text-decoration: line-through; font-weight: 600; }"
+        ".martita-duo-slide-left { width: 54%; max-width: 54%; flex: 0 0 54%; padding-right: 0.75rem; box-sizing: border-box; overflow-wrap: break-word; white-space: normal; display: flex; flex-direction: column; justify-content: center; gap: 0.28rem; }"
+        ".martita-duo-tag { color: #79B425; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; line-height: 1.2; }"
+        ".martita-duo-title { font-family: 'Outfit', sans-serif; color: #FFFFFF; font-size: clamp(1.02rem, 1.4vw, 1.25rem); font-weight: 800; line-height: 1.22; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }"
+        ".martita-duo-prices { display: flex; align-items: baseline; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.08rem; }"
+        ".martita-duo-price-now { font-family: 'Outfit', sans-serif; color: #79B425; font-size: clamp(1.45rem, 2vw, 1.8rem); font-weight: 800; line-height: 1; }"
+        ".martita-duo-price-old { color: #CBD5E1; font-size: 0.94rem; text-decoration: line-through; font-weight: 600; }"
         ".martita-duo-meta { color: #E2E8F0; font-size: 0.78rem; font-weight: 500; line-height: 1.25; }"
-        ".martita-duo-slide-right { flex: 0 0 210px; display: flex; align-items: center; justify-content: center; position: relative; }"
-        ".martita-duo-halo { position: relative; width: 168px; height: 168px; border-radius: 50%; background: #FFFFFF; border: 2px solid #DCE5D8; box-shadow: 0 8px 20px rgba(5, 66, 4, 0.10); display: flex; align-items: center; justify-content: center; padding: 14px; }"
-        ".martita-duo-halo img { max-width: 100%; max-height: 132px; width: auto; height: auto; object-fit: contain; }"
-        ".martita-duo-seal { position: absolute; left: -10px; top: 6px; width: 62px; height: 62px; border-radius: 50%; background: #79B425; color: #054204; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 900; line-height: 1.05; box-shadow: 0 4px 12px rgba(5, 66, 4, 0.22); border: 2px solid #FFFFFF; z-index: 4; }"
-        ".martita-duo-seal-top { font-size: 0.56rem; letter-spacing: 0.4px; text-transform: uppercase; }"
-        ".martita-duo-seal-val { font-size: 1.02rem; }"
+        ".martita-duo-slide-right { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding-left: 0.75rem; position: relative; }"
+        ".martita-duo-halo { position: relative; width: 158px; height: 158px; border-radius: 50%; background: #FFFFFF; border: 2px solid #DCE5D8; box-shadow: 0 10px 22px rgba(5, 66, 4, 0.12); display: flex; align-items: center; justify-content: center; padding: 14px; }"
+        ".martita-duo-halo img { max-width: 100%; max-height: 126px; width: auto; height: auto; object-fit: contain; }"
+        ".martita-duo-seal { position: absolute; left: -10px; top: 4px; width: 60px; height: 60px; border-radius: 50%; background: #79B425; color: #054204; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 900; line-height: 1.05; box-shadow: 0 4px 12px rgba(5, 66, 4, 0.22); border: 2px solid #FFFFFF; z-index: 4; }"
+        ".martita-duo-seal-top { font-size: 0.54rem; letter-spacing: 0.4px; text-transform: uppercase; }"
+        ".martita-duo-seal-val { font-family: 'Outfit', sans-serif; font-size: 1.0rem; }"
         ".martita-duo-right-box { background: #F2F5F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 225px; margin-bottom: 0.55rem; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); }"
-        ".martita-duo-right-content { flex: 1.15; min-width: 0; padding: 1.15rem 0.6rem 1.15rem 1.25rem; display: flex; flex-direction: column; justify-content: center; gap: 0.36rem; }"
-        ".martita-duo-right-tag { color: #2E6B24; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; line-height: 1.2; }"
-        ".martita-duo-right-title { color: #054204; font-size: 1.16rem; font-weight: 800; line-height: 1.18; margin: 0; }"
-        ".martita-duo-right-sub { color: #4B5563; font-size: 0.79rem; font-weight: 500; line-height: 1.3; margin: 0; }"
-        ".martita-duo-right-media { flex: 0 0 46%; display: flex; align-items: center; justify-content: center; padding: 0.45rem 0.65rem 0.45rem 0; }"
+        ".martita-duo-right-content { flex: 1.15; min-width: 0; padding: 1.15rem 0.5rem 1.15rem 1.25rem; display: flex; flex-direction: column; justify-content: center; gap: 0.36rem; }"
+        ".martita-duo-right-tag { color: #1D6517; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; line-height: 1.2; }"
+        ".martita-duo-right-title { font-family: 'Outfit', sans-serif; color: #054204; font-size: 1.2rem; font-weight: 800; line-height: 1.18; margin: 0; }"
+        ".martita-duo-right-sub { color: #4B5563; font-size: 0.8rem; font-weight: 500; line-height: 1.3; margin: 0; }"
+        ".martita-duo-right-media { flex: 0 0 46%; display: flex; align-items: center; justify-content: center; padding: 0.4rem 0.6rem 0.4rem 0; }"
         ".martita-duo-right-media img { max-height: 195px; max-width: 100%; width: auto; height: auto; object-fit: contain; border-radius: 12px; }"
         "div.st-key-btn_duo_ver_ofertas button, div.st-key-btn_duo_ver_todas button { background-color: #79B425 !important; border: 1px solid #79B425 !important; color: #054204 !important; font-weight: 800 !important; border-radius: 10px !important; height: 42px !important; min-height: 42px !important; margin: 0 !important; }"
         "div.st-key-btn_duo_ver_ofertas button p, div.st-key-btn_duo_ver_todas button p { color: #054204 !important; font-weight: 800 !important; }"
         "div.st-key-btn_duo_ver_ofertas button:hover, div.st-key-btn_duo_ver_todas button:hover { background-color: #88C530 !important; border-color: #88C530 !important; color: #054204 !important; }"
-        'div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) div[data-testid="stLinkButton"] a { width: 100% !important; background-color: #2E6B24 !important; border: 1px solid #2E6B24 !important; color: #FFFFFF !important; font-weight: 700 !important; border-radius: 10px !important; height: 42px !important; min-height: 42px !important; display: flex !important; align-items: center !important; justify-content: center !important; text-decoration: none !important; margin: 0 !important; }'
+        'div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) div[data-testid="stLinkButton"] a { width: 100% !important; background-color: #1D6517 !important; border: 1px solid #1D6517 !important; color: #FFFFFF !important; font-weight: 700 !important; border-radius: 10px !important; height: 42px !important; min-height: 42px !important; display: flex !important; align-items: center !important; justify-content: center !important; text-decoration: none !important; margin: 0 !important; }'
         'div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) div[data-testid="stLinkButton"] a p { color: #FFFFFF !important; font-weight: 700 !important; }'
-        'div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) div[data-testid="stLinkButton"] a:hover { background-color: #23531B !important; border-color: #23531B !important; color: #FFFFFF !important; }'
+        'div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) div[data-testid="stLinkButton"] a:hover { background-color: #165011 !important; border-color: #165011 !important; color: #FFFFFF !important; }'
         f"{keyframes_duo_css}"
         "@media (min-width: 768px) {"
         ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) { flex-direction: row !important; flex-wrap: nowrap !important; align-items: stretch !important; gap: 1rem !important; }'
@@ -1218,49 +1235,49 @@ def pagina_tienda():
         "}"
         "@media (min-width: 768px) and (max-width: 1024px) {"
         " .martita-duo-left-box, .martita-duo-right-box { min-height: 215px; }"
-        " .martita-duo-left-box::before { width: 61%; }"
-        " .martita-duo-slide { padding: 1rem 1rem 1rem 1.15rem; gap: 0.65rem; }"
+        " .martita-duo-slide { padding: 0.9rem 0.95rem 0.9rem 1.15rem; gap: 0.4rem; }"
+        " .martita-duo-slide-left { width: 54%; max-width: 54%; flex: 0 0 54%; padding-right: 0.55rem; }"
         " .martita-duo-tag { font-size: 0.64rem; }"
-        " .martita-duo-title { font-size: 1.02rem; }"
-        " .martita-duo-price-now { font-size: 1.46rem; }"
-        " .martita-duo-price-old { font-size: 0.84rem; }"
+        " .martita-duo-title { font-size: 0.98rem; line-height: 1.18; }"
+        " .martita-duo-price-now { font-size: 1.42rem; }"
+        " .martita-duo-price-old { font-size: 0.82rem; }"
         " .martita-duo-meta { font-size: 0.69rem; }"
-        " .martita-duo-slide-right { flex: 0 0 162px; }"
-        " .martita-duo-halo { width: 136px; height: 136px; padding: 11px; }"
-        " .martita-duo-halo img { max-height: 104px; }"
-        " .martita-duo-seal { width: 52px; height: 52px; left: -8px; top: 4px; }"
-        " .martita-duo-seal-top { font-size: 0.48rem; }"
-        " .martita-duo-seal-val { font-size: 0.86rem; }"
+        " .martita-duo-slide-right { padding-left: 0.4rem; }"
+        " .martita-duo-halo { width: 132px; height: 132px; padding: 10px; }"
+        " .martita-duo-halo img { max-height: 102px; }"
+        " .martita-duo-seal { width: 50px; height: 50px; left: -8px; top: 2px; }"
+        " .martita-duo-seal-top { font-size: 0.46rem; }"
+        " .martita-duo-seal-val { font-size: 0.84rem; }"
         " .martita-duo-right-content { padding: 0.85rem 0.35rem 0.85rem 0.9rem; gap: 0.28rem; }"
         " .martita-duo-right-tag { font-size: 0.62rem; }"
-        " .martita-duo-right-title { font-size: 0.94rem; }"
-        " .martita-duo-right-sub { font-size: 0.69rem; }"
+        " .martita-duo-right-title { font-size: 0.96rem; }"
+        " .martita-duo-right-sub { font-size: 0.7rem; }"
         " .martita-duo-right-media { padding: 0.35rem 0.45rem 0.35rem 0; }"
         " .martita-duo-right-media img { max-height: 180px; }"
         "}"
         "@media (max-width: 767px) {"
         ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) { flex-direction: column !important; flex-wrap: nowrap !important; gap: 0.9rem !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) > div[data-testid="stColumn"] { flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important; min-width: 100% !important; }'
-        " .martita-duo-left-box { min-height: 210px; background: linear-gradient(135deg, #054204 0%, #134B0F 57%, #EDF6E8 57.5%, #F4F8F0 100%); }"
-        " .martita-duo-left-box::before { width: 65%; top: -15%; bottom: -15%; border-radius: 0 44% 44% 0 / 0 60% 60% 0; }"
+        " .martita-duo-left-box { min-height: 215px; }"
         " .martita-duo-right-box { min-height: 195px; }"
-        " .martita-duo-slide { padding: 0.95rem 0.85rem 0.95rem 1rem; gap: 0.6rem; }"
-        " .martita-duo-tag { font-size: 0.62rem; }"
-        " .martita-duo-title { font-size: 1.0rem; }"
-        " .martita-duo-price-now { font-size: 1.42rem; }"
-        " .martita-duo-price-old { font-size: 0.82rem; }"
-        " .martita-duo-meta { font-size: 0.68rem; }"
-        " .martita-duo-slide-right { flex: 0 0 132px; }"
-        " .martita-duo-halo { width: 114px; height: 114px; padding: 10px; }"
-        " .martita-duo-halo img { max-height: 88px; }"
-        " .martita-duo-seal { width: 48px; height: 48px; left: -6px; top: 2px; }"
-        " .martita-duo-seal-top { font-size: 0.45rem; }"
-        " .martita-duo-seal-val { font-size: 0.82rem; }"
+        " .martita-duo-slide { padding: 0.9rem 0.75rem 0.9rem 0.95rem; gap: 0.35rem; }"
+        " .martita-duo-slide-left { width: 54%; max-width: 54%; flex: 0 0 54%; padding-right: 0.45rem; }"
+        " .martita-duo-tag { font-size: 0.61rem; }"
+        " .martita-duo-title { font-size: 0.96rem; line-height: 1.18; }"
+        " .martita-duo-price-now { font-size: 1.38rem; }"
+        " .martita-duo-price-old { font-size: 0.8rem; }"
+        " .martita-duo-meta { font-size: 0.67rem; }"
+        " .martita-duo-slide-right { padding-left: 0.35rem; }"
+        " .martita-duo-halo { width: 112px; height: 112px; padding: 10px; }"
+        " .martita-duo-halo img { max-height: 86px; }"
+        " .martita-duo-seal { width: 46px; height: 46px; left: -6px; top: 2px; }"
+        " .martita-duo-seal-top { font-size: 0.44rem; }"
+        " .martita-duo-seal-val { font-size: 0.8rem; }"
         " .martita-duo-right-content { padding: 0.95rem 0.45rem 0.95rem 1rem; gap: 0.3rem; }"
         " .martita-duo-right-tag { font-size: 0.64rem; }"
-        " .martita-duo-right-title { font-size: 1.02rem; }"
+        " .martita-duo-right-title { font-size: 1.04rem; }"
         " .martita-duo-right-sub { font-size: 0.74rem; }"
-        " .martita-duo-right-media { padding: 0.45rem 0.55rem 0.45rem 0; }"
+        " .martita-duo-right-media { padding: 0.4rem 0.55rem 0.4rem 0; }"
         " .martita-duo-right-media img { max-height: 175px; }"
         "}"
         "</style>"
@@ -1315,7 +1332,7 @@ def pagina_tienda():
 
             st.markdown(
                 '<div class="martita-duo-anchor" style="display:none;"></div>'
-                f'<div class="martita-duo-left-box">{"".join(duo_slides_html)}</div>',
+                f'<div class="martita-duo-left-box">{duo_wave_svg}{"".join(duo_slides_html)}</div>',
                 unsafe_allow_html=True,
             )
             if st.button("⚡ Ver todas las Ofertas (-20%)", key="btn_duo_ver_ofertas", use_container_width=True):
@@ -1326,7 +1343,7 @@ def pagina_tienda():
                 '<div class="martita-duo-anchor" style="display:none;"></div>'
                 '<div class="martita-duo-left-box martita-duo-left-static">'
                 '<div class="martita-duo-slide" style="opacity:1;z-index:2;position:relative;width:100%;">'
-                '<div class="martita-duo-slide-left">'
+                '<div class="martita-duo-slide-left" style="width:100%;max-width:100%;flex:1;">'
                 '<div class="martita-duo-tag">MINIMARKET MARTITA</div>'
                 '<div class="martita-duo-title">Productos Frescos Todos los Días</div>'
                 '<div class="martita-duo-meta">Revisa nuestro catálogo actualizado con precios justos para tu hogar</div>'
@@ -1353,7 +1370,7 @@ def pagina_tienda():
             '<div class="martita-duo-right-box">'
             '<div class="martita-duo-right-content">'
             '<div class="martita-duo-right-tag">RECOJO EN TIENDA</div>'
-            '<div class="martita-duo-right-title">Recoge tu pedido en máximo <span style="color:#2E6B24">40 minutos</span></div>'
+            '<div class="martita-duo-right-title">Recoge tu pedido en máximo <span style="color:#1D6517">40 minutos</span></div>'
             f'<div class="martita-duo-right-sub">{banner_der_sub}</div>'
             '</div>'
             f'{ilust_der_html}'
@@ -2364,7 +2381,7 @@ def pagina_admin():
             st.markdown(
                 '<div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:1.5rem; margin-bottom:1rem; box-shadow:0 4px 16px rgba(15,23,42,0.06); text-align:center;">'
                 '<div style="font-weight:800; font-size:1.35rem; color:#0F172A; margin-bottom:0.3rem;">🔐 Panel de Control — Minimarket Martita</div>'
-                '<div style="font-size:0.95rem; color:#64748B;">Ingresa tu PIN secreto de 4 dígitos para abrir caja</div>'
+                '<div style="font-size:0.95rem; color:#64748B;">Ingresa tu PIN secreto de 4 dígitos para ingresar al panel de administración</div>'
                 '</div>',
                 unsafe_allow_html=True,
             )
@@ -2420,7 +2437,7 @@ def pagina_admin():
         st.markdown(
             '<div style="padding:0.2rem 0.25rem 0.65rem 0.25rem;">'
             '<div style="font-size:1.05rem; font-weight:900; color:#F8FAFC; letter-spacing:-0.2px;">🏪 MINIMARKET MARTITA</div>'
-            '<div style="font-size:0.8rem; font-weight:700; color:#34D399; margin-top:0.25rem;">● Caja abierta</div>'
+            '<div style="font-size:0.8rem; font-weight:700; color:#34D399; margin-top:0.25rem;">● Tienda activa</div>'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -2485,7 +2502,7 @@ def pagina_admin():
         st.markdown(
             f'<div class="adm-header-title">'
             f'<h2>{html.escape(tit_vista)}</h2>'
-            f'<span class="adm-caja-pill">Caja: S/ {vendido_hoy_val:,.2f}</span>'
+            f'<span class="adm-caja-pill">Vendido hoy: S/ {vendido_hoy_val:,.2f}</span>'
             f'</div>'
             f'<div class="adm-header-sub">{html.escape(sub_vista)}</div>',
             unsafe_allow_html=True,
@@ -2853,29 +2870,10 @@ def pagina_admin():
                 dni_fiado_val = ""
                 nom_fiado_val = ""
                 if pos_metodo == "Efectivo":
-                    c_mrec, c_vuel = st.columns([1.35, 1], vertical_alignment="bottom")
-                    with c_mrec:
-                        monto_recibido = st.number_input(
-                            "Monto recibido (S/)",
-                            min_value=0.0,
-                            value=0.0,
-                            step=1.0,
-                            format="%.2f",
-                            key="pos_monto_recibido",
-                        )
-                    with c_vuel:
-                        if monto_recibido > 0 and monto_recibido < total_pos:
-                            faltante = round(total_pos - monto_recibido, 2)
-                            st.markdown(
-                                f'<div class="adm-vuelto-warn">Faltan S/ {faltante:.2f}</div>',
-                                unsafe_allow_html=True,
-                            )
-                        else:
-                            vuelto_calc = round(max(0.0, monto_recibido - total_pos), 2) if monto_recibido > 0 else 0.0
-                            st.markdown(
-                                f'<div class="adm-vuelto-ok">Vuelto S/ {vuelto_calc:.2f}</div>',
-                                unsafe_allow_html=True,
-                            )
+                    st.markdown(
+                        '<div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:10px; padding:0.65rem 0.85rem; color:#059669; font-size:0.9rem; font-weight:700; margin:0.35rem 0 0.65rem 0;">💵 Pago en efectivo directo en mostrador.</div>',
+                        unsafe_allow_html=True,
+                    )
                 elif pos_metodo == "Yape":
                     st.markdown(
                         '<div class="adm-yape-box">📲 Yape de la tienda: <strong>959 330 961 — Minimarket Martita</strong></div>',
@@ -3067,22 +3065,9 @@ def pagina_admin():
                             if raw_met is not None and str(raw_met).strip().lower() not in ("", "nan", "none", "null")
                             else ("Yape" if p_yape and p_yape.lower() not in ("nan", "none") else "Efectivo")
                         )
-                        try:
-                            p_billete = float(p_row.get("billete_pago") or 0.0)
-                        except (ValueError, TypeError):
-                            p_billete = 0.0
-
                         if p_met.lower() == "efectivo":
-                            if p_billete > p_tot:
-                                vuelto_prep = round(p_billete - p_tot, 2)
-                                pago_tag = f"💵 Efectivo con S/ {p_billete:.2f} • Vuelto: S/ {vuelto_prep:.2f}"
-                                pago_bg, pago_fg = "#FFFBEB", "#D97706"
-                            elif p_billete > 0:
-                                pago_tag = f"💵 Efectivo — Monto exacto (S/ {p_billete:.2f})"
-                                pago_bg, pago_fg = "#ECFDF5", "#059669"
-                            else:
-                                pago_tag = "💵 Efectivo — Monto exacto"
-                                pago_bg, pago_fg = "#ECFDF5", "#059669"
+                            pago_tag = "💵 Pago en Efectivo"
+                            pago_bg, pago_fg = "#ECFDF5", "#059669"
                         else:
                             cod_y_txt = (
                                 f" • Op: {html.escape(p_yape)}"
@@ -3226,7 +3211,7 @@ def pagina_admin():
                 st.markdown(
                     '<div style="font-size:1.15rem; font-weight:800; color:#0F172A;">Pulso Financiero y Operativo</div>'
                     '<div style="font-size:0.84rem; color:#64748B; margin-top:0.15rem;">'
-                    'Lectura inmediata de caja, utilidad limpia, cuentas por cobrar y alertas FEFO.'
+                    'Lectura inmediata de ventas, utilidad limpia, cuentas por cobrar y alertas FEFO.'
                     '</div>',
                     unsafe_allow_html=True,
                 )
@@ -3543,7 +3528,7 @@ def pagina_admin():
             with st.container(border=True):
                 st.markdown(
                     '<div style="font-size:1.02rem; font-weight:900; color:#0F172A;">🍩 LIQUIDEZ POR MEDIO DE PAGO</div>'
-                    '<div style="font-size:0.82rem; color:#64748B; margin-bottom:0.6rem;">Efectivo en caja, Yape directo y crédito fiado</div>',
+                    '<div style="font-size:0.82rem; color:#64748B; margin-bottom:0.6rem;">Efectivo, Yape directo y crédito fiado</div>',
                     unsafe_allow_html=True,
                 )
                 pct_cobrado = int(round(((efec_periodo + yape_periodo) / vendido_periodo) * 100.0)) if vendido_periodo > 0 else 0
