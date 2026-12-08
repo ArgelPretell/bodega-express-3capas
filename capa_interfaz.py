@@ -635,6 +635,29 @@ st.markdown("""
     }
 
     /* Encabezado tienda */
+    .brand-logo-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        flex: 0 0 auto;
+        width: fit-content;
+        white-space: nowrap;
+    }
+    .brand-logo-icon {
+        width: 42px !important;
+        height: 42px !important;
+        max-width: 42px !important;
+        object-fit: contain !important;
+        flex-shrink: 0 !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #EAF3E5;
+        border: 1px solid #DCE5D8;
+        border-radius: 11px;
+        font-size: 1.35rem;
+        line-height: 1;
+    }
     .brand-title {
         font-size: 1.5rem;
         font-weight: 800;
@@ -933,8 +956,9 @@ def pagina_tienda():
     st.markdown(
         "<style>"
         'header[data-testid="stHeader"], div[data-testid="stToolbar"] { display: none !important; height: 0px !important; min-height: 0px !important; visibility: hidden !important; }'
-        '.block-container, div[data-testid="stMainBlockContainer"] { max-width: 100% !important; padding-left: 1.5rem !important; padding-right: 1.5rem !important; }'
-        '@media (max-width: 767px) { .block-container, div[data-testid="stMainBlockContainer"] { padding-left: 0.75rem !important; padding-right: 0.75rem !important; } }'
+        '@media (min-width: 1025px) { .block-container, div[data-testid="stMainBlockContainer"] { max-width: 94% !important; margin: 0 auto !important; padding-left: 1.25rem !important; padding-right: 1.25rem !important; } }'
+        '@media (min-width: 768px) and (max-width: 1024px) { .block-container, div[data-testid="stMainBlockContainer"] { max-width: 96% !important; margin: 0 auto !important; padding-left: 1rem !important; padding-right: 1rem !important; } }'
+        '@media (max-width: 767px) { .block-container, div[data-testid="stMainBlockContainer"] { max-width: 100% !important; padding-left: 0.75rem !important; padding-right: 0.75rem !important; } }'
         "</style>",
         unsafe_allow_html=True,
     )
@@ -962,9 +986,12 @@ def pagina_tienda():
 
     with c_brand:
         st.markdown(
+            '<div class="brand-logo-wrap">'
+            '<span class="brand-logo-icon" aria-hidden="true">🏪</span>'
             '<div style="line-height: 1.1; margin: 0; padding: 0;">'
-            '<div class="brand-title">🏪 MINIMARKET MARTITA</div>'
+            '<div class="brand-title">MINIMARKET MARTITA</div>'
             '<div class="brand-sub">Fresco, rápido y cerca de ti</div>'
+            '</div>'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -1027,30 +1054,29 @@ def pagina_tienda():
     banner_1_b64 = obtener_imagen_banner_b64("banner_1")
     hero_css = (
         "<style>"
-        ".martita-hero-wrap { background-color: #EEF1EC; border: 1px solid #DCE5D8; border-radius: 20px; position: relative; overflow: hidden; width: 100%; height: 295px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); display: flex; align-items: center; }"
-        ".martita-brand-bg { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; object-fit: cover !important; object-position: right center !important; display: block !important; margin: 0 !important; z-index: 1 !important; }"
-        ".martita-hero-left { position: relative; z-index: 3; max-width: 54%; padding: 1.5rem 2.4rem; display: flex; flex-direction: column; justify-content: center; gap: 0.65rem; }"
-        ".martita-hero-tag { display: inline-block; align-self: flex-start; background: #1D6517; color: #FFFFFF; font-size: 0.86rem; font-weight: 700; letter-spacing: 0.45px; padding: 0.36rem 1rem; border-radius: 9999px; text-transform: uppercase; }"
-        ".martita-hero-title { font-family: 'Outfit', sans-serif; font-size: clamp(1.75rem, 2.7vw, 2.45rem); font-weight: 800; color: #054204; line-height: 1.14; letter-spacing: -0.4px; margin: 0; }"
-        ".martita-hero-sub { font-size: clamp(0.95rem, 1.25vw, 1.12rem); color: #374151; font-weight: 500; line-height: 1.35; margin: 0; }"
-        ".martita-hero-note { font-size: 0.92rem; color: #134B0F; font-weight: 600; background: rgba(231, 239, 227, 0.95); border: 1px solid #DCE5D8; border-radius: 10px; padding: 0.48rem 0.95rem; align-self: flex-start; }"
+        ".martita-hero-wrap { background-color: #EEF1EC; border: 1px solid #DCE5D8; border-radius: 20px; position: relative; overflow: hidden; width: 100%; height: 340px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); display: flex; align-items: center; }"
+        ".martita-brand-bg { position: absolute !important; top: 0 !important; right: 0 !important; bottom: 0 !important; left: auto !important; height: 100% !important; width: auto !important; max-width: 64% !important; object-fit: contain !important; object-position: right center !important; display: block !important; margin: 0 !important; z-index: 1; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 100%); }"
+        ".martita-hero-left { position: relative; z-index: 2; max-width: 52%; padding: 1.5rem 2.2rem; display: flex; flex-direction: column; justify-content: center; gap: 0.65rem; }"
+        ".martita-hero-tag { display: inline-block; align-self: flex-start; background: #1D6517; color: #FFFFFF; font-size: 0.86rem; font-weight: 700; letter-spacing: 0.45px; padding: 0.38rem 1.05rem; border-radius: 9999px; text-transform: uppercase; }"
+        ".martita-hero-title { font-family: 'Outfit', sans-serif; font-size: clamp(1.8rem, 2.7vw, 2.5rem); font-weight: 800; color: #054204; line-height: 1.14; letter-spacing: -0.4px; margin: 0; }"
+        ".martita-hero-sub { font-size: clamp(0.96rem, 1.25vw, 1.12rem); color: #374151; font-weight: 500; line-height: 1.35; margin: 0; }"
+        ".martita-hero-note { font-size: 0.92rem; color: #134B0F; font-weight: 600; background: rgba(231, 239, 227, 0.95); border: 1px solid #DCE5D8; border-radius: 10px; padding: 0.48rem 0.98rem; align-self: flex-start; }"
         "@media (min-width: 768px) and (max-width: 1024px) {"
-        " .martita-hero-wrap { height: 240px; }"
-        " .martita-hero-left { max-width: 54%; padding: 1.15rem 1.65rem; gap: 0.45rem; }"
-        " .martita-hero-tag { font-size: 0.76rem; padding: 0.3rem 0.85rem; }"
-        " .martita-hero-title { font-size: clamp(1.42rem, 2.5vw, 1.85rem); }"
-        " .martita-hero-sub { font-size: 0.92rem; }"
-        " .martita-hero-note { font-size: 0.82rem; padding: 0.38rem 0.78rem; }"
+        " .martita-hero-wrap { height: 275px; }"
+        " .martita-hero-left { max-width: 52%; padding: 1.2rem 1.7rem; gap: 0.48rem; }"
+        " .martita-hero-tag { font-size: 0.78rem; padding: 0.32rem 0.88rem; }"
+        " .martita-hero-title { font-size: clamp(1.5rem, 2.5vw, 1.95rem); }"
+        " .martita-hero-sub { font-size: 0.94rem; }"
+        " .martita-hero-note { font-size: 0.84rem; padding: 0.4rem 0.8rem; }"
         "}"
         "@media (max-width: 767px) {"
-        " .martita-hero-wrap { width: 100vw; margin-left: calc(50% - 50vw); border-radius: 0; border-left: none; border-right: none; height: 210px; }"
-        " .martita-brand-bg { object-position: 86% center !important; }"
-        ' .martita-hero-wrap::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, rgba(238,241,236,0.96) 0%, rgba(238,241,236,0.88) 54%, rgba(238,241,236,0.04) 76%); }'
-        " .martita-hero-left { max-width: 65%; padding: 0.9rem 0.95rem; gap: 0.38rem; }"
-        " .martita-hero-tag { font-size: 0.68rem; padding: 0.24rem 0.68rem; }"
-        " .martita-hero-title { font-size: clamp(1.15rem, 4.6vw, 1.42rem); line-height: 1.14; }"
-        " .martita-hero-sub { font-size: 0.82rem; line-height: 1.25; }"
-        " .martita-hero-note { font-size: 0.74rem; padding: 0.3rem 0.62rem; line-height: 1.25; }"
+        " .martita-hero-wrap { width: 100vw; margin-left: calc(50% - 50vw); border-radius: 0; border-left: none; border-right: none; height: 225px; }"
+        " .martita-brand-bg { max-width: 72% !important; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 32%, #000 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 32%, #000 100%); }"
+        " .martita-hero-left { max-width: 58%; padding: 0.9rem 0.95rem; gap: 0.36rem; }"
+        " .martita-hero-tag { font-size: 0.66rem; padding: 0.24rem 0.68rem; }"
+        " .martita-hero-title { font-size: clamp(1.15rem, 4.5vw, 1.42rem); line-height: 1.14; }"
+        " .martita-hero-sub { font-size: 0.8rem; line-height: 1.25; }"
+        " .martita-hero-note { font-size: 0.72rem; padding: 0.3rem 0.62rem; line-height: 1.25; }"
         "}"
         "</style>"
     )
@@ -1189,38 +1215,38 @@ def pagina_tienda():
         '</defs>'
         '<circle cx="725" cy="40" r="95" fill="rgba(121, 180, 37, 0.11)"/>'
         '<circle cx="640" cy="215" r="78" fill="rgba(29, 101, 23, 0.08)"/>'
-        '<path d="M 0 0 L 472 0 C 448 75, 494 165, 456 240 L 0 240 Z" fill="url(#martitaForestGrad)"/>'
-        '<path d="M 472 0 C 448 75, 494 165, 456 240" stroke="#79B425" stroke-width="5" vector-effect="non-scaling-stroke" fill="none"/>'
+        '<path d="M 0 0 L 458 0 C 436 78, 474 162, 444 240 L 0 240 Z" fill="url(#martitaForestGrad)"/>'
+        '<path d="M 458 0 C 436 78, 474 162, 444 240" stroke="#79B425" stroke-width="5" vector-effect="non-scaling-stroke" fill="none"/>'
         '</svg>'
     )
 
     duo_css = (
         "<style>"
-        ".martita-duo-left-box { background: #F3F8F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 225px; margin-bottom: 0.55rem; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.07); }"
+        ".martita-duo-left-box { background: #F3F8F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 225px; height: 225px; margin-bottom: 0.55rem; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.07); }"
         ".martita-duo-wave-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }"
         ".martita-duo-left-static { background: #054204; display: flex; align-items: center; }"
-        ".martita-duo-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 1.05rem 1.25rem 1.05rem 1.5rem; gap: 0.5rem; opacity: 0; z-index: 1; overflow: hidden; }"
+        ".martita-duo-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 1.05rem 1.15rem 1.05rem 1.45rem; gap: 0.45rem; opacity: 0; z-index: 1; overflow: hidden; }"
         ".martita-duo-left-box:hover .martita-duo-slide { animation-play-state: paused !important; }"
-        ".martita-duo-slide-left { width: 54%; max-width: 54%; flex: 0 0 54%; padding-right: 0.75rem; box-sizing: border-box; overflow-wrap: break-word; white-space: normal; display: flex; flex-direction: column; justify-content: center; gap: 0.28rem; }"
-        ".martita-duo-tag { color: #79B425; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; line-height: 1.2; }"
-        ".martita-duo-title { font-family: 'Outfit', sans-serif; color: #FFFFFF; font-size: clamp(1.02rem, 1.4vw, 1.25rem); font-weight: 800; line-height: 1.22; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }"
-        ".martita-duo-prices { display: flex; align-items: baseline; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.08rem; }"
-        ".martita-duo-price-now { font-family: 'Outfit', sans-serif; color: #79B425; font-size: clamp(1.45rem, 2vw, 1.8rem); font-weight: 800; line-height: 1; }"
-        ".martita-duo-price-old { color: #CBD5E1; font-size: 0.94rem; text-decoration: line-through; font-weight: 600; }"
-        ".martita-duo-meta { color: #E2E8F0; font-size: 0.78rem; font-weight: 500; line-height: 1.25; }"
-        ".martita-duo-slide-right { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding-left: 0.75rem; position: relative; }"
-        ".martita-duo-halo { position: relative; width: 158px; height: 158px; border-radius: 50%; background: #FFFFFF; border: 2px solid #DCE5D8; box-shadow: 0 10px 22px rgba(5, 66, 4, 0.12); display: flex; align-items: center; justify-content: center; padding: 14px; }"
-        ".martita-duo-halo img { max-width: 100%; max-height: 126px; width: auto; height: auto; object-fit: contain; }"
-        ".martita-duo-seal { position: absolute; left: -10px; top: 4px; width: 60px; height: 60px; border-radius: 50%; background: #79B425; color: #054204; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 900; line-height: 1.05; box-shadow: 0 4px 12px rgba(5, 66, 4, 0.22); border: 2px solid #FFFFFF; z-index: 4; }"
-        ".martita-duo-seal-top { font-size: 0.54rem; letter-spacing: 0.4px; text-transform: uppercase; }"
-        ".martita-duo-seal-val { font-family: 'Outfit', sans-serif; font-size: 1.0rem; }"
-        ".martita-duo-right-box { background: #F2F5F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 225px; margin-bottom: 0.55rem; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); }"
+        ".martita-duo-slide-left { width: 53%; max-width: 53%; flex: 0 0 53%; padding-right: 0.65rem; box-sizing: border-box; overflow-wrap: break-word; white-space: normal; display: flex; flex-direction: column; justify-content: center; gap: 0.28rem; }"
+        ".martita-duo-tag { color: #79B425; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; line-height: 1.2; }"
+        ".martita-duo-title { font-family: 'Outfit', sans-serif; color: #FFFFFF; font-size: clamp(1.0rem, 1.35vw, 1.22rem); font-weight: 800; line-height: 1.2; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }"
+        ".martita-duo-prices { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.08rem; }"
+        ".martita-duo-price-now { font-family: 'Outfit', sans-serif; color: #79B425; font-size: clamp(1.4rem, 1.9vw, 1.75rem); font-weight: 800; line-height: 1; }"
+        ".martita-duo-price-old { color: #CBD5E1; font-size: 0.92rem; text-decoration: line-through; font-weight: 600; }"
+        ".martita-duo-meta { color: #E2E8F0; font-size: 0.76rem; font-weight: 500; line-height: 1.25; }"
+        ".martita-duo-slide-right { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding-left: 0.55rem; position: relative; }"
+        ".martita-duo-halo { position: relative; width: 148px; height: 148px; border-radius: 50%; background: #FFFFFF; border: 2px solid #DCE5D8; box-shadow: 0 10px 22px rgba(5, 66, 4, 0.12); display: flex; align-items: center; justify-content: center; padding: 12px; }"
+        ".martita-duo-halo img { max-width: 100%; max-height: 118px; width: auto; height: auto; object-fit: contain; }"
+        ".martita-duo-seal { position: absolute; left: -10px; top: 4px; width: 58px; height: 58px; border-radius: 50%; background: #79B425; color: #054204; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 900; line-height: 1.05; box-shadow: 0 4px 12px rgba(5, 66, 4, 0.22); border: 2px solid #FFFFFF; z-index: 4; }"
+        ".martita-duo-seal-top { font-size: 0.52rem; letter-spacing: 0.4px; text-transform: uppercase; }"
+        ".martita-duo-seal-val { font-family: 'Outfit', sans-serif; font-size: 0.96rem; }"
+        ".martita-duo-right-box { background: #F2F5F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 225px; height: 225px; margin-bottom: 0.55rem; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); }"
         ".martita-duo-right-content { flex: 1.15; min-width: 0; padding: 1.15rem 0.5rem 1.15rem 1.25rem; display: flex; flex-direction: column; justify-content: center; gap: 0.36rem; }"
         ".martita-duo-right-tag { color: #1D6517; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; line-height: 1.2; }"
-        ".martita-duo-right-title { font-family: 'Outfit', sans-serif; color: #054204; font-size: 1.2rem; font-weight: 800; line-height: 1.18; margin: 0; }"
-        ".martita-duo-right-sub { color: #4B5563; font-size: 0.8rem; font-weight: 500; line-height: 1.3; margin: 0; }"
-        ".martita-duo-right-media { flex: 0 0 46%; display: flex; align-items: center; justify-content: center; padding: 0.4rem 0.6rem 0.4rem 0; }"
-        ".martita-duo-right-media img { max-height: 195px; max-width: 100%; width: auto; height: auto; object-fit: contain; border-radius: 12px; }"
+        ".martita-duo-right-title { font-family: 'Outfit', sans-serif; color: #054204; font-size: 1.22rem; font-weight: 800; line-height: 1.18; margin: 0; }"
+        ".martita-duo-right-sub { color: #4B5563; font-size: 0.82rem; font-weight: 500; line-height: 1.3; margin: 0; }"
+        ".martita-duo-right-media { flex: 0 0 45%; display: flex; align-items: center; justify-content: center; padding: 0.4rem 0.65rem 0.4rem 0; }"
+        ".martita-duo-right-media img { max-height: 192px; max-width: 100%; width: auto; height: auto; object-fit: contain; border-radius: 12px; }"
         "div.st-key-btn_duo_ver_ofertas button, div.st-key-btn_duo_ver_todas button { background-color: #79B425 !important; border: 1px solid #79B425 !important; color: #054204 !important; font-weight: 800 !important; border-radius: 10px !important; height: 42px !important; min-height: 42px !important; margin: 0 !important; }"
         "div.st-key-btn_duo_ver_ofertas button p, div.st-key-btn_duo_ver_todas button p { color: #054204 !important; font-weight: 800 !important; }"
         "div.st-key-btn_duo_ver_ofertas button:hover, div.st-key-btn_duo_ver_todas button:hover { background-color: #88C530 !important; border-color: #88C530 !important; color: #054204 !important; }"
@@ -1230,38 +1256,37 @@ def pagina_tienda():
         f"{keyframes_duo_css}"
         "@media (min-width: 768px) {"
         ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) { flex-direction: row !important; flex-wrap: nowrap !important; align-items: stretch !important; gap: 1rem !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) > div[data-testid="stColumn"]:nth-child(1) { flex: 2 1 0% !important; width: auto !important; min-width: 0 !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) > div[data-testid="stColumn"]:nth-child(1) { flex: 1.35 1 0% !important; width: auto !important; min-width: 0 !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) > div[data-testid="stColumn"]:nth-child(2) { flex: 1 1 0% !important; width: auto !important; min-width: 0 !important; }'
         "}"
         "@media (min-width: 768px) and (max-width: 1024px) {"
-        " .martita-duo-left-box, .martita-duo-right-box { min-height: 215px; }"
-        " .martita-duo-slide { padding: 0.9rem 0.95rem 0.9rem 1.15rem; gap: 0.4rem; }"
-        " .martita-duo-slide-left { width: 54%; max-width: 54%; flex: 0 0 54%; padding-right: 0.55rem; }"
-        " .martita-duo-tag { font-size: 0.64rem; }"
-        " .martita-duo-title { font-size: 0.98rem; line-height: 1.18; }"
-        " .martita-duo-price-now { font-size: 1.42rem; }"
-        " .martita-duo-price-old { font-size: 0.82rem; }"
-        " .martita-duo-meta { font-size: 0.69rem; }"
-        " .martita-duo-slide-right { padding-left: 0.4rem; }"
-        " .martita-duo-halo { width: 132px; height: 132px; padding: 10px; }"
-        " .martita-duo-halo img { max-height: 102px; }"
-        " .martita-duo-seal { width: 50px; height: 50px; left: -8px; top: 2px; }"
-        " .martita-duo-seal-top { font-size: 0.46rem; }"
-        " .martita-duo-seal-val { font-size: 0.84rem; }"
-        " .martita-duo-right-content { padding: 0.85rem 0.35rem 0.85rem 0.9rem; gap: 0.28rem; }"
+        " .martita-duo-left-box, .martita-duo-right-box { min-height: 215px; height: 215px; }"
+        " .martita-duo-slide { padding: 0.9rem 0.9rem 0.9rem 1.1rem; gap: 0.35rem; }"
+        " .martita-duo-slide-left { width: 53%; max-width: 53%; flex: 0 0 53%; padding-right: 0.5rem; }"
+        " .martita-duo-tag { font-size: 0.62rem; }"
+        " .martita-duo-title { font-size: 0.96rem; line-height: 1.18; }"
+        " .martita-duo-price-now { font-size: 1.38rem; }"
+        " .martita-duo-price-old { font-size: 0.8rem; }"
+        " .martita-duo-meta { font-size: 0.68rem; }"
+        " .martita-duo-slide-right { padding-left: 0.35rem; }"
+        " .martita-duo-halo { width: 126px; height: 126px; padding: 10px; }"
+        " .martita-duo-halo img { max-height: 98px; }"
+        " .martita-duo-seal { width: 48px; height: 48px; left: -8px; top: 2px; }"
+        " .martita-duo-seal-top { font-size: 0.44rem; }"
+        " .martita-duo-seal-val { font-size: 0.82rem; }"
+        " .martita-duo-right-content { padding: 0.9rem 0.35rem 0.9rem 0.95rem; gap: 0.28rem; }"
         " .martita-duo-right-tag { font-size: 0.62rem; }"
-        " .martita-duo-right-title { font-size: 0.96rem; }"
-        " .martita-duo-right-sub { font-size: 0.7rem; }"
+        " .martita-duo-right-title { font-size: 1.0rem; }"
+        " .martita-duo-right-sub { font-size: 0.72rem; }"
         " .martita-duo-right-media { padding: 0.35rem 0.45rem 0.35rem 0; }"
         " .martita-duo-right-media img { max-height: 180px; }"
         "}"
         "@media (max-width: 767px) {"
         ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) { flex-direction: column !important; flex-wrap: nowrap !important; gap: 0.9rem !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) > div[data-testid="stColumn"] { flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important; min-width: 100% !important; }'
-        " .martita-duo-left-box { min-height: 215px; }"
-        " .martita-duo-right-box { min-height: 195px; }"
+        " .martita-duo-left-box, .martita-duo-right-box { min-height: 210px; height: auto; }"
         " .martita-duo-slide { padding: 0.9rem 0.75rem 0.9rem 0.95rem; gap: 0.35rem; }"
-        " .martita-duo-slide-left { width: 54%; max-width: 54%; flex: 0 0 54%; padding-right: 0.45rem; }"
+        " .martita-duo-slide-left { width: 53%; max-width: 53%; flex: 0 0 53%; padding-right: 0.45rem; }"
         " .martita-duo-tag { font-size: 0.61rem; }"
         " .martita-duo-title { font-size: 0.96rem; line-height: 1.18; }"
         " .martita-duo-price-now { font-size: 1.38rem; }"
@@ -1284,7 +1309,7 @@ def pagina_tienda():
     )
     st.markdown(duo_css, unsafe_allow_html=True)
 
-    col_duo_izq, col_duo_der = st.columns([2, 1], gap="medium")
+    col_duo_izq, col_duo_der = st.columns([1.35, 1], gap="medium")
 
     with col_duo_izq:
         if n_ofertas_duo >= 1:
