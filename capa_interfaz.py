@@ -2010,11 +2010,23 @@ border-color: #1D6517 !important;
 box-shadow: 0 0 0 1px rgba(29, 101, 23, 0.2) !important;
 }
 
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.pos-quick-marker) {
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.pos-quick-marker),
+div.st-key-pos_quick_outer_box {
 background: #F1F8EC !important;
 border: 1px solid #C5DEC0 !important;
+border-radius: 14px !important;
+padding: 0.7rem 0.85rem !important;
+gap: 0.45rem !important;
 }
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.pos-web-orders-marker) {
+div.st-key-btn_ocultar_rapidos_pos button {
+min-height: 28px !important;
+height: 28px !important;
+padding: 0 0.45rem !important;
+font-size: 0.82rem !important;
+border-radius: 8px !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.pos-web-orders-marker),
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.pos-web-orders-marker) {
 background: #F1F8EC !important;
 border: 2px solid #79B425 !important;
 box-shadow: 0 4px 14px rgba(121, 180, 37, 0.14) !important;
@@ -2208,39 +2220,71 @@ align-items: stretch !important;
 div[data-testid="stHorizontalBlock"]:has(.dash-kpi-marker) > div[data-testid="stColumn"] {
 display: flex !important;
 flex-direction: column !important;
+min-width: 0 !important;
 }
 div[data-testid="stHorizontalBlock"]:has(.dash-kpi-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"],
 div[data-testid="stHorizontalBlock"]:has(.dash-kpi-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"],
+div[data-testid="stHorizontalBlock"]:has(.dash-kpi-marker) div[data-testid="stLayoutWrapper"]:has(> div[class*="st-key-dash_kpi_card_"]),
 div[data-testid="stHorizontalBlock"]:has(.dash-kpi-marker) div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-kpi-marker) {
 height: 100% !important;
 flex: 1 1 auto !important;
 display: flex !important;
 flex-direction: column !important;
+min-width: 0 !important;
 }
+div[class*="st-key-dash_kpi_card_"],
 div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-kpi-marker) {
-min-height: 152px !important;
+display: flex !important;
+flex-direction: column !important;
+justify-content: space-between !important;
+min-height: 128px !important;
+height: 128px !important;
+padding: 0.85rem 1rem !important;
+gap: 0.2rem !important;
 background: #FFFFFF !important;
 border: 1px solid #DCE5D8 !important;
 border-radius: 14px !important;
-justify-content: space-between !important;
+box-shadow: 0 2px 8px rgba(5, 66, 4, 0.03) !important;
+box-sizing: border-box !important;
+overflow: hidden !important;
+}
+div[class*="st-key-dash_kpi_card_"] div[data-testid="stElementContainer"],
+div[class*="st-key-dash_kpi_card_"] div[data-testid="stMarkdownContainer"] {
+margin: 0 !important;
+padding: 0 !important;
+width: 100% !important;
+min-width: 0 !important;
+}
+div.st-key-btn_dash_ir_fiados,
+div.st-key-btn_dash_ir_fiados div.stButton {
+width: fit-content !important;
+margin: 0 !important;
+padding: 0 !important;
 }
 div.st-key-btn_dash_ir_fiados button {
-min-height: 28px !important;
-height: 28px !important;
-padding: 0.1rem 0.6rem !important;
+min-height: 26px !important;
+height: 26px !important;
+padding: 0.2rem 0.55rem !important;
 font-size: 0.78rem !important;
 font-weight: 700 !important;
+width: fit-content !important;
+line-height: 1.1 !important;
 background: #F1F8EC !important;
 border: 1px solid #C5DEC0 !important;
 color: #1D6517 !important;
 border-radius: 9999px !important;
-justify-content: flex-start !important;
-width: auto !important;
+justify-content: center !important;
+align-items: center !important;
+display: inline-flex !important;
+white-space: nowrap !important;
 }
 div.st-key-btn_dash_ir_fiados button p {
 color: #1D6517 !important;
 font-size: 0.78rem !important;
 font-weight: 700 !important;
+line-height: 1.1 !important;
+margin: 0 !important;
+white-space: nowrap !important;
 }
 div.st-key-btn_dash_ir_fiados button:hover {
 background: #1D6517 !important;
@@ -2255,50 +2299,117 @@ color: #FFFFFF !important;
 display: flex;
 justify-content: space-between;
 align-items: center;
-gap: 0.45rem;
-margin-bottom: 0.35rem;
+gap: 0.4rem;
+margin-bottom: 0.2rem;
 }
 .dash-kpi-title {
-font-size: 0.86rem;
+font-size: 0.85rem;
 font-weight: 700;
 color: #4B5E4A;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
 }
 .dash-kpi-pill {
-font-size: 0.73rem;
+font-size: 0.72rem;
 font-weight: 700;
-padding: 0.16rem 0.55rem;
+padding: 0.14rem 0.52rem;
 border-radius: 9999px;
 white-space: nowrap;
+flex-shrink: 0;
 }
 .dash-kpi-val {
-font-size: 1.8rem;
+font-size: 1.72rem;
 font-weight: 800;
 color: #054204;
-line-height: 1.15;
-margin: 0.15rem 0;
+line-height: 1.12;
+margin: 0;
 }
 .dash-kpi-sub {
-font-size: 0.8rem;
+display: block;
+height: 26px;
+line-height: 26px;
+font-size: 0.78rem;
 color: #5C6F5B;
-margin-top: 0.35rem;
-line-height: 1.3;
+margin: 0;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
 }
 
-/* Tarjetas POS */
-.pos-quick-card {
-background: #FFFFFF;
-border: 1px solid #DCE5D8;
-border-radius: 12px;
-padding: 0.5rem 0.4rem;
-text-align: center;
-margin-bottom: 0.35rem;
+/* Tarjetas POS: Productos Más Comprados (1 toque) unificadas */
+div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) {
+display: flex !important;
+flex-direction: row !important;
+align-items: stretch !important;
+gap: 0.5rem !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] {
+flex: 1 1 0 !important;
+min-width: 0 !important;
+display: flex !important;
+flex-direction: column !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"],
+div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"],
+div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) div[data-testid="stLayoutWrapper"]:has(> div[class*="st-key-pos_quick_wrap_"]) {
+width: 100% !important;
+min-width: 0 !important;
+max-width: 100% !important;
+}
+div[class*="st-key-pos_quick_wrap_"] {
+position: relative !important;
+background: #FFFFFF !important;
+border: 1px solid #DCE5D8 !important;
+border-radius: 12px !important;
+padding: 0.48rem 0.42rem 0.38rem 0.42rem !important;
+gap: 0.18rem !important;
+height: 118px !important;
+min-height: 118px !important;
+max-height: 118px !important;
+width: 100% !important;
+min-width: 0 !important;
+display: flex !important;
+flex-direction: column !important;
+justify-content: space-between !important;
+align-items: center !important;
+box-sizing: border-box !important;
+overflow: hidden !important;
+box-shadow: 0 1px 4px rgba(5, 66, 4, 0.04) !important;
+transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease !important;
+cursor: pointer !important;
+}
+div[class*="st-key-pos_quick_wrap_"]:hover {
+background: #F1F8EC !important;
+border-color: #1D6517 !important;
+transform: translateY(-1px) !important;
+}
+div[class*="st-key-pos_quick_wrap_"] div[data-testid="stElementContainer"],
+div[class*="st-key-pos_quick_wrap_"] div[data-testid="stMarkdownContainer"],
+div[class*="st-key-pos_quick_wrap_"] div.stButton {
+position: static !important;
+width: 100% !important;
+min-width: 0 !important;
+max-width: 100% !important;
+margin: 0 !important;
+padding: 0 !important;
+}
+.pos-quick-top {
+width: 100%;
+min-width: 0;
+max-width: 100%;
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 0.22rem;
 }
 .pos-quick-img {
-height: 54px;
+height: 52px;
+width: 100%;
 display: flex;
 align-items: center;
 justify-content: center;
-margin-bottom: 0.3rem;
+margin: 0;
 }
 .pos-quick-img img {
 max-height: 50px;
@@ -2306,12 +2417,160 @@ max-width: 100%;
 object-fit: contain;
 }
 .pos-quick-name {
+display: block;
+width: 100%;
+max-width: 100%;
 font-size: 0.76rem;
 font-weight: 700;
 color: #054204;
+line-height: 1.25;
+text-align: center;
 white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
+}
+div[class*="st-key-btn_pos_quick_"] button,
+div[class*="st-key-btn_pos_quick_"] button[kind="secondary"],
+div[class*="st-key-btn_pos_quick_"] button[data-testid="stBaseButton-secondary"] {
+position: static !important;
+background: transparent !important;
+background-color: transparent !important;
+border: none !important;
+box-shadow: none !important;
+border-radius: 0 !important;
+min-height: 22px !important;
+height: 22px !important;
+padding: 0 !important;
+margin: 0 !important;
+width: 100% !important;
+display: flex !important;
+align-items: center !important;
+justify-content: center !important;
+}
+div[class*="st-key-btn_pos_quick_"] button::after {
+content: "" !important;
+position: absolute !important;
+inset: 0 !important;
+z-index: 2 !important;
+background: transparent !important;
+}
+div[class*="st-key-btn_pos_quick_"] button:hover,
+div[class*="st-key-btn_pos_quick_"] button:focus,
+div[class*="st-key-btn_pos_quick_"] button:active {
+background: transparent !important;
+background-color: transparent !important;
+border: none !important;
+box-shadow: none !important;
+}
+div[class*="st-key-btn_pos_quick_"] button p {
+font-family: 'Outfit', sans-serif !important;
+font-size: 0.9rem !important;
+font-weight: 800 !important;
+color: #1D6517 !important;
+line-height: 1.1 !important;
+margin: 0 !important;
+white-space: nowrap !important;
+}
+
+/* Carrito de Venta POS compacto (- 1 + 🗑️) */
+div.st-key-pos_cart_items_list {
+gap: 0 !important;
+}
+div[data-testid="stLayoutWrapper"]:has(> div[class*="st-key-pos_cart_row_"]) {
+margin-bottom: 0.3rem !important;
+}
+div[class*="st-key-pos_cart_row_"] {
+background: #F8FAF7 !important;
+border: 1px solid #DCE5D8 !important;
+border-radius: 10px !important;
+padding: 0.35rem 0.55rem !important;
+margin-bottom: 0 !important;
+gap: 0 !important;
+}
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] {
+gap: 0.25rem !important;
+align-items: center !important;
+}
+div[class*="st-key-pos_cart_row_"] div[data-testid="stColumn"] {
+min-width: 0 !important;
+}
+div[class*="st-key-pos_cart_row_"] div[data-testid="stElementContainer"],
+div[class*="st-key-pos_cart_row_"] div[data-testid="stMarkdownContainer"],
+div[class*="st-key-pos_cart_row_"] div.stButton {
+margin: 0 !important;
+padding: 0 !important;
+}
+.pos-cart-info {
+width: 100%;
+min-width: 0;
+}
+.pos-cart-info-top {
+display: flex;
+justify-content: space-between;
+align-items: baseline;
+gap: 0.35rem;
+min-width: 0;
+}
+.pos-cart-name {
+font-size: 0.82rem;
+font-weight: 700;
+color: #054204;
+line-height: 1.15;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+min-width: 0;
+flex: 1 1 auto;
+}
+.pos-cart-sub {
+font-size: 0.84rem;
+font-weight: 800;
+color: #1D6517;
+line-height: 1.15;
+white-space: nowrap;
+flex-shrink: 0;
+}
+.pos-cart-meta {
+font-size: 0.71rem;
+color: #4B5E4A;
+line-height: 1.15;
+margin-top: 0.08rem;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+.pos-cart-qty {
+height: 26px;
+min-height: 26px;
+line-height: 24px;
+text-align: center;
+font-weight: 800;
+font-size: 0.82rem;
+color: #054204;
+background: #FFFFFF;
+border: 1px solid #DCE5D8;
+border-radius: 7px;
+padding: 0 0.25rem;
+box-sizing: border-box;
+}
+div[class*="st-key-pos_cart_dec_"] button,
+div[class*="st-key-pos_cart_inc_"] button,
+div[class*="st-key-pos_cart_rm_"] button {
+height: 26px !important;
+min-height: 26px !important;
+max-height: 26px !important;
+padding: 0 0.35rem !important;
+font-size: 0.82rem !important;
+line-height: 1 !important;
+border-radius: 7px !important;
+min-width: 0 !important;
+}
+div[class*="st-key-pos_cart_dec_"] button p,
+div[class*="st-key-pos_cart_inc_"] button p,
+div[class*="st-key-pos_cart_rm_"] button p {
+font-size: 0.82rem !important;
+line-height: 1 !important;
+margin: 0 !important;
 }
 .pos-prod-card {
 background: #FFFFFF;
@@ -2486,12 +2745,14 @@ div.st-key-dash_periodo_sel div[role="radiogroup"] > label:has(input:checked) p 
 color: #FFFFFF !important;
 font-weight: 800 !important;
 }
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div {
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div,
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div {
 background-color: #E7EFE3 !important;
 border-radius: 9999px !important;
 height: 11px !important;
 }
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div > div {
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div > div,
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.dash-meta-prog) div[data-testid="stProgress"] > div > div > div {
 background: linear-gradient(90deg, #1D6517 0%, #79B425 100%) !important;
 border-radius: 9999px !important;
 }
@@ -2576,6 +2837,19 @@ flex-direction: row !important;
 flex-wrap: nowrap !important;
 align-items: center !important;
 gap: 0.35rem !important;
+}
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] {
+gap: 0.2rem !important;
+}
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:first-child {
+flex: 1 1 auto !important;
+min-width: 0 !important;
+}
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(n+2) {
+flex: 0 0 30px !important;
+width: 30px !important;
+max-width: 30px !important;
+min-width: 28px !important;
 }
 div.st-key-dash_periodo_sel div[role="radiogroup"] {
 flex-wrap: wrap !important;
@@ -2804,12 +3078,12 @@ overflow-x: auto !important;
             )
 
             if st.session_state.ver_rapidos_pos:
-                with st.container(border=True):
-                    st.markdown('<div class="pos-quick-marker" style="display:none;"></div>', unsafe_allow_html=True)
+                with st.container(border=True, key="pos_quick_outer_box"):
                     cq_t, cq_x = st.columns([5.2, 0.8], vertical_alignment="center")
                     with cq_t:
                         st.markdown(
                             '<div class="pos-keep-row" style="font-size:0.92rem; font-weight:800; color:#054204;">'
+                            '<span class="pos-quick-marker" style="display:none;"></span>'
                             '⚡ Productos Más Comprados <span style="font-weight:500; color:#4B5E4A;">(1 toque)</span>'
                             '</div>',
                             unsafe_allow_html=True,
@@ -2854,7 +3128,7 @@ overflow-x: auto !important;
                             vistos_cod.add(c_r)
 
                     if rapidos_list:
-                        q_cols = st.columns(len(rapidos_list))
+                        q_cols = st.columns(len(rapidos_list), gap="small")
                         for idx_q, pq in enumerate(rapidos_list):
                             q_cod = str(pq.get("codigo", "")).strip()
                             q_nom = str(pq.get("nombre", "Producto")).strip()
@@ -2864,24 +3138,24 @@ overflow-x: auto !important;
                             q_pfin = round(q_pbase * 0.80, 2) if 0 <= q_dias <= 10 else round(q_pbase, 2)
                             q_img_url = str(pq.get("imagen_url") or "").strip()
                             q_b64 = obtener_imagen_recortada_b64(q_img_url) if q_img_url else None
-                            q_nom_corto = (q_nom[:15] + "…") if len(q_nom) > 15 else q_nom
                             q_media = (
                                 f'<img src="{q_b64}" alt="{html.escape(q_nom)}">'
                                 if q_b64
                                 else f'<span style="font-size:1.75rem;">{IMAGENES_CATEGORIAS.get(q_cat, "📦")}</span>'
                             )
+                            q_row_marker = '<span class="pos-quick-row-marker" style="display:none;"></span>' if idx_q == 0 else ""
                             with q_cols[idx_q]:
-                                if idx_q == 0:
-                                    st.markdown('<div class="pos-quick-row-marker" style="display:none;"></div>', unsafe_allow_html=True)
-                                st.markdown(
-                                    f'<div class="pos-quick-card">'
-                                    f'<div class="pos-quick-img">{q_media}</div>'
-                                    f'<div class="pos-quick-name" title="{html.escape(q_nom)}">{html.escape(q_nom_corto)}</div>'
-                                    f'</div>',
-                                    unsafe_allow_html=True,
-                                )
-                                if st.button(f"S/ {q_pfin:.2f}", key=f"btn_pos_quick_{idx_q}_{q_cod}", use_container_width=True):
-                                    _agregar_a_carrito_pos(pq)
+                                with st.container(border=True, key=f"pos_quick_wrap_{idx_q}_{q_cod}"):
+                                    st.markdown(
+                                        f'<div class="pos-quick-top" title="{html.escape(q_nom)}">'
+                                        f'{q_row_marker}'
+                                        f'<div class="pos-quick-img">{q_media}</div>'
+                                        f'<div class="pos-quick-name">{html.escape(q_nom)}</div>'
+                                        f'</div>',
+                                        unsafe_allow_html=True,
+                                    )
+                                    if st.button(f"S/ {q_pfin:.2f}", key=f"btn_pos_quick_{idx_q}_{q_cod}", use_container_width=True):
+                                        _agregar_a_carrito_pos(pq)
                     else:
                         st.info("No hay productos disponibles en stock para acceso rápido.")
             else:
@@ -3029,53 +3303,60 @@ overflow-x: auto !important;
                         unsafe_allow_html=True,
                     )
                 else:
-                    for idx_c, it_c in enumerate(st.session_state.carrito_pos):
-                        c_cod = it_c["codigo"]
-                        c_nom = it_c["nombre"]
-                        c_cant = int(it_c["cantidad"])
-                        c_pu = float(it_c["precio_unit"])
-                        c_max = int(it_c.get("stock_max", 0))
-                        c_sub = round(c_cant * c_pu, 2)
-                        aviso_stk = (
-                            f' <span style="color:#BE123C; font-size:0.75rem;">(Disp: {c_max})</span>'
-                            if c_cant > c_max
-                            else ""
-                        )
-                        st.markdown(
-                            f'<div style="background:#F8FAF7; border:1px solid #DCE5D8; border-radius:10px; padding:0.55rem 0.7rem; margin-bottom:0.35rem;">'
-                            f'<div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">'
-                            f'<span style="font-size:0.86rem; font-weight:700; color:#054204;">{html.escape(c_nom)}{aviso_stk}</span>'
-                            f'<span class="adm-outfit" style="font-size:0.92rem; font-weight:800; color:#1D6517;">S/ {c_sub:.2f}</span>'
-                            f'</div>'
-                            f'<div style="font-size:0.75rem; color:#4B5E4A;">S/ {c_pu:.2f} c/u • Código {html.escape(c_cod)}</div>'
-                            f'</div>',
-                            unsafe_allow_html=True,
-                        )
-                        b1, b2, b3, b4 = st.columns([1, 0.8, 1, 1])
-                        with b1:
-                            st.markdown('<div class="pos-keep-row" style="display:none;"></div>', unsafe_allow_html=True)
-                            if st.button("➖", key=f"pos_cart_dec_{idx_c}_{c_cod}", use_container_width=True):
-                                if c_cant > 1:
-                                    it_c["cantidad"] -= 1
-                                else:
-                                    st.session_state.carrito_pos.pop(idx_c)
-                                st.rerun()
-                        with b2:
-                            st.markdown(
-                                f'<div class="adm-outfit" style="text-align:center; font-weight:800; font-size:0.95rem; color:#054204; padding-top:0.65rem;">{c_cant}</div>',
-                                unsafe_allow_html=True,
+                    with st.container(key="pos_cart_items_list"):
+                        for idx_c, it_c in enumerate(st.session_state.carrito_pos):
+                            c_cod = it_c["codigo"]
+                            c_nom = it_c["nombre"]
+                            c_cant = int(it_c["cantidad"])
+                            c_pu = float(it_c["precio_unit"])
+                            c_max = int(it_c.get("stock_max", 0))
+                            c_sub = round(c_cant * c_pu, 2)
+                            aviso_stk = (
+                                f' <span style="color:#BE123C; font-size:0.72rem;">(Disp: {c_max})</span>'
+                                if c_cant > c_max
+                                else ""
                             )
-                        with b3:
-                            if st.button("➕", key=f"pos_cart_inc_{idx_c}_{c_cod}", use_container_width=True):
-                                if c_cant + 1 <= c_max:
-                                    it_c["cantidad"] += 1
-                                    st.rerun()
-                                else:
-                                    st.toast(f"Stock máximo: {c_max} unid.", icon="⚠️")
-                        with b4:
-                            if st.button("🗑️", key=f"pos_cart_rm_{idx_c}_{c_cod}", use_container_width=True):
-                                st.session_state.carrito_pos.pop(idx_c)
-                                st.rerun()
+                            with st.container(border=True, key=f"pos_cart_row_{idx_c}_{c_cod}"):
+                                c_info, c_dec, c_qty, c_inc, c_rm = st.columns(
+                                    [2.6, 0.5, 0.5, 0.5, 0.5],
+                                    gap="small",
+                                    vertical_alignment="center",
+                                )
+                                with c_info:
+                                    st.markdown(
+                                        f'<div class="pos-cart-info">'
+                                        f'<span class="pos-keep-row" style="display:none;"></span>'
+                                        f'<div class="pos-cart-info-top">'
+                                        f'<span class="pos-cart-name" title="{html.escape(c_nom)}">{html.escape(c_nom)}{aviso_stk}</span>'
+                                        f'<span class="adm-outfit pos-cart-sub">S/ {c_sub:.2f}</span>'
+                                        f'</div>'
+                                        f'<div class="pos-cart-meta">S/ {c_pu:.2f} c/u • {html.escape(c_cod)}</div>'
+                                        f'</div>',
+                                        unsafe_allow_html=True,
+                                    )
+                                with c_dec:
+                                    if st.button("-", key=f"pos_cart_dec_{idx_c}_{c_cod}", use_container_width=True):
+                                        if c_cant > 1:
+                                            it_c["cantidad"] -= 1
+                                        else:
+                                            st.session_state.carrito_pos.pop(idx_c)
+                                        st.rerun()
+                                with c_qty:
+                                    st.markdown(
+                                        f'<div class="adm-outfit pos-cart-qty">{c_cant}</div>',
+                                        unsafe_allow_html=True,
+                                    )
+                                with c_inc:
+                                    if st.button("+", key=f"pos_cart_inc_{idx_c}_{c_cod}", use_container_width=True):
+                                        if c_cant + 1 <= c_max:
+                                            it_c["cantidad"] += 1
+                                            st.rerun()
+                                        else:
+                                            st.toast(f"Stock máximo: {c_max} unid.", icon="⚠️")
+                                with c_rm:
+                                    if st.button("🗑️", key=f"pos_cart_rm_{idx_c}_{c_cod}", use_container_width=True):
+                                        st.session_state.carrito_pos.pop(idx_c)
+                                        st.rerun()
 
                 st.markdown(
                     f'<div style="border-top:1px solid #DCE5D8; padding-top:0.55rem; margin-top:0.35rem;">'
@@ -3589,33 +3870,40 @@ overflow-x: auto !important;
         # 2. Fila de 4 Tarjetas KPI con altura visual igualada
         k1, k2, k3, k4 = st.columns(4, gap="medium")
         with k1:
-            with st.container(border=True):
-                st.markdown('<div class="dash-kpi-marker" style="display:none;"></div>', unsafe_allow_html=True)
+            with st.container(border=True, key="dash_kpi_card_1"):
+                sub_k1 = f"💵 Efec: S/ {efec_periodo:,.2f} • 📱 Yape: S/ {yape_periodo:,.2f}"
                 st.markdown(
+                    f'<span class="dash-kpi-marker" style="display:none;"></span>'
                     f'<div class="dash-kpi-head">'
                     f'<span class="dash-kpi-title">Vendido ({html.escape(etiqueta_per)})</span>'
                     f'<span class="dash-kpi-pill" style="background:#E7EFE3; color:#1D6517;">{num_ventas} ventas</span>'
                     f'</div>'
-                    f'<div class="dash-kpi-val">S/ {vendido_periodo:,.2f}</div>'
-                    f'<div class="dash-kpi-sub">💵 Efec: S/ {efec_periodo:,.2f} • 📱 Yape: S/ {yape_periodo:,.2f}</div>',
+                    f'<div class="dash-kpi-val">S/ {vendido_periodo:,.2f}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    f'<div class="dash-kpi-sub" title="{html.escape(sub_k1)}">{html.escape(sub_k1)}</div>',
                     unsafe_allow_html=True,
                 )
         with k2:
-            with st.container(border=True):
-                st.markdown('<div class="dash-kpi-marker" style="display:none;"></div>', unsafe_allow_html=True)
+            with st.container(border=True, key="dash_kpi_card_2"):
                 st.markdown(
+                    f'<span class="dash-kpi-marker" style="display:none;"></span>'
                     f'<div class="dash-kpi-head">'
                     f'<span class="dash-kpi-title">Ganancia Limpia</span>'
                     f'<span class="dash-kpi-pill" style="background:#F1F8EC; color:#1D6517; border:1px solid #D4E8B8;">{margen_pct:.1f}% margen</span>'
                     f'</div>'
-                    f'<div class="dash-kpi-val" style="color:#1D6517;">S/ {ganancia_limpia:,.2f}</div>'
-                    f'<div class="dash-kpi-sub">Utilidad neta descontando costo</div>',
+                    f'<div class="dash-kpi-val" style="color:#1D6517;">S/ {ganancia_limpia:,.2f}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div class="dash-kpi-sub">Utilidad neta descontando costo</div>',
                     unsafe_allow_html=True,
                 )
         with k3:
-            with st.container(border=True):
-                st.markdown('<div class="dash-kpi-marker" style="display:none;"></div>', unsafe_allow_html=True)
+            with st.container(border=True, key="dash_kpi_card_3"):
                 st.markdown(
+                    f'<span class="dash-kpi-marker" style="display:none;"></span>'
                     f'<div class="dash-kpi-head">'
                     f'<span class="dash-kpi-title">Por Cobrar (Fiados)</span>'
                     f'<span class="dash-kpi-pill" style="background:#FEF3C7; color:#B45309;">{num_clientes_fiado} vecinos</span>'
@@ -3627,14 +3915,17 @@ overflow-x: auto !important;
                     st.session_state._admin_vista_pendiente = "fiados"
                     st.rerun()
         with k4:
-            with st.container(border=True):
-                st.markdown('<div class="dash-kpi-marker" style="display:none;"></div>', unsafe_allow_html=True)
+            with st.container(border=True, key="dash_kpi_card_4"):
                 st.markdown(
+                    f'<span class="dash-kpi-marker" style="display:none;"></span>'
                     f'<div class="dash-kpi-head">'
                     f'<span class="dash-kpi-title">Ticket Promedio</span>'
                     f'<span class="dash-kpi-pill" style="background:#F1F5F9; color:#475569;">Por boleta</span>'
                     f'</div>'
-                    f'<div class="dash-kpi-val">S/ {ticket_prom:,.2f}</div>'
+                    f'<div class="dash-kpi-val">S/ {ticket_prom:,.2f}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
                     f'<div class="dash-kpi-sub">{num_ventas} ventas registradas</div>',
                     unsafe_allow_html=True,
                 )
