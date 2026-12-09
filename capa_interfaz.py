@@ -2739,19 +2739,10 @@ white-space: nowrap !important;
 /* Distribución principal POS en escritorio (>1024px): proporción equilibrada 2.0:1 sin aplastar ni recortar */
 @media (min-width: 1025px) {
 div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] .st-key-pos_cart_outer_box) {
-display: flex !important;
-flex-direction: row !important;
-flex-wrap: nowrap !important;
 align-items: flex-start !important;
-gap: 1rem !important;
 }
-div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] .st-key-pos_cart_outer_box) > div[data-testid="stColumn"]:nth-child(1) {
-flex: 2 1 0% !important;
+div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] .st-key-pos_cart_outer_box) > div[data-testid="stColumn"] {
 min-width: 0 !important;
-}
-div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] .st-key-pos_cart_outer_box) > div[data-testid="stColumn"]:nth-child(2) {
-flex: 1 1 0% !important;
-min-width: 280px !important;
 }
 }
 @media (min-width: 768px) and (max-width: 1024px) {
@@ -2851,8 +2842,8 @@ gap: 0.45rem;
 min-width: 0;
 }
 .pos-cart-name {
-font-size: 0.85rem;
-font-weight: 700;
+font-size: 0.98rem !important;
+font-weight: 700 !important;
 color: #054204;
 line-height: 1.24;
 display: -webkit-box;
@@ -2864,22 +2855,26 @@ min-width: 0;
 flex: 1 1 auto;
 }
 .pos-cart-meta {
-font-size: 0.74rem;
+font-size: 0.88rem !important;
 font-weight: 500;
 color: #5C6F5B;
-line-height: 1.2;
-margin-top: 0.1rem;
+line-height: 1.25;
+margin-top: 0.12rem;
 white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
 }
 .pos-cart-sub {
-font-size: 0.86rem;
+font-size: 0.98rem !important;
 font-weight: 800;
 color: #054204;
-line-height: 1.2;
+line-height: 1.24;
 white-space: nowrap;
 flex-shrink: 0;
+}
+.pos-cart-total {
+font-size: 1.35rem !important;
+font-weight: 800 !important;
 }
 .pos-cart-qty {
 height: 30px !important;
@@ -2890,7 +2885,7 @@ align-items: center !important;
 justify-content: center !important;
 text-align: center !important;
 font-weight: 800 !important;
-font-size: 0.92rem !important;
+font-size: 0.96rem !important;
 color: #054204 !important;
 background: transparent !important;
 border: none !important;
@@ -2909,7 +2904,7 @@ background-color: #F1F8EC !important;
 color: #1D6517 !important;
 border: 1px solid #8BBF58 !important;
 font-weight: 800 !important;
-font-size: 1.05rem !important;
+font-size: 1.1rem !important;
 min-height: 30px !important;
 height: 30px !important;
 max-height: 30px !important;
@@ -2948,7 +2943,7 @@ div[class*="st-key-pos_cart_inc_"] button span {
 color: #1D6517 !important;
 fill: #1D6517 !important;
 font-weight: 800 !important;
-font-size: 1.05rem !important;
+font-size: 1.1rem !important;
 line-height: 1 !important;
 margin: 0 !important;
 padding: 0 !important;
@@ -3112,7 +3107,7 @@ max-width: 100%;
 object-fit: contain;
 }
 .pos-prod-name {
-font-size: 1rem !important;
+font-size: 1.02rem !important;
 font-weight: 700 !important;
 color: #054204;
 line-height: 1.25 !important;
@@ -3134,7 +3129,7 @@ gap: 0.24rem;
 min-width: 0;
 }
 .pos-prod-price {
-font-size: 1.06rem !important;
+font-size: 1.1rem !important;
 font-weight: 800 !important;
 color: #1D6517;
 white-space: nowrap;
@@ -3987,7 +3982,7 @@ overflow-x: auto !important;
                                 )
                                 b1, b2, b3, b4 = st.columns([1, 0.85, 1, 1], gap="small", vertical_alignment="center")
                                 with b1:
-                                    if st.button("-", key=f"pos_cart_dec_{idx_c}_{c_cod}"):
+                                    if st.button(r"\-", key=f"pos_cart_dec_{idx_c}_{c_cod}"):
                                         if c_cant > 1:
                                             it_c["cantidad"] -= 1
                                         else:
@@ -4000,7 +3995,7 @@ overflow-x: auto !important;
                                         unsafe_allow_html=True,
                                     )
                                 with b3:
-                                    if st.button("+", key=f"pos_cart_inc_{idx_c}_{c_cod}"):
+                                    if st.button(r"\+", key=f"pos_cart_inc_{idx_c}_{c_cod}"):
                                         if c_cant + 1 <= c_max:
                                             it_c["cantidad"] += 1
                                             st.rerun()
@@ -4017,8 +4012,8 @@ overflow-x: auto !important;
                     f'<span>Subtotal</span><span>S/ {total_pos:,.2f}</span>'
                     f'</div>'
                     f'<div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:0.65rem;">'
-                    f'<span class="adm-outfit" style="font-size:1.05rem; font-weight:800; color:#054204;">TOTAL</span>'
-                    f'<span class="pos-cart-total" style="font-size:1.42rem; font-weight:900; color:#1D6517; white-space:nowrap;">S/ {total_pos:,.2f}</span>'
+                    f'<span class="adm-outfit" style="font-size:1.35rem; font-weight:800; color:#054204;">TOTAL</span>'
+                    f'<span class="pos-cart-total" style="font-size:1.35rem; font-weight:800; color:#1D6517; white-space:nowrap;">S/ {total_pos:,.2f}</span>'
                     f'</div>'
                     f'</div>',
                     unsafe_allow_html=True,
