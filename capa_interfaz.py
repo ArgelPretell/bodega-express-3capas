@@ -17,7 +17,7 @@ import capa_negocio as negocio
 negocio.iniciar_sistema()
 
 st.set_page_config(
-    page_title="MINIMARKET MARTITA",
+    page_title="MINIMARKET MARTHITA",
     page_icon="🏪",
     layout="wide",
 )
@@ -131,7 +131,7 @@ def _generar_comprobante_pedido(p_info: dict) -> str:
 
     pago_extra = ""
     if metodo_pago.lower() == "yape":
-        pago_extra += "\nYape Tienda  : 959 330 961 — Minimarket Martita"
+        pago_extra += "\nYape Tienda  : 959 330 961 — Minimarket Marthita"
         if codigo_yape:
             pago_extra += f"\nOp. Yape     : {codigo_yape}"
     elif billete_pago > 0:
@@ -139,7 +139,7 @@ def _generar_comprobante_pedido(p_info: dict) -> str:
 
     return (
         f"================================================\n"
-        f"MINIMARKET MARTITA — {DIRECCION_OFICIAL}\n"
+        f"MINIMARKET MARTHITA — {DIRECCION_OFICIAL}\n"
         f"COMPROBANTE DE RESERVA WEB\n"
         f"================================================\n"
         f"Reserva N°   : #{p_info.get('id', '')}\n"
@@ -453,7 +453,7 @@ def _generar_texto_boleta(boleta: dict) -> str:
 
     return (
         f"================================================\n"
-        f"MINIMARKET MARTITA — {DIRECCION_OFICIAL}\n"
+        f"MINIMARKET MARTHITA — {DIRECCION_OFICIAL}\n"
         f"BOLETA DE VENTA\n"
         f"================================================\n"
         f"Boleta N°    : {boleta.get('numero_boleta', '')}\n"
@@ -606,7 +606,7 @@ font-family: 'Outfit', sans-serif;
 html, body, .stApp, div[data-testid="stAppViewContainer"],
 section.main, section[data-testid="stMain"],
 .main .block-container, .block-container, div[data-testid="stMainBlockContainer"] {
-overflow-x: hidden !important;
+overflow-x: clip !important;
 max-width: 100% !important;
 box-sizing: border-box !important;
 }
@@ -790,18 +790,18 @@ def pagina_tienda():
         '}'
         '/* Celular (<=767px) — Referencia visual móvil tienda */'
         '@media (max-width: 767px) {'
-        ' html, body, .stApp, div[data-testid="stAppViewContainer"], section.main, section[data-testid="stMain"], .main .block-container, .block-container, div[data-testid="stMainBlockContainer"] { width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; overflow-x: hidden !important; box-sizing: border-box !important; }'
+        ' html, body, .stApp, div[data-testid="stAppViewContainer"], section.main, section[data-testid="stMain"], .main .block-container, .block-container, div[data-testid="stMainBlockContainer"] { width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; overflow-x: clip !important; box-sizing: border-box !important; }'
         ' .block-container, div[data-testid="stMainBlockContainer"] { padding-top: 0 !important; padding-left: 0.65rem !important; padding-right: 0.65rem !important; }'
         ' section[data-testid="stMain"] div[data-testid="stVerticalBlock"], section[data-testid="stMain"] div[data-testid="stElementContainer"], section[data-testid="stMain"] div[data-testid="stLayoutWrapper"], section[data-testid="stMain"] div[data-testid="stMarkdownContainer"] { max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }'
-        ' [data-testid="stHorizontalBlock"] { flex-direction: column !important; width: 100% !important; max-width: 100% !important; gap: 0.65rem !important; box-sizing: border-box !important; }'
+        ' [data-testid="stHorizontalBlock"] { flex-direction: column !important; width: 100% !important; max-width: 100% !important; gap: 0.65rem !important; box-sizing: border-box !important; margin-left: 0 !important; margin-right: 0 !important; }'
         ' [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { width: 100% !important; flex: 0 0 auto !important; height: auto !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }'
-        ' .top-green-bar { width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; box-sizing: border-box !important; border-radius: 10px !important; margin-top: 0.35rem !important; margin-bottom: 0.6rem !important; font-size: 0.74rem !important; height: auto !important; min-height: 34px !important; padding: 0.4rem 0.65rem !important; white-space: normal !important; line-height: 1.25 !important; overflow-wrap: break-word !important; }'
+        ' .top-green-bar { width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; box-sizing: border-box !important; overflow-x: clip !important; border-radius: 10px !important; margin-top: 0.35rem !important; margin-bottom: 0.6rem !important; font-size: 0.74rem !important; height: auto !important; min-height: 34px !important; padding: 0.4rem 0.65rem !important; white-space: normal !important; line-height: 1.25 !important; overflow-wrap: break-word !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(.brand-title) { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: stretch !important; justify-content: space-between !important; row-gap: 0 !important; column-gap: 0.5rem !important; width: 100% !important; max-width: 100% !important; margin-bottom: 0 !important; overflow: visible !important; position: relative !important; z-index: 900 !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(1) { order: 1 !important; flex: 0 0 100% !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin-bottom: 0 !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(1) { order: 1 !important; flex: 0 0 100% !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin-bottom: 0.65rem !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(2) { order: 2 !important; flex: 1 1 calc(50% - 0.25rem) !important; width: calc(50% - 0.25rem) !important; max-width: calc(50% - 0.25rem) !important; min-width: 0 !important; margin-bottom: 0.75rem !important; display: flex !important; align-items: stretch !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(4) { order: 3 !important; flex: 1 1 calc(50% - 0.25rem) !important; width: calc(50% - 0.25rem) !important; max-width: calc(50% - 0.25rem) !important; min-width: 0 !important; margin-bottom: 0.75rem !important; display: flex !important; align-items: stretch !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(3) { order: 4 !important; flex: 0 0 100% !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin-top: 0 !important; margin-bottom: 0.85rem !important; overflow: visible !important; position: relative !important; z-index: 999 !important; }'
-        ' .brand-logo-wrap { display: flex !important; align-items: center !important; gap: 0.55rem !important; width: 100% !important; max-width: 100% !important; white-space: normal !important; min-width: 0 !important; margin-bottom: 0.75rem !important; box-sizing: border-box !important; }'
+        ' .brand-logo-wrap { display: flex !important; align-items: center !important; gap: 0.55rem !important; width: 100% !important; max-width: 100% !important; white-space: normal !important; min-width: 0 !important; margin-bottom: 0 !important; box-sizing: border-box !important; }'
         ' .brand-text-col { min-width: 0 !important; flex: 1 1 auto !important; }'
         ' .brand-logo-icon { width: 38px !important; height: 38px !important; max-width: 38px !important; font-size: 1.2rem !important; border-radius: 10px !important; }'
         ' .brand-title { font-size: 1.08rem !important; line-height: 1.12 !important; white-space: normal !important; }'
@@ -814,22 +814,23 @@ def pagina_tienda():
         ' div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) input { font-size: 0.85rem !important; padding-left: 0.75rem !important; padding-right: 0.75rem !important; }'
         ' div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-testid="stLayoutWrapper"]:has(.st-key-tienda_search_dropdown), div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-testid="stElementContainer"]:has(.st-key-tienda_search_dropdown), div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-tienda_search_dropdown) { height: 0 !important; min-height: 0 !important; max-height: 0 !important; flex: 0 0 0px !important; margin: 0 !important; padding: 0 !important; border: none !important; overflow: visible !important; position: relative !important; z-index: 9999 !important; }'
         ' div.st-key-tienda_search_dropdown { position: absolute !important; top: 4px !important; left: 0 !important; right: 0 !important; width: 100% !important; max-width: 100% !important; z-index: 9999 !important; }'
-        ' div[data-testid="stElementContainer"]:has(.martita-hero-wrap) { width: 100% !important; max-width: 100% !important; margin-bottom: 0 !important; }'
-        ' .martita-hero-wrap { display: flex !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; margin-top: 0 !important; margin-bottom: 0.85rem !important; padding: 0.95rem 0.9rem 0.75rem 0.9rem !important; border-radius: 16px !important; border: 1px solid #DCE5D8 !important; min-height: auto !important; height: auto !important; gap: 0.15rem !important; box-sizing: border-box !important; overflow: hidden !important; }'
+        ' div[data-testid="stElementContainer"]:has(.martita-hero-wrap) { width: 100% !important; max-width: 100% !important; overflow-x: clip !important; box-sizing: border-box !important; margin-bottom: 0 !important; }'
+        ' .martita-hero-wrap { display: flex !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; margin-top: 0 !important; margin-bottom: 0.85rem !important; padding: 0.95rem 0.9rem 0.75rem 0.9rem !important; border-radius: 16px !important; border: 1px solid #DCE5D8 !important; min-height: auto !important; height: auto !important; gap: 0.15rem !important; box-sizing: border-box !important; overflow-x: clip !important; overflow-y: hidden !important; }'
         ' .martita-hero-left { order: 1 !important; max-width: 100% !important; width: 100% !important; min-width: 0 !important; padding: 0 !important; gap: 0.38rem !important; box-sizing: border-box !important; }'
         ' .martita-hero-tag { font-size: 0.62rem !important; padding: 0.25rem 0.62rem !important; max-width: 100% !important; white-space: normal !important; box-sizing: border-box !important; }'
         ' .martita-hero-title { font-size: clamp(1.22rem, 5vw, 1.54rem) !important; line-height: 1.14 !important; overflow-wrap: break-word !important; }'
         ' .martita-hero-sub { font-size: 0.82rem !important; line-height: 1.3 !important; margin-top: 0.1rem !important; overflow-wrap: break-word !important; }'
-        ' .martita-hero-note { font-size: 0.72rem !important; padding: 0.38rem 0.68rem !important; line-height: 1.25 !important; max-width: 100% !important; margin-top: 0.22rem !important; margin-bottom: 0.85rem !important; box-sizing: border-box !important; }'
+        ' .martita-hero-note { font-size: 0.72rem !important; padding: 0.38rem 0.68rem !important; line-height: 1.25 !important; max-width: 100% !important; margin-top: 0.22rem !important; margin-bottom: 0.75rem !important; box-sizing: border-box !important; }'
         ' .martita-brand-bg { display: none !important; }'
-        ' .martita-brand-bg-mobile { order: 2 !important; position: relative !important; top: auto !important; right: auto !important; bottom: auto !important; left: auto !important; height: auto !important; width: auto !important; max-width: 150px !important; max-height: 110px !important; object-fit: contain !important; object-position: center !important; margin: 0.2rem auto 0.15rem auto !important; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%) !important; mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%) !important; display: block !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) { flex-direction: column !important; width: 100% !important; max-width: 100% !important; gap: 0 !important; margin-top: 0 !important; margin-bottom: 0.85rem !important; background-color: #F8F9FA !important; border: 1px solid #E5E7EB !important; border-radius: 14px !important; padding: 0.95rem !important; box-sizing: border-box !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) > div[data-testid="stColumn"] { width: 100% !important; flex: 0 0 auto !important; height: auto !important; max-width: 100% !important; min-width: 0 !important; margin-bottom: 0 !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) > div[data-testid="stColumn"]:nth-child(1) { margin-bottom: 0 !important; }'
-        ' .martita-strip-card { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; background-color: transparent !important; border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; font-size: 0.84rem !important; line-height: 1.4 !important; gap: 0.28rem 0.45rem !important; }'
+        ' .martita-brand-bg-mobile { order: 2 !important; position: relative !important; top: auto !important; right: auto !important; bottom: auto !important; left: auto !important; height: auto !important; width: auto !important; max-width: 155px !important; max-height: 115px !important; flex-shrink: 0 !important; object-fit: contain !important; object-position: center !important; margin: 0.2rem auto 0.15rem auto !important; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%) !important; mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%) !important; display: block !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) { flex-direction: column !important; width: 100% !important; max-width: 100% !important; overflow-x: clip !important; gap: 0 !important; margin-top: 0 !important; margin-left: 0 !important; margin-right: 0 !important; margin-bottom: 0.85rem !important; background-color: #F8F9FA !important; border: 1px solid #E5E7EB !important; border-radius: 14px !important; padding: 0.9rem !important; box-sizing: border-box !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) > div[data-testid="stColumn"] { width: 100% !important; flex: 0 0 auto !important; height: auto !important; max-width: 100% !important; min-width: 0 !important; margin-bottom: 0 !important; box-sizing: border-box !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) > div[data-testid="stColumn"]:nth-child(1) { margin-bottom: 0.7rem !important; }'
+        ' .martita-strip-card { width: 100% !important; max-width: 100% !important; overflow-x: clip !important; box-sizing: border-box !important; background-color: transparent !important; border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; font-size: 0.84rem !important; line-height: 1.4 !important; align-items: flex-start !important; gap: 0.28rem 0.45rem !important; }'
+        ' .martita-strip-card > span:nth-child(2) { flex: 1 1 calc(100% - 2rem) !important; min-width: 0 !important; }'
         ' .martita-strip-sep { display: none !important; }'
-        ' .martita-strip-address { display: block !important; width: 100% !important; margin-bottom: 0.75rem !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) div[data-testid="stPopover"], div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) div[data-testid="stPopover"] button { width: 100% !important; max-width: 100% !important; min-height: 44px !important; box-sizing: border-box !important; }'
+        ' .martita-strip-address { display: block !important; width: 100% !important; flex: 0 0 100% !important; margin-bottom: 0 !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) div[data-testid="stPopover"], div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) div[data-testid="stPopover"] button { width: 100% !important; max-width: 100% !important; min-height: 44px !important; box-sizing: border-box !important; overflow-x: clip !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important; -webkit-overflow-scrolling: touch !important; gap: 0.45rem !important; padding: 0.15rem 0.1rem 0.45rem 0.1rem !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) > div[data-testid="stColumn"] { flex: 0 0 94px !important; min-width: 94px !important; width: 94px !important; max-width: 94px !important; }'
         ' div[class*="st-key-btn_cat_sel_"] button { min-width: 0 !important; width: 100% !important; min-height: 106px !important; padding: 0.42rem 0.25rem !important; }'
@@ -838,8 +839,8 @@ def pagina_tienda():
         ' div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p:last-child { font-size: 0.72rem !important; white-space: normal !important; overflow-wrap: break-word !important; line-height: 1.15 !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) { flex-direction: column !important; flex-wrap: nowrap !important; width: 100% !important; max-width: 100% !important; gap: 0.8rem !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) > div[data-testid="stColumn"] { flex: 0 0 auto !important; height: auto !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; }'
-        ' .martita-duo-left-box { min-height: 192px; height: 192px; width: 100% !important; max-width: 100% !important; }'
-        ' .martita-duo-right-box { min-height: 148px; height: auto; width: 100% !important; max-width: 100% !important; }'
+        ' .martita-duo-left-box { min-height: 192px; height: 192px; width: 100% !important; max-width: 100% !important; overflow-x: clip !important; box-sizing: border-box !important; }'
+        ' .martita-duo-right-box { min-height: 148px; height: auto; width: 100% !important; max-width: 100% !important; overflow-x: clip !important; box-sizing: border-box !important; }'
         ' .martita-duo-slide { padding: 0.85rem 0.7rem 0.85rem 0.9rem; gap: 0.35rem; }'
         ' .martita-duo-slide-left { width: 55%; max-width: 55%; flex: 0 0 55%; padding-right: 0.35rem; gap: 0.2rem; }'
         ' .martita-duo-tag { font-size: 0.64rem; }'
@@ -860,18 +861,18 @@ def pagina_tienda():
         ' .martita-duo-right-media { flex: 0 0 38%; padding: 0.35rem 0.45rem 0.35rem 0; }'
         ' .martita-duo-right-media img { max-height: 120px; }'
         ' div.st-key-btn_duo_ver_ofertas button, div.st-key-btn_duo_ver_todas button, div[data-testid="stHorizontalBlock"]:has(.martita-duo-anchor) div[data-testid="stLinkButton"] a { min-height: 44px !important; height: auto !important; padding: 0.45rem 0.75rem !important; width: 100% !important; box-sizing: border-box !important; }'
-        ' div.st-key-tienda_prod_grid_box { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; gap: 0.55rem !important; align-items: stretch !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }'
+        ' div.st-key-tienda_prod_grid_box { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; gap: 0.55rem !important; align-items: stretch !important; width: 100% !important; max-width: 100% !important; overflow-x: clip !important; box-sizing: border-box !important; }'
         ' div.st-key-tienda_prod_grid_box > div[data-testid="stLayoutWrapper"], div.st-key-tienda_prod_grid_box > div[data-testid="stElementContainer"], div.st-key-tienda_prod_grid_box div[data-testid="stHorizontalBlock"]:has(.prod-card) { display: contents !important; }'
-        ' div.st-key-tienda_prod_grid_box div[data-testid="stColumn"]:has(.prod-card) { flex: 0 0 calc(50% - 0.275rem) !important; width: calc(50% - 0.275rem) !important; max-width: calc(50% - 0.275rem) !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; box-sizing: border-box !important; }'
+        ' div.st-key-tienda_prod_grid_box div[data-testid="stColumn"]:has(.prod-card) { flex: 0 0 calc(50% - 0.275rem) !important; width: calc(50% - 0.275rem) !important; max-width: calc(50% - 0.275rem) !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; overflow-x: clip !important; box-sizing: border-box !important; }'
         ' div.st-key-tienda_prod_grid_box div[data-testid="stColumn"]:not(:has(.prod-card)) { display: none !important; }'
         ' div.st-key-tienda_prod_grid_box div[data-testid="stColumn"]:has(.prod-card) > div[data-testid="stVerticalBlock"] { padding: 0.58rem !important; border-radius: 14px !important; gap: 0.35rem !important; }'
         ' .prod-img-box { height: 108px !important; margin-bottom: 0.3rem !important; }'
         ' .prod-title { font-size: 0.84rem !important; min-height: 2.5em !important; }'
         ' .prod-stock { font-size: 0.72rem !important; margin-bottom: 0.25rem !important; }'
         ' .prod-price { font-size: 1.04rem !important; }'
-        ' div[class*="st-key-btn_add_"], div[class*="st-key-btn_dis_"], div[class*="st-key-btn_add_"] div.stButton, div[class*="st-key-btn_dis_"] div.stButton { flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; margin: 0 !important; }'
-        ' div[class*="st-key-btn_add_"] button, div[class*="st-key-btn_dis_"] button { min-height: 34px !important; height: 34px !important; max-height: 34px !important; padding: 0.25rem 0.75rem !important; font-size: 0.88rem !important; line-height: 1.1 !important; border-radius: 9px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }'
-        ' div[class*="st-key-btn_add_"] button p, div[class*="st-key-btn_dis_"] button p { font-size: 0.88rem !important; line-height: 1.1 !important; margin: 0 !important; }'
+        ' div[class*="st-key-btn_add_"], div[class*="st-key-btn_dis_"], div[class*="st-key-btn_add_"] div.stButton, div[class*="st-key-btn_dis_"] div.stButton { flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; }'
+        ' div[class*="st-key-btn_add_"] button, div[class*="st-key-btn_dis_"] button { min-height: 34px !important; height: 34px !important; max-height: 34px !important; padding: 0.25rem 0.7rem !important; font-size: 0.85rem !important; line-height: 1.1 !important; border-radius: 9px !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }'
+        ' div[class*="st-key-btn_add_"] button p, div[class*="st-key-btn_dis_"] button p { font-size: 0.85rem !important; line-height: 1.1 !important; margin: 0 !important; }'
         ' div.st-key-btn_confirmar_reserva_cli button, div.st-key-btn_cons_fiado_cli button, div.stFormSubmitButton > button { min-height: 44px !important; }'
         ' div[data-testid="stColumn"]:has(.martita-cart-anchor) { position: fixed !important; top: 0 !important; right: 0 !important; flex: none !important; width: min(90vw, 350px) !important; max-width: min(90vw, 350px) !important; height: 100vh !important; z-index: 9999 !important; overflow-y: auto !important; background: #FFFFFF !important; padding: 1rem !important; border-left: 1px solid #E5E7EB !important; box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18) !important; box-sizing: border-box !important; }'
         ' div[data-testid="stColumn"]:has(.martita-cart-anchor) div[data-testid="stHorizontalBlock"]:has(.st-key-btn_cerrar_carrito), div[data-testid="stColumn"]:has(.martita-cart-anchor) div[data-testid="stHorizontalBlock"]:has([class*="st-key-cart_dec_"]) { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 0.3rem !important; width: 100% !important; max-width: 100% !important; }'
@@ -913,7 +914,7 @@ def pagina_tienda():
             '<div class="brand-logo-wrap">'
             '<span class="brand-logo-icon" aria-hidden="true">🏪</span>'
             '<div class="brand-text-col" style="line-height: 1.1; margin: 0; padding: 0; min-width: 0; flex: 1 1 auto;">'
-            '<div class="brand-title">MINIMARKET MARTITA</div>'
+            '<div class="brand-title">MINIMARKET MARTHITA</div>'
             '<div class="brand-sub">Fresco, rápido y cerca de ti</div>'
             '</div>'
             '</div>',
@@ -1048,7 +1049,7 @@ def pagina_tienda():
         with popover_mapa:
             st.markdown(
                 f'<div style="text-align: center; padding: 0.5rem;">'
-                f'<p style="font-weight: 700; color: #054204; margin-bottom: 0.3rem;">Minimarket Martita</p>'
+                f'<p style="font-weight: 700; color: #054204; margin-bottom: 0.3rem;">Minimarket Marthita</p>'
                 f'<p style="font-size: 0.85rem; color: #4B5563; margin-bottom: 0.6rem;">{DIRECCION_OFICIAL}<br>'
                 f'<span style="color:#1D6517; font-weight:600;">Atención: Lun a Dom 7:00 am - 10:00 pm</span></p>'
                 f'<a href="{GOOGLE_MAPS_URL}" target="_blank" style="display:inline-block; background-color:#55A6C3; color:#FFFFFF; padding:0.4rem 1rem; border-radius:8px; text-decoration:none; font-size:0.85rem; font-weight:700;">Abrir en Google Maps ↗</a>'
@@ -1224,7 +1225,7 @@ def pagina_tienda():
                 '<div class="martita-duo-left-box martita-duo-left-static">'
                 '<div class="martita-duo-slide" style="opacity:1;z-index:2;position:relative;width:100%;">'
                 '<div class="martita-duo-slide-left" style="width:100%;max-width:100%;flex:1;">'
-                '<div class="martita-duo-tag">MINIMARKET MARTITA</div>'
+                '<div class="martita-duo-tag">MINIMARKET MARTHITA</div>'
                 '<div class="martita-duo-title">Productos Frescos Todos los Días</div>'
                 '<div class="martita-duo-meta">Revisa nuestro catálogo actualizado con precios justos para tu hogar</div>'
                 '</div>'
@@ -1524,7 +1525,7 @@ def pagina_tienda():
                             st.markdown(
                                 '<div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:0.65rem 0.8rem; margin:0.3rem 0 0.5rem 0;">'
                                 '<div style="font-size:0.8rem; font-weight:800; color:#5B21B6;">📲 Yape de la tienda:</div>'
-                                '<div style="font-size:1.02rem; font-weight:900; color:#4C1D95; margin-top:0.12rem;">959 330 961 — Minimarket Martita</div>'
+                                '<div style="font-size:1.02rem; font-weight:900; color:#4C1D95; margin-top:0.12rem;">959 330 961 — Minimarket Marthita</div>'
                                 '<div style="font-size:0.74rem; color:#6D28D9; margin-top:0.12rem;">Si pagas ahora por Yape, ingresa abajo tu código de operación (opcional).</div>'
                                 '</div>',
                                 unsafe_allow_html=True,
@@ -1585,7 +1586,7 @@ def pagina_tienda():
                 p_yape_conf = str(p_info.get("codigo_yape", "") or "").strip()
                 if p_metodo_conf.lower() == "yape":
                     pago_conf_html = (
-                        '<br><strong>Pago:</strong> Yape (959 330 961 — Minimarket Martita)'
+                        '<br><strong>Pago:</strong> Yape (959 330 961 — Minimarket Marthita)'
                         + (f' • Op: {html.escape(p_yape_conf)}' if p_yape_conf else '')
                     )
                 else:
@@ -1697,7 +1698,7 @@ def pagina_tienda():
                     st.info("No se encontró registro de cliente con ese DNI.")
 
     st.markdown(
-        f"<div style='font-size:0.75rem; color:#9CA3AF; margin-top: 0.8rem;'>© 2026 MINIMARKET MARTITA • Sistema de Bodega Inteligente • {DIRECCION_OFICIAL}</div>",
+        f"<div style='font-size:0.75rem; color:#9CA3AF; margin-top: 0.8rem;'>© 2026 MINIMARKET MARTHITA • Sistema de Bodega Inteligente • {DIRECCION_OFICIAL}</div>",
         unsafe_allow_html=True,
     )
 
@@ -1706,7 +1707,7 @@ def pagina_tienda():
 # MODO 2: PANEL PRIVADO DE LA DUEÑA
 # =====================================================================
 def pagina_admin():
-    # CSS exclusivo del Panel Privado /admin (Identidad verde MINIMARKET MARTITA)
+    # CSS exclusivo del Panel Privado /admin (Identidad verde MINIMARKET MARTHITA)
     st.markdown(
         """<style>
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
@@ -3794,7 +3795,7 @@ box-sizing: border-box !important;
         with col_login:
             st.markdown(
                 '<div style="background:#FFFFFF; border:1px solid #DCE5D8; border-radius:16px; padding:1.5rem; margin-bottom:1rem; box-shadow:0 6px 20px rgba(5,66,4,0.06); text-align:center;">'
-                '<div style="font-family:\'Outfit\',sans-serif; font-weight:800; font-size:1.4rem; color:#054204; margin-bottom:0.3rem;">🔐 Panel de Control — Minimarket Martita</div>'
+                '<div style="font-family:\'Outfit\',sans-serif; font-weight:800; font-size:1.4rem; color:#054204; margin-bottom:0.3rem;">🔐 Panel de Control — Minimarket Marthita</div>'
                 '<div style="font-size:0.95rem; color:#4B5E4A;">Ingresa tu PIN secreto de 4 dígitos para ingresar al panel de administración</div>'
                 '</div>',
                 unsafe_allow_html=True,
@@ -3851,7 +3852,7 @@ box-sizing: border-box !important;
     with st.sidebar:
         st.markdown(
             '<div style="padding:0.2rem 0.25rem 0.65rem 0.25rem;">'
-            '<div style="font-family:\'Outfit\',sans-serif; font-size:1.12rem; font-weight:800; color:#F8FAF7; letter-spacing:-0.2px; line-height:1.15;">🏪 MINIMARKET MARTITA</div>'
+            '<div style="font-family:\'Outfit\',sans-serif; font-size:1.12rem; font-weight:800; color:#F8FAF7; letter-spacing:-0.2px; line-height:1.15;">🏪 MINIMARKET MARTHITA</div>'
             '<div style="font-size:0.8rem; font-weight:700; color:#79B425; margin-top:0.28rem;">● Tienda activa</div>'
             '</div>',
             unsafe_allow_html=True,
@@ -3879,7 +3880,7 @@ box-sizing: border-box !important;
         st.markdown("---")
         st.markdown(
             f'<div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:0.75rem; margin-bottom:0.75rem;">'
-            f'<div style="font-size:0.9rem; font-weight:800; color:#F8FAF7;">👩 Martita (Dueña)</div>'
+            f'<div style="font-size:0.9rem; font-weight:800; color:#F8FAF7;">👩 Marthita (Dueña)</div>'
             f'<div style="font-size:0.78rem; color:rgba(248,250,247,0.75); margin-top:0.2rem;">{html.escape(DIRECCION_OFICIAL)}</div>'
             f'</div>',
             unsafe_allow_html=True,
@@ -3920,7 +3921,7 @@ box-sizing: border-box !important;
                 '<div class="adm-mobile-brand">'
                 '<span class="adm-mobile-icon" aria-hidden="true">🏪</span>'
                 '<div>'
-                '<div class="adm-mobile-title">MINIMARKET MARTITA</div>'
+                '<div class="adm-mobile-title">MINIMARKET MARTHITA</div>'
                 '<div class="adm-mobile-status">● Tienda activa</div>'
                 '</div>'
                 '</div>',
@@ -4416,7 +4417,7 @@ box-sizing: border-box !important;
                     )
                 elif pos_metodo == "Yape":
                     st.markdown(
-                        '<div class="adm-yape-box">📲 Yape de la tienda: <strong>959 330 961 — Minimarket Martita</strong></div>',
+                        '<div class="adm-yape-box">📲 Yape de la tienda: <strong>959 330 961 — Minimarket Marthita</strong></div>',
                         unsafe_allow_html=True,
                     )
                 else:
@@ -6343,8 +6344,8 @@ box-sizing: border-box !important;
 
 pg = st.navigation(
     [
-        st.Page(pagina_tienda, title="MINIMARKET MARTITA", icon="🏪", default=True),
-        st.Page(pagina_admin, title="Administración — Minimarket Martita", icon="🔐", url_path="admin"),
+        st.Page(pagina_tienda, title="MINIMARKET MARTHITA", icon="🏪", default=True),
+        st.Page(pagina_admin, title="Administración — Minimarket Marthita", icon="🔐", url_path="admin"),
     ],
     position="hidden",
 )
