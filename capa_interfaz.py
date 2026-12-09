@@ -3515,8 +3515,8 @@ overflow: visible !important;
 section[data-testid="stMain"] div.st-key-pos_cart_outer_box:has(.pos-cart-drawer-open) {
 position: fixed !important;
 top: 0 !important;
-left: 0 !important;
-right: auto !important;
+right: 0 !important;
+left: auto !important;
 bottom: 0 !important;
 height: 100vh !important;
 max-height: 100vh !important;
@@ -3527,11 +3527,11 @@ z-index: 999 !important;
 overflow-y: auto !important;
 overflow-x: hidden !important;
 background: #FFFFFF !important;
-box-shadow: 4px 0 22px rgba(0, 0, 0, 0.2) !important;
+box-shadow: -4px 0 22px rgba(0, 0, 0, 0.2) !important;
 border: none !important;
-border-right: 1px solid #DCE5D8 !important;
-border-radius: 0 14px 14px 0 !important;
-padding: 3.1rem 0.9rem 1.25rem 0.9rem !important;
+border-left: 1px solid #DCE5D8 !important;
+border-radius: 14px 0 0 14px !important;
+padding: 1.1rem 0.9rem 1.25rem 0.9rem !important;
 box-sizing: border-box !important;
 }
 div.st-key-pos_quick_outer_box,
