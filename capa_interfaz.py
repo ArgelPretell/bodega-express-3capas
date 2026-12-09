@@ -745,29 +745,32 @@ def pagina_tienda():
         ' [data-testid="stHorizontalBlock"] { flex-direction: column !important; width: 100% !important; max-width: 100% !important; gap: 0.65rem !important; box-sizing: border-box !important; }'
         ' [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }'
         ' .top-green-bar { width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; box-sizing: border-box !important; border-radius: 10px !important; margin-top: 0.35rem !important; margin-bottom: 0.6rem !important; font-size: 0.74rem !important; height: auto !important; min-height: 34px !important; padding: 0.4rem 0.65rem !important; white-space: normal !important; line-height: 1.25 !important; overflow-wrap: break-word !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 0.5rem 0.5rem !important; width: 100% !important; max-width: 100% !important; margin-bottom: 0.25rem !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(1) { order: 1 !important; flex: 0 0 100% !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(2) { order: 2 !important; flex: 1 1 calc(50% - 0.25rem) !important; width: calc(50% - 0.25rem) !important; max-width: calc(50% - 0.25rem) !important; min-width: 0 !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(4) { order: 3 !important; flex: 1 1 calc(50% - 0.25rem) !important; width: calc(50% - 0.25rem) !important; max-width: calc(50% - 0.25rem) !important; min-width: 0 !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(3) { order: 4 !important; flex: 0 0 100% !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin-top: 0.05rem !important; overflow: visible !important; z-index: 999 !important; }'
-        ' .brand-logo-wrap { display: flex !important; align-items: center !important; gap: 0.55rem !important; width: 100% !important; max-width: 100% !important; white-space: normal !important; min-width: 0 !important; box-sizing: border-box !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: stretch !important; justify-content: space-between !important; row-gap: 0 !important; column-gap: 0.5rem !important; width: 100% !important; max-width: 100% !important; margin-bottom: 0.25rem !important; overflow: visible !important; position: relative !important; z-index: 900 !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(1) { order: 1 !important; flex: 0 0 100% !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin-bottom: 0 !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(2) { order: 2 !important; flex: 1 1 calc(50% - 0.25rem) !important; width: calc(50% - 0.25rem) !important; max-width: calc(50% - 0.25rem) !important; min-width: 0 !important; margin-bottom: 0.6rem !important; display: flex !important; align-items: stretch !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(4) { order: 3 !important; flex: 1 1 calc(50% - 0.25rem) !important; width: calc(50% - 0.25rem) !important; max-width: calc(50% - 0.25rem) !important; min-width: 0 !important; margin-bottom: 0.6rem !important; display: flex !important; align-items: stretch !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(3) { order: 4 !important; flex: 0 0 100% !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin-top: 0 !important; margin-bottom: 0.35rem !important; overflow: visible !important; position: relative !important; z-index: 999 !important; }'
+        ' .brand-logo-wrap { display: flex !important; align-items: center !important; gap: 0.55rem !important; width: 100% !important; max-width: 100% !important; white-space: normal !important; min-width: 0 !important; margin-bottom: 0.65rem !important; box-sizing: border-box !important; }'
         ' .brand-text-col { min-width: 0 !important; flex: 1 1 auto !important; }'
         ' .brand-logo-icon { width: 38px !important; height: 38px !important; max-width: 38px !important; font-size: 1.2rem !important; border-radius: 10px !important; }'
         ' .brand-title { font-size: 1.08rem !important; line-height: 1.12 !important; white-space: normal !important; }'
         ' .brand-sub { font-size: 0.72rem !important; line-height: 1.2 !important; white-space: normal !important; max-width: 100% !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"], div.st-key-btn_toggle_carrito, div.st-key-btn_toggle_carrito div.stButton { width: 100% !important; max-width: 100% !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"] button, div.st-key-btn_toggle_carrito button { height: 42px !important; min-height: 42px !important; padding: 0 0.65rem !important; font-size: 0.84rem !important; white-space: nowrap !important; width: 100% !important; max-width: 100% !important; border-radius: 10px !important; box-sizing: border-box !important; }'
-        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"] button p, div.st-key-btn_toggle_carrito button p { font-size: 0.84rem !important; white-space: nowrap !important; }'
-        ' div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div.st-key-filtro_nombre_cliente, div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-testid="stTextInput"], div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-baseweb="input"], div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-baseweb="base-input"], div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) input { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"], div.st-key-btn_toggle_carrito, div.st-key-btn_toggle_carrito div.stButton { width: 100% !important; max-width: 100% !important; margin: 0 !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"] button, div.st-key-btn_toggle_carrito button { height: 42px !important; min-height: 42px !important; padding: 0 0.65rem !important; font-size: 0.84rem !important; white-space: nowrap !important; width: 100% !important; max-width: 100% !important; border-radius: 10px !important; display: flex !important; align-items: center !important; justify-content: center !important; margin: 0 !important; box-sizing: border-box !important; }'
+        ' div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"] button p, div.st-key-btn_toggle_carrito button p { font-size: 0.84rem !important; white-space: nowrap !important; margin: 0 !important; }'
+        ' div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div.st-key-filtro_nombre_cliente { height: 42px !important; min-height: 42px !important; max-height: 42px !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; }'
+        ' div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-testid="stTextInput"], div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-baseweb="input"], div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-baseweb="base-input"], div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) input { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }'
         ' div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) input { font-size: 0.85rem !important; padding-left: 0.75rem !important; padding-right: 0.75rem !important; }'
+        ' div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-testid="stLayoutWrapper"]:has(.st-key-tienda_search_dropdown), div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-testid="stElementContainer"]:has(.st-key-tienda_search_dropdown), div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-tienda_search_dropdown) { height: 0 !important; min-height: 0 !important; max-height: 0 !important; flex: 0 0 0px !important; margin: 0 !important; padding: 0 !important; border: none !important; overflow: visible !important; position: relative !important; z-index: 9999 !important; }'
+        ' div.st-key-tienda_search_dropdown { position: absolute !important; top: 4px !important; left: 0 !important; right: 0 !important; width: 100% !important; max-width: 100% !important; z-index: 9999 !important; }'
         ' div[data-testid="stElementContainer"]:has(.martita-hero-wrap) { width: 100% !important; max-width: 100% !important; margin-bottom: 0.35rem !important; }'
-        ' .martita-hero-wrap { width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; margin-top: 0.35rem !important; margin-bottom: 0.9rem !important; border-radius: 16px !important; border: 1px solid #DCE5D8 !important; min-height: 185px !important; height: auto !important; box-sizing: border-box !important; overflow: hidden !important; }'
-        ' .martita-brand-bg { max-width: 48% !important; object-position: right bottom !important; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%, #000 100%) !important; mask-image: linear-gradient(90deg, transparent 0%, #000 34%, #000 100%) !important; }'
-        ' .martita-hero-left { max-width: 68% !important; min-width: 0 !important; padding: 0.95rem 0.85rem !important; gap: 0.36rem !important; box-sizing: border-box !important; }'
-        ' .martita-hero-tag { font-size: 0.6rem !important; padding: 0.24rem 0.58rem !important; max-width: 100% !important; white-space: normal !important; box-sizing: border-box !important; }'
-        ' .martita-hero-title { font-size: clamp(1.16rem, 4.7vw, 1.48rem) !important; line-height: 1.14 !important; overflow-wrap: break-word !important; }'
-        ' .martita-hero-sub { font-size: 0.78rem !important; line-height: 1.28 !important; margin-top: 0.08rem !important; overflow-wrap: break-word !important; }'
-        ' .martita-hero-note { font-size: 0.68rem !important; padding: 0.34rem 0.6rem !important; line-height: 1.22 !important; max-width: 100% !important; box-sizing: border-box !important; }'
+        ' .martita-hero-wrap { display: flex !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; margin-top: 0.35rem !important; margin-bottom: 0.9rem !important; padding: 0.95rem 0.9rem 0.7rem 0.9rem !important; border-radius: 16px !important; border: 1px solid #DCE5D8 !important; min-height: auto !important; height: auto !important; gap: 0.15rem !important; box-sizing: border-box !important; overflow: hidden !important; }'
+        ' .martita-hero-left { order: 1 !important; max-width: 100% !important; width: 100% !important; min-width: 0 !important; padding: 0 !important; gap: 0.38rem !important; box-sizing: border-box !important; }'
+        ' .martita-hero-tag { font-size: 0.62rem !important; padding: 0.25rem 0.62rem !important; max-width: 100% !important; white-space: normal !important; box-sizing: border-box !important; }'
+        ' .martita-hero-title { font-size: clamp(1.22rem, 5vw, 1.54rem) !important; line-height: 1.14 !important; overflow-wrap: break-word !important; }'
+        ' .martita-hero-sub { font-size: 0.82rem !important; line-height: 1.3 !important; margin-top: 0.1rem !important; overflow-wrap: break-word !important; }'
+        ' .martita-hero-note { font-size: 0.72rem !important; padding: 0.38rem 0.68rem !important; line-height: 1.25 !important; max-width: 100% !important; margin-top: 0.22rem !important; margin-bottom: 0.65rem !important; box-sizing: border-box !important; }'
+        ' .martita-brand-bg { order: 2 !important; position: relative !important; top: auto !important; right: auto !important; bottom: auto !important; left: auto !important; height: auto !important; width: auto !important; max-width: 115px !important; max-height: 92px !important; object-fit: contain !important; object-position: right bottom !important; margin: 0.25rem 0.25rem 0.25rem auto !important; -webkit-mask-image: none !important; mask-image: none !important; display: block !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) { flex-direction: column !important; width: 100% !important; max-width: 100% !important; gap: 0.5rem !important; margin-top: 0.15rem !important; }'
         ' div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) > div[data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; max-width: 100% !important; min-width: 0 !important; }'
         ' .martita-strip-card { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; padding: 0.65rem 0.85rem !important; font-size: 0.84rem !important; line-height: 1.35 !important; gap: 0.32rem 0.45rem !important; }'
@@ -2923,9 +2926,12 @@ font-size: 0.86rem;
 gap: 0.5rem;
 }
 
-/* Barra superior móvil exclusiva de admin (oculta en >=768px) */
-.adm-mobile-topbar {
-display: none;
+/* Barra superior móvil y navegación compacta exclusivas de admin (ocultas en >=768px) */
+.adm-mobile-topbar,
+div.st-key-adm_mobile_nav_bar,
+div[data-testid="stElementContainer"]:has(.st-key-adm_mobile_nav_bar),
+div[data-testid="stLayoutWrapper"]:has(.st-key-adm_mobile_nav_bar) {
+display: none !important;
 }
 
 /* Responsivo Tablet (768px - 1024px) */
@@ -3004,10 +3010,23 @@ max-width: 100% !important;
 min-width: 0 !important;
 box-sizing: border-box !important;
 }
-header[data-testid="stHeader"] button {
+header[data-testid="stHeader"],
+div[data-testid="stSidebarCollapsedControl"],
+button[data-testid="stExpandSidebarButton"],
+button[data-testid="baseButton-headerNoPadding"],
+section[data-testid="stSidebar"] {
+visibility: visible !important;
+}
+header[data-testid="stHeader"] button,
+div[data-testid="stSidebarCollapsedControl"] button,
+button[data-testid="stExpandSidebarButton"] {
+display: inline-flex !important;
+visibility: visible !important;
+pointer-events: auto !important;
 background: #FFFFFF !important;
 border: 1px solid #DCE5D8 !important;
 border-radius: 8px !important;
+color: #054204 !important;
 }
 [data-testid="stHorizontalBlock"] {
 flex-direction: column !important;
@@ -3035,10 +3054,65 @@ background: #054204 !important;
 color: #FFFFFF !important;
 border-radius: 12px !important;
 padding: 0.62rem 0.85rem !important;
-margin-bottom: 0.6rem !important;
+margin-bottom: 0.5rem !important;
 width: 100% !important;
 max-width: 100% !important;
 box-sizing: border-box !important;
+}
+div[data-testid="stElementContainer"]:has(.st-key-adm_mobile_nav_bar),
+div[data-testid="stLayoutWrapper"]:has(.st-key-adm_mobile_nav_bar) {
+display: block !important;
+width: 100% !important;
+max-width: 100% !important;
+min-width: 0 !important;
+}
+div.st-key-adm_mobile_nav_bar {
+display: flex !important;
+width: 100% !important;
+max-width: 100% !important;
+margin-bottom: 0.6rem !important;
+box-sizing: border-box !important;
+}
+div.st-key-adm_mobile_nav_bar div[data-testid="stHorizontalBlock"] {
+display: flex !important;
+flex-direction: row !important;
+flex-wrap: wrap !important;
+gap: 0.35rem !important;
+width: 100% !important;
+max-width: 100% !important;
+box-sizing: border-box !important;
+}
+div.st-key-adm_mobile_nav_bar div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+flex: 0 0 calc(50% - 0.175rem) !important;
+width: calc(50% - 0.175rem) !important;
+max-width: calc(50% - 0.175rem) !important;
+min-width: 0 !important;
+box-sizing: border-box !important;
+}
+div[class*="st-key-btn_mob_nav_"],
+div[class*="st-key-btn_mob_nav_"] div.stButton {
+width: 100% !important;
+max-width: 100% !important;
+min-width: 0 !important;
+}
+div[class*="st-key-btn_mob_nav_"] button {
+min-height: 40px !important;
+height: 40px !important;
+padding: 0 0.4rem !important;
+font-size: 0.78rem !important;
+border-radius: 10px !important;
+width: 100% !important;
+max-width: 100% !important;
+min-width: 0 !important;
+white-space: nowrap !important;
+box-sizing: border-box !important;
+}
+div[class*="st-key-btn_mob_nav_"] button p {
+font-size: 0.78rem !important;
+white-space: nowrap !important;
+overflow: hidden !important;
+text-overflow: ellipsis !important;
+margin: 0 !important;
 }
 .adm-mobile-brand {
 display: flex !important;
@@ -3089,15 +3163,46 @@ div[data-testid="stHorizontalBlock"]:has(.st-key-btn_top_nueva_venta) {
 display: flex !important;
 flex-direction: row !important;
 flex-wrap: nowrap !important;
-gap: 0.5rem !important;
+gap: 0.45rem !important;
 width: 100% !important;
 max-width: 100% !important;
+box-sizing: border-box !important;
 }
 div[data-testid="stHorizontalBlock"]:has(.st-key-btn_top_nueva_venta) > div[data-testid="stColumn"] {
-flex: 1 1 0% !important;
-width: auto !important;
+flex: 1 1 calc(50% - 0.225rem) !important;
+width: calc(50% - 0.225rem) !important;
 min-width: 0 !important;
-max-width: none !important;
+max-width: calc(50% - 0.225rem) !important;
+box-sizing: border-box !important;
+}
+div.st-key-btn_top_nueva_venta,
+div.st-key-btn_top_carga_masiva,
+div.st-key-btn_top_nueva_venta div.stButton,
+div.st-key-btn_top_carga_masiva div.stButton,
+div.st-key-btn_top_nueva_venta button,
+div.st-key-btn_top_carga_masiva button {
+width: 100% !important;
+max-width: 100% !important;
+min-width: 0 !important;
+box-sizing: border-box !important;
+}
+div.st-key-btn_top_nueva_venta button,
+div.st-key-btn_top_carga_masiva button {
+padding: 0 0.5rem !important;
+font-size: 0.85rem !important;
+}
+div.st-key-pos_busqueda_txt,
+div.st-key-pos_busqueda_txt div[data-testid="stTextInput"],
+div.st-key-pos_busqueda_txt div[data-baseweb="input"],
+div.st-key-pos_busqueda_txt div[data-baseweb="base-input"],
+div.st-key-pos_busqueda_txt input {
+width: 100% !important;
+max-width: 100% !important;
+min-width: 0 !important;
+box-sizing: border-box !important;
+}
+div.st-key-pos_busqueda_txt input {
+font-size: 0.85rem !important;
 }
 div[data-testid="stHorizontalBlock"]:has(.pos-keep-row) {
 display: flex !important;
@@ -3133,6 +3238,15 @@ height: 44px !important;
 padding: 0 0.78rem !important;
 font-size: 0.84rem !important;
 }
+div.st-key-pos_quick_outer_box,
+div[data-testid="stLayoutWrapper"]:has(.pos-quick-row-marker),
+div[data-testid="stElementContainer"]:has(.pos-quick-row-marker) {
+width: 100% !important;
+max-width: 100% !important;
+min-width: 0 !important;
+overflow: hidden !important;
+box-sizing: border-box !important;
+}
 div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) {
 display: flex !important;
 flex-direction: row !important;
@@ -3145,14 +3259,31 @@ gap: 0.48rem !important;
 padding-bottom: 0.35rem !important;
 width: 100% !important;
 max-width: 100% !important;
+min-width: 0 !important;
 box-sizing: border-box !important;
 }
 div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] {
-flex: 0 0 124px !important;
-width: 124px !important;
-min-width: 124px !important;
-max-width: 124px !important;
+flex: 0 0 132px !important;
+width: 132px !important;
+min-width: 132px !important;
+max-width: 132px !important;
 scroll-snap-align: start !important;
+box-sizing: border-box !important;
+}
+div[class*="st-key-pos_quick_wrap_"] {
+width: 100% !important;
+max-width: 100% !important;
+min-width: 0 !important;
+overflow: hidden !important;
+box-sizing: border-box !important;
+}
+.pos-quick-name {
+white-space: nowrap !important;
+overflow: hidden !important;
+text-overflow: ellipsis !important;
+word-break: normal !important;
+overflow-wrap: normal !important;
+max-width: 100% !important;
 }
 div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) {
 display: flex !important;
@@ -3417,6 +3548,25 @@ box-sizing: border-box !important;
         f'</div>',
         unsafe_allow_html=True,
     )
+
+    with st.container(key="adm_mobile_nav_bar"):
+        mob_nav_cols = st.columns(4, gap="small")
+        mob_nav_items = [
+            ("pos", "🛒 Punto de Venta"),
+            ("dashboard", "📊 Dashboard"),
+            ("inventario", "📦 Inventario"),
+            ("fiados", "💳 Gestión y Fiados"),
+        ]
+        for idx_mn, (k_mn, lbl_mn) in enumerate(mob_nav_items):
+            with mob_nav_cols[idx_mn]:
+                if st.button(
+                    lbl_mn,
+                    key=f"btn_mob_nav_{k_mn}",
+                    type="primary" if vista_activa == k_mn else "secondary",
+                    use_container_width=True,
+                ):
+                    st.session_state._admin_vista_pendiente = k_mn
+                    st.rerun()
 
     c_top_izq, c_top_der = st.columns([2.45, 1.55], vertical_alignment="center")
     with c_top_izq:
