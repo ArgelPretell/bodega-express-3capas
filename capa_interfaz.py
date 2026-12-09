@@ -2221,21 +2221,21 @@ text-overflow: ellipsis;
 }
 
 /* Tarjetas POS: Productos Más Comprados (1 toque) unificadas */
-div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) {
+div.st-key-pos_quick_outer_box div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) {
 display: flex !important;
 flex-direction: row !important;
 align-items: stretch !important;
 gap: 0.5rem !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] {
+div.st-key-pos_quick_outer_box div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] {
 flex: 1 1 0 !important;
 min-width: 0 !important;
 display: flex !important;
 flex-direction: column !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"],
-div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"],
-div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) div[data-testid="stLayoutWrapper"]:has(> div[class*="st-key-pos_quick_wrap_"]) {
+div.st-key-pos_quick_outer_box div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"],
+div.st-key-pos_quick_outer_box div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"],
+div.st-key-pos_quick_outer_box div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) div[data-testid="stLayoutWrapper"]:has(> div[class*="st-key-pos_quick_wrap_"]) {
 width: 100% !important;
 min-width: 0 !important;
 max-width: 100% !important;
@@ -2363,6 +2363,29 @@ align-items: flex-start !important;
 }
 div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] .st-key-pos_cart_outer_box) > div[data-testid="stColumn"] {
 min-width: 0 !important;
+}
+}
+@media (min-width: 768px) {
+div.st-key-pos_cart_outer_box div[data-testid="stColumn"]:has(.st-key-btn_pos_cerrar_carrito_movil),
+div.st-key-btn_pos_cerrar_carrito_movil {
+display: none !important;
+}
+div.st-key-pos_cart_outer_box div[data-testid="stHorizontalBlock"]:has(.st-key-btn_pos_limpiar) {
+display: flex !important;
+flex-direction: row !important;
+flex-wrap: nowrap !important;
+align-items: center !important;
+gap: 0.45rem !important;
+}
+div.st-key-pos_cart_outer_box div[data-testid="stHorizontalBlock"]:has(.st-key-btn_pos_limpiar) > div[data-testid="stColumn"]:nth-child(1) {
+flex: 1 1 auto !important;
+width: auto !important;
+min-width: 0 !important;
+}
+div.st-key-pos_cart_outer_box div[data-testid="stHorizontalBlock"]:has(.st-key-btn_pos_limpiar) > div[data-testid="stColumn"]:nth-child(2) {
+flex: 0 0 auto !important;
+width: auto !important;
+min-width: 76px !important;
 }
 }
 @media (min-width: 768px) and (max-width: 1024px) {
@@ -2531,7 +2554,7 @@ height: 34px !important;
 max-height: 34px !important;
 width: 36px !important;
 min-width: 34px !important;
-padding: 0 0.45rem !important;
+padding: 0 !important;
 border-radius: 7px !important;
 display: inline-flex !important;
 align-items: center !important;
@@ -2572,6 +2595,7 @@ padding: 0 !important;
 display: inline-flex !important;
 align-items: center !important;
 justify-content: center !important;
+width: auto !important;
 opacity: 1 !important;
 visibility: visible !important;
 }
@@ -2618,17 +2642,17 @@ visibility: visible !important;
 }
 
 /* Tarjetas del catálogo POS: altura uniforme y botón anclado al fondo */
-div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) {
+div.st-key-pos_catalogo_grid_box div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) {
 align-items: stretch !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] {
+div.st-key-pos_catalogo_grid_box div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] {
 display: flex !important;
 flex-direction: column !important;
 min-width: 0 !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"],
-div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"],
-div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) div[data-testid="stLayoutWrapper"]:has(> div[class*="st-key-pos_prod_card_"]) {
+div.st-key-pos_catalogo_grid_box div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"],
+div.st-key-pos_catalogo_grid_box div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"],
+div.st-key-pos_catalogo_grid_box div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) div[data-testid="stLayoutWrapper"]:has(> div[class*="st-key-pos_prod_card_"]) {
 height: 100% !important;
 flex: 1 1 auto !important;
 display: flex !important;
@@ -2968,11 +2992,11 @@ font-size: 0.86rem;
 gap: 0.5rem;
 }
 
-/* Barra superior móvil y navegación compacta exclusivas de admin (ocultas en >=768px) */
+/* Barra superior móvil exclusiva de admin (oculta en >=768px) */
 .adm-mobile-topbar,
-div.st-key-adm_mobile_nav_bar,
-div[data-testid="stElementContainer"]:has(.st-key-adm_mobile_nav_bar),
-div[data-testid="stLayoutWrapper"]:has(.st-key-adm_mobile_nav_bar) {
+div.st-key-adm_mobile_topbar_box,
+div[data-testid="stElementContainer"]:has(.st-key-adm_mobile_topbar_box),
+div[data-testid="stLayoutWrapper"]:has(> .st-key-adm_mobile_topbar_box) {
 display: none !important;
 }
 
@@ -2984,20 +3008,20 @@ padding-left: 0.9rem !important;
 padding-right: 0.9rem !important;
 max-width: 100% !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) {
+div.st-key-pos_catalogo_grid_box div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) {
 display: flex !important;
 flex-direction: row !important;
 flex-wrap: wrap !important;
 gap: 0.55rem !important;
 align-items: stretch !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] {
+div.st-key-pos_catalogo_grid_box div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] {
 flex: 0 0 calc(50% - 0.275rem) !important;
 width: calc(50% - 0.275rem) !important;
 max-width: calc(50% - 0.275rem) !important;
 min-width: 0 !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"]:not(:has([class*="st-key-pos_prod_card_"])) {
+div.st-key-pos_catalogo_grid_box div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"]:not(:has([class*="st-key-pos_prod_card_"])) {
 display: none !important;
 }
 div[data-testid="stVegaLiteChart"], div.stVegaLiteChart {
@@ -3006,13 +3030,13 @@ overflow-x: auto !important;
 }
 }
 @media (min-width: 768px) and (max-width: 1024px) {
-div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) {
+div.st-key-pos_quick_outer_box div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) {
 display: flex !important;
 flex-direction: row !important;
 flex-wrap: wrap !important;
 gap: 0.45rem !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] {
+div.st-key-pos_quick_outer_box div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] {
 flex: 0 0 calc(33.33% - 0.35rem) !important;
 width: calc(33.33% - 0.35rem) !important;
 max-width: calc(33.33% - 0.35rem) !important;
@@ -3023,7 +3047,7 @@ font-size: clamp(1.75rem, 2.5vw, 2.25rem) !important;
 }
 }
 
-/* Responsivo Celular (<=767px): 100% ancho, 2 cols catálogo, scroll horizontal rápidos, botones cart y >=44px */
+/* Responsivo Celular (<=767px): 100% ancho, 2 cols catálogo, scroll horizontal rápidos, carrito lateral izquierdo, botones cart y >=44px */
 @media (max-width: 767px) {
 html, body, .stApp, div[data-testid="stAppViewContainer"],
 section.main, section[data-testid="stMain"],
@@ -3045,8 +3069,7 @@ section[data-testid="stMain"] div[data-testid="stElementContainer"],
 section[data-testid="stMain"] div[data-testid="stLayoutWrapper"],
 section[data-testid="stMain"] div[data-testid="stMarkdownContainer"],
 div[data-testid="stVerticalBlockBorderWrapper"],
-div.st-key-pos_quick_outer_box,
-div.st-key-pos_cart_outer_box {
+div.st-key-pos_quick_outer_box {
 width: 100% !important;
 max-width: 100% !important;
 min-width: 0 !important;
@@ -3097,6 +3120,7 @@ color: #F8FAF7 !important;
 flex-direction: column !important;
 width: 100% !important;
 max-width: 100% !important;
+min-width: 0 !important;
 gap: 0.65rem !important;
 box-sizing: border-box !important;
 }
@@ -3110,74 +3134,95 @@ box-sizing: border-box !important;
 div[data-testid="stHorizontalBlock"]:has(.admin-pin-wrap) > div[data-testid="stColumn"]:not(:has(.admin-pin-wrap)) {
 display: none !important;
 }
-.adm-mobile-topbar {
-display: flex !important;
-align-items: center !important;
-justify-content: space-between !important;
-gap: 0.5rem !important;
-background: #054204 !important;
-color: #FFFFFF !important;
-border-radius: 12px !important;
-padding: 0.62rem 0.85rem !important;
-margin-bottom: 0.5rem !important;
-width: 100% !important;
-max-width: 100% !important;
-box-sizing: border-box !important;
-}
-div[data-testid="stElementContainer"]:has(.st-key-adm_mobile_nav_bar),
-div[data-testid="stLayoutWrapper"]:has(.st-key-adm_mobile_nav_bar) {
+div[data-testid="stElementContainer"]:has(.st-key-adm_mobile_topbar_box),
+div[data-testid="stLayoutWrapper"]:has(> .st-key-adm_mobile_topbar_box) {
 display: block !important;
 width: 100% !important;
 max-width: 100% !important;
 min-width: 0 !important;
-}
-div.st-key-adm_mobile_nav_bar {
-display: flex !important;
-width: 100% !important;
-max-width: 100% !important;
-margin-bottom: 0.6rem !important;
 box-sizing: border-box !important;
 }
-div.st-key-adm_mobile_nav_bar div[data-testid="stHorizontalBlock"] {
+div.st-key-adm_mobile_topbar_box {
+display: flex !important;
+flex-direction: column !important;
+background: #054204 !important;
+color: #FFFFFF !important;
+border-radius: 12px !important;
+padding: 0.52rem 0.72rem !important;
+margin-bottom: 0.55rem !important;
+width: 100% !important;
+max-width: 100% !important;
+min-width: 0 !important;
+box-sizing: border-box !important;
+}
+div.st-key-adm_mobile_topbar_box div[data-testid="stHorizontalBlock"] {
 display: flex !important;
 flex-direction: row !important;
-flex-wrap: wrap !important;
-gap: 0.35rem !important;
-width: 100% !important;
-max-width: 100% !important;
-box-sizing: border-box !important;
-}
-div.st-key-adm_mobile_nav_bar div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
-flex: 0 0 calc(50% - 0.175rem) !important;
-width: calc(50% - 0.175rem) !important;
-max-width: calc(50% - 0.175rem) !important;
-min-width: 0 !important;
-box-sizing: border-box !important;
-}
-div[class*="st-key-btn_mob_nav_"],
-div[class*="st-key-btn_mob_nav_"] div.stButton {
+flex-wrap: nowrap !important;
+align-items: center !important;
+justify-content: space-between !important;
+gap: 0.5rem !important;
 width: 100% !important;
 max-width: 100% !important;
 min-width: 0 !important;
-}
-div[class*="st-key-btn_mob_nav_"] button {
-min-height: 40px !important;
-height: 40px !important;
-padding: 0 0.4rem !important;
-font-size: 0.78rem !important;
-border-radius: 10px !important;
-width: 100% !important;
-max-width: 100% !important;
-min-width: 0 !important;
-white-space: nowrap !important;
 box-sizing: border-box !important;
 }
-div[class*="st-key-btn_mob_nav_"] button p {
-font-size: 0.78rem !important;
-white-space: nowrap !important;
-overflow: hidden !important;
-text-overflow: ellipsis !important;
+div.st-key-adm_mobile_topbar_box div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(1) {
+flex: 1 1 auto !important;
+width: auto !important;
+max-width: none !important;
+min-width: 0 !important;
+}
+div.st-key-adm_mobile_topbar_box div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(2) {
+flex: 0 0 auto !important;
+width: auto !important;
+max-width: none !important;
+min-width: 82px !important;
+}
+div.st-key-adm_mobile_topbar_box div[data-testid="stElementContainer"],
+div.st-key-adm_mobile_topbar_box div[data-testid="stMarkdownContainer"] {
 margin: 0 !important;
+padding: 0 !important;
+min-width: 0 !important;
+}
+div.st-key-btn_adm_mobile_cart,
+div.st-key-btn_adm_mobile_cart div.stButton {
+width: auto !important;
+min-width: 0 !important;
+margin: 0 !important;
+}
+div.st-key-btn_adm_mobile_cart button {
+background: rgba(255, 255, 255, 0.14) !important;
+border: 1px solid rgba(255, 255, 255, 0.28) !important;
+color: #FFFFFF !important;
+font-size: 0.82rem !important;
+font-weight: 700 !important;
+padding: 0 0.72rem !important;
+min-height: 36px !important;
+height: 36px !important;
+border-radius: 9999px !important;
+white-space: nowrap !important;
+width: auto !important;
+min-width: 78px !important;
+display: inline-flex !important;
+align-items: center !important;
+justify-content: center !important;
+box-shadow: none !important;
+}
+div.st-key-btn_adm_mobile_cart button:hover,
+div.st-key-btn_adm_mobile_cart button:active {
+background: rgba(121, 180, 37, 0.28) !important;
+border-color: #79B425 !important;
+color: #FFFFFF !important;
+}
+div.st-key-btn_adm_mobile_cart button *,
+div.st-key-btn_adm_mobile_cart button p {
+color: #FFFFFF !important;
+font-size: 0.82rem !important;
+font-weight: 700 !important;
+margin: 0 !important;
+white-space: nowrap !important;
+width: auto !important;
 }
 .adm-mobile-brand {
 display: flex !important;
@@ -3207,37 +3252,34 @@ font-weight: 700 !important;
 color: #79B425 !important;
 line-height: 1.15 !important;
 }
-.adm-mobile-cart-pill {
-background: rgba(255, 255, 255, 0.14) !important;
-border: 1px solid rgba(255, 255, 255, 0.26) !important;
-color: #FFFFFF !important;
-font-size: 0.8rem !important;
-font-weight: 700 !important;
-padding: 0.25rem 0.62rem !important;
-border-radius: 9999px !important;
-white-space: nowrap !important;
-flex-shrink: 0 !important;
-}
 .adm-header-title {
 gap: 0.45rem !important;
+width: 100% !important;
+max-width: 100% !important;
+min-width: 0 !important;
+box-sizing: border-box !important;
 }
 .adm-header-title h2 {
 font-size: 1.32rem !important;
+max-width: 100% !important;
+overflow-wrap: break-word !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.st-key-btn_top_nueva_venta) {
+div.st-key-adm_top_actions_box,
+div.st-key-adm_top_actions_box div[data-testid="stHorizontalBlock"] {
 display: flex !important;
 flex-direction: row !important;
 flex-wrap: nowrap !important;
 gap: 0.45rem !important;
 width: 100% !important;
 max-width: 100% !important;
+min-width: 0 !important;
 box-sizing: border-box !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.st-key-btn_top_nueva_venta) > div[data-testid="stColumn"] {
-flex: 1 1 calc(50% - 0.225rem) !important;
-width: calc(50% - 0.225rem) !important;
+div.st-key-adm_top_actions_box div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+flex: 1 1 0% !important;
+width: auto !important;
 min-width: 0 !important;
-max-width: calc(50% - 0.225rem) !important;
+max-width: 50% !important;
 box-sizing: border-box !important;
 }
 div.st-key-btn_top_nueva_venta,
@@ -3253,12 +3295,22 @@ box-sizing: border-box !important;
 }
 div.st-key-btn_top_nueva_venta button,
 div.st-key-btn_top_carga_masiva button {
-padding: 0 0.5rem !important;
-font-size: 0.85rem !important;
+padding: 0 0.45rem !important;
+font-size: 0.84rem !important;
+overflow: hidden !important;
+}
+div.st-key-btn_top_nueva_venta button p,
+div.st-key-btn_top_carga_masiva button p {
+overflow: hidden !important;
+text-overflow: ellipsis !important;
+white-space: nowrap !important;
+max-width: 100% !important;
 }
 div.st-key-pos_busqueda_txt,
+div.st-key-pos_busqueda_txt > div,
 div.st-key-pos_busqueda_txt div[data-testid="stTextInput"],
 div.st-key-pos_busqueda_txt div[data-baseweb="input"],
+div.st-key-pos_busqueda_txt div[data-baseweb="input"] > div,
 div.st-key-pos_busqueda_txt div[data-baseweb="base-input"],
 div.st-key-pos_busqueda_txt input {
 width: 100% !important;
@@ -3269,7 +3321,8 @@ box-sizing: border-box !important;
 div.st-key-pos_busqueda_txt input {
 font-size: 0.85rem !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-keep-row) {
+div.st-key-pos_quick_outer_box div[data-testid="stHorizontalBlock"]:has(.st-key-btn_ocultar_rapidos_pos),
+div.st-key-pos_cart_outer_box div[data-testid="stHorizontalBlock"]:has(.st-key-btn_pos_limpiar) {
 display: flex !important;
 flex-direction: row !important;
 flex-wrap: nowrap !important;
@@ -3277,42 +3330,103 @@ align-items: center !important;
 gap: 0.35rem !important;
 width: 100% !important;
 max-width: 100% !important;
+min-width: 0 !important;
+box-sizing: border-box !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.st-key-btn_pos_limpiar) > div[data-testid="stColumn"]:nth-child(1),
-div[data-testid="stHorizontalBlock"]:has(.st-key-btn_ocultar_rapidos_pos) > div[data-testid="stColumn"]:nth-child(1) {
+div.st-key-pos_quick_outer_box div[data-testid="stHorizontalBlock"]:has(.st-key-btn_ocultar_rapidos_pos) > div[data-testid="stColumn"]:nth-child(1),
+div.st-key-pos_cart_outer_box div[data-testid="stHorizontalBlock"]:has(.st-key-btn_pos_limpiar) > div[data-testid="stColumn"]:nth-child(1) {
 flex: 1 1 auto !important;
 width: auto !important;
 max-width: none !important;
 min-width: 0 !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.st-key-btn_pos_limpiar) > div[data-testid="stColumn"]:nth-child(2) {
+div.st-key-pos_quick_outer_box div[data-testid="stHorizontalBlock"]:has(.st-key-btn_ocultar_rapidos_pos) > div[data-testid="stColumn"]:nth-child(2) {
+flex: 0 0 38px !important;
+width: 38px !important;
+max-width: 38px !important;
+min-width: 38px !important;
+}
+div.st-key-pos_cart_outer_box div[data-testid="stHorizontalBlock"]:has(.st-key-btn_pos_limpiar) > div[data-testid="stColumn"]:nth-child(2) {
 flex: 0 0 auto !important;
 width: auto !important;
 max-width: none !important;
-min-width: 86px !important;
+min-width: 68px !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.st-key-btn_ocultar_rapidos_pos) > div[data-testid="stColumn"]:nth-child(2) {
+div.st-key-pos_cart_outer_box div[data-testid="stHorizontalBlock"]:has(.st-key-btn_pos_limpiar) > div[data-testid="stColumn"]:nth-child(3) {
 flex: 0 0 38px !important;
 width: 38px !important;
 max-width: 38px !important;
 min-width: 38px !important;
 }
 div.st-key-btn_pos_limpiar div.stButton > button {
-min-height: 44px !important;
-height: 44px !important;
-padding: 0 0.78rem !important;
-font-size: 0.84rem !important;
+min-height: 36px !important;
+height: 36px !important;
+padding: 0 0.62rem !important;
+font-size: 0.8rem !important;
+}
+div.st-key-btn_pos_cerrar_carrito_movil,
+div.st-key-btn_pos_cerrar_carrito_movil div.stButton {
+width: 38px !important;
+min-width: 38px !important;
+max-width: 38px !important;
+margin: 0 !important;
+}
+div.st-key-btn_pos_cerrar_carrito_movil button {
+min-height: 36px !important;
+height: 36px !important;
+width: 38px !important;
+min-width: 38px !important;
+max-width: 38px !important;
+padding: 0 !important;
+border-radius: 8px !important;
+background-color: #F8FAF7 !important;
+border: 1px solid #DCE5D8 !important;
+color: #054204 !important;
+font-weight: 800 !important;
+font-size: 0.95rem !important;
+display: inline-flex !important;
+align-items: center !important;
+justify-content: center !important;
+}
+div.st-key-btn_pos_cerrar_carrito_movil button *,
+div.st-key-btn_pos_cerrar_carrito_movil button p {
+color: #054204 !important;
+margin: 0 !important;
+padding: 0 !important;
+width: auto !important;
+}
+div.st-key-pos_cart_outer_box:has(.pos-cart-drawer-closed),
+div[data-testid="stLayoutWrapper"]:has(> div.st-key-pos_cart_outer_box:has(.pos-cart-drawer-closed)),
+div[data-testid="stElementContainer"]:has(> div.st-key-pos_cart_outer_box:has(.pos-cart-drawer-closed)) {
+display: none !important;
+}
+div.st-key-pos_cart_outer_box:has(.pos-cart-drawer-open) {
+position: fixed !important;
+top: 0 !important;
+left: 0 !important;
+height: 100vh !important;
+width: min(86vw, 340px) !important;
+max-width: 86vw !important;
+z-index: 999 !important;
+overflow-y: auto !important;
+background: #FFFFFF !important;
+box-shadow: 4px 0 20px rgba(0, 0, 0, 0.18) !important;
+border: none !important;
+border-right: 1px solid #DCE5D8 !important;
+border-radius: 0 14px 14px 0 !important;
+padding: 3.1rem 0.9rem 1.25rem 0.9rem !important;
+box-sizing: border-box !important;
 }
 div.st-key-pos_quick_outer_box,
-div[data-testid="stLayoutWrapper"]:has(.pos-quick-row-marker),
-div[data-testid="stElementContainer"]:has(.pos-quick-row-marker) {
+div.st-key-pos_quick_outer_box div[data-testid="stLayoutWrapper"]:has(.pos-quick-row-marker),
+div.st-key-pos_quick_outer_box div[data-testid="stElementContainer"]:has(.pos-quick-row-marker) {
 width: 100% !important;
 max-width: 100% !important;
 min-width: 0 !important;
 overflow: hidden !important;
 box-sizing: border-box !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) {
+div.st-key-pos_quick_outer_box div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) {
 display: flex !important;
 flex-direction: row !important;
 flex-wrap: nowrap !important;
@@ -3327,7 +3441,7 @@ max-width: 100% !important;
 min-width: 0 !important;
 box-sizing: border-box !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] {
+div.st-key-pos_quick_outer_box div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] {
 flex: 0 0 132px !important;
 width: 132px !important;
 min-width: 132px !important;
@@ -3350,7 +3464,7 @@ word-break: normal !important;
 overflow-wrap: normal !important;
 max-width: 100% !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) {
+div.st-key-pos_catalogo_grid_box div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) {
 display: flex !important;
 flex-direction: row !important;
 flex-wrap: wrap !important;
@@ -3360,18 +3474,17 @@ width: 100% !important;
 max-width: 100% !important;
 box-sizing: border-box !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] {
+div.st-key-pos_catalogo_grid_box div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] {
 flex: 0 0 calc(50% - 0.275rem) !important;
 width: calc(50% - 0.275rem) !important;
 max-width: calc(50% - 0.275rem) !important;
 min-width: 0 !important;
 box-sizing: border-box !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"]:not(:has([class*="st-key-pos_prod_card_"])) {
+div.st-key-pos_catalogo_grid_box div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"]:not(:has([class*="st-key-pos_prod_card_"])) {
 display: none !important;
 }
-div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"],
-div[data-testid="stHorizontalBlock"]:has([class*="st-key-pos_cart_dec_"]) {
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] {
 display: flex !important;
 flex-direction: row !important;
 flex-wrap: nowrap !important;
@@ -3405,10 +3518,34 @@ div[class*="st-key-pos_cart_inc_"] button {
 color: #1D6517 !important;
 background-color: #F1F8EC !important;
 border: 1px solid #8BBF58 !important;
+width: 38px !important;
+min-width: 36px !important;
+height: 36px !important;
+min-height: 36px !important;
+max-height: 36px !important;
+padding: 0 !important;
+display: inline-flex !important;
+align-items: center !important;
+justify-content: center !important;
+opacity: 1 !important;
+visibility: visible !important;
 }
+div[class*="st-key-pos_cart_dec_"] button *,
 div[class*="st-key-pos_cart_dec_"] button p,
-div[class*="st-key-pos_cart_inc_"] button p {
+div[class*="st-key-pos_cart_dec_"] button span,
+div[class*="st-key-pos_cart_inc_"] button *,
+div[class*="st-key-pos_cart_inc_"] button p,
+div[class*="st-key-pos_cart_inc_"] button span {
 color: #1D6517 !important;
+fill: #1D6517 !important;
+font-size: 1.08rem !important;
+font-weight: 800 !important;
+line-height: 1 !important;
+margin: 0 !important;
+padding: 0 !important;
+width: auto !important;
+opacity: 1 !important;
+visibility: visible !important;
 }
 div.st-key-pos_metodo_pago div[role="radiogroup"] > label,
 div[class*="st-key-web_met_entrega_"] div[role="radiogroup"] > label,
@@ -3509,6 +3646,7 @@ box-sizing: border-box !important;
     # ESTADO DE SESIÓN Y CARGA DE DATOS BASE
     # -----------------------------------------------------------------
     st.session_state.setdefault("ver_rapidos_pos", True)
+    st.session_state.setdefault("ver_carrito_pos_movil", False)
     st.session_state.setdefault("carrito_pos", [])
     st.session_state.setdefault("abono_metodo_turno", "Efectivo")
     st.session_state.setdefault("admin_vista_radio", "pos")
@@ -3600,38 +3738,32 @@ box-sizing: border-box !important;
     vendido_hoy_val = float(resumen.get("vendido_hoy_total", 0.0) or 0.0)
     total_items_pos_top = sum(int(it.get("cantidad", 1)) for it in st.session_state.carrito_pos)
 
-    st.markdown(
-        f'<div class="adm-mobile-topbar">'
-        f'<div class="adm-mobile-brand">'
-        f'<span class="adm-mobile-icon" aria-hidden="true">🏪</span>'
-        f'<div>'
-        f'<div class="adm-mobile-title">MINIMARKET MARTITA</div>'
-        f'<div class="adm-mobile-status">● Tienda activa</div>'
-        f'</div>'
-        f'</div>'
-        f'<span class="adm-mobile-cart-pill">🛒 ({total_items_pos_top})</span>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
-
-    with st.container(key="adm_mobile_nav_bar"):
-        mob_nav_cols = st.columns(4, gap="small")
-        mob_nav_items = [
-            ("pos", "🛒 Punto de Venta"),
-            ("dashboard", "📊 Dashboard"),
-            ("inventario", "📦 Inventario"),
-            ("fiados", "💳 Gestión y Fiados"),
-        ]
-        for idx_mn, (k_mn, lbl_mn) in enumerate(mob_nav_items):
-            with mob_nav_cols[idx_mn]:
-                if st.button(
-                    lbl_mn,
-                    key=f"btn_mob_nav_{k_mn}",
-                    type="primary" if vista_activa == k_mn else "secondary",
-                    use_container_width=True,
-                ):
-                    st.session_state._admin_vista_pendiente = k_mn
-                    st.rerun()
+    with st.container(key="adm_mobile_topbar_box"):
+        mt_izq, mt_der = st.columns([3.0, 1.15], gap="small", vertical_alignment="center")
+        with mt_izq:
+            st.markdown(
+                '<div class="adm-mobile-brand">'
+                '<span class="adm-mobile-icon" aria-hidden="true">🏪</span>'
+                '<div>'
+                '<div class="adm-mobile-title">MINIMARKET MARTITA</div>'
+                '<div class="adm-mobile-status">● Tienda activa</div>'
+                '</div>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+        with mt_der:
+            if st.button(
+                f"🛒 ({total_items_pos_top})",
+                key="btn_adm_mobile_cart",
+                use_container_width=True,
+                help="Abrir o cerrar carrito de venta",
+            ):
+                if vista_activa != "pos":
+                    st.session_state._admin_vista_pendiente = "pos"
+                    st.session_state.ver_carrito_pos_movil = True
+                else:
+                    st.session_state.ver_carrito_pos_movil = not st.session_state.ver_carrito_pos_movil
+                st.rerun()
 
     c_top_izq, c_top_der = st.columns([2.45, 1.55], vertical_alignment="center")
     with c_top_izq:
@@ -3644,16 +3776,17 @@ box-sizing: border-box !important;
             unsafe_allow_html=True,
         )
     with c_top_der:
-        b_top1, b_top2 = st.columns(2, gap="small")
-        with b_top1:
-            if st.button("Nueva Venta", type="primary", use_container_width=True, key="btn_top_nueva_venta"):
-                st.session_state._admin_vista_pendiente = "pos"
-                st.rerun()
-        with b_top2:
-            if st.button("Carga Masiva", type="secondary", use_container_width=True, key="btn_top_carga_masiva"):
-                st.session_state.abrir_excel_inv = True
-                st.session_state._admin_vista_pendiente = "inventario"
-                st.rerun()
+        with st.container(key="adm_top_actions_box"):
+            b_top1, b_top2 = st.columns(2, gap="small")
+            with b_top1:
+                if st.button("Nueva Venta", type="primary", use_container_width=True, key="btn_top_nueva_venta"):
+                    st.session_state._admin_vista_pendiente = "pos"
+                    st.rerun()
+            with b_top2:
+                if st.button("Carga Masiva", type="secondary", use_container_width=True, key="btn_top_carga_masiva"):
+                    st.session_state.abrir_excel_inv = True
+                    st.session_state._admin_vista_pendiente = "inventario"
+                    st.rerun()
 
     st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
 
@@ -3872,94 +4005,95 @@ box-sizing: border-box !important;
             if not prods_filtrados:
                 st.info("No se encontraron productos con ese criterio de búsqueda.")
             else:
-                for row_start in range(0, len(prods_filtrados), 4):
-                    slice_p = prods_filtrados[row_start : row_start + 4]
-                    g_cols = st.columns(4, gap="small")
-                    for c_idx, p in enumerate(slice_p):
-                        p_cod = str(p.get("codigo", "")).strip()
-                        p_nom = str(p.get("nombre", "Producto")).strip()
-                        p_cat = str(p.get("categoria", "")).strip()
-                        p_stk = int(p.get("stock_actual", 0) or 0)
-                        p_rop = int(p.get("rop", 0) or 0)
-                        p_dias = _safe_int_dias(p.get("dias_vencer"), 9999)
-                        p_vencido = p_dias < 0
-                        p_oferta = (not p_vencido) and (
-                            (0 <= p_dias <= 10)
-                            or (p_cod in cat_cli_ofertas)
-                            or (str(p.get("estado_vencimiento", "")).strip() == "Oferta FEFO (<=10d)")
-                        )
-                        p_base = float(p.get("precio_venta_unit", 0.0) or 0.0)
-                        if p_oferta and p_cod in cat_cli_ofertas:
-                            p_fin = float(cat_cli_ofertas[p_cod]["precio_final"])
-                        else:
-                            p_fin = round(p_base * 0.80, 2) if p_oferta else round(p_base, 2)
-                        p_img_url = str(p.get("imagen_url") or "").strip()
-                        p_b64 = obtener_imagen_recortada_b64(p_img_url) if p_img_url else None
-
-                        if p_vencido:
-                            top_left_html = (
-                                f'<span class="pos-prod-top-left">'
-                                f'<span class="pos-code">{html.escape(p_cod)}</span>'
-                                f'<span style="background:#FFF1F2; color:#BE123C; font-size:0.66rem; font-weight:800; padding:0.12rem 0.42rem; border-radius:9999px; white-space:nowrap; flex-shrink:0;">VENCIDO</span>'
-                                f'</span>'
+                with st.container(key="pos_catalogo_grid_box"):
+                    for row_start in range(0, len(prods_filtrados), 4):
+                        slice_p = prods_filtrados[row_start : row_start + 4]
+                        g_cols = st.columns(4, gap="small")
+                        for c_idx, p in enumerate(slice_p):
+                            p_cod = str(p.get("codigo", "")).strip()
+                            p_nom = str(p.get("nombre", "Producto")).strip()
+                            p_cat = str(p.get("categoria", "")).strip()
+                            p_stk = int(p.get("stock_actual", 0) or 0)
+                            p_rop = int(p.get("rop", 0) or 0)
+                            p_dias = _safe_int_dias(p.get("dias_vencer"), 9999)
+                            p_vencido = p_dias < 0
+                            p_oferta = (not p_vencido) and (
+                                (0 <= p_dias <= 10)
+                                or (p_cod in cat_cli_ofertas)
+                                or (str(p.get("estado_vencimiento", "")).strip() == "Oferta FEFO (<=10d)")
                             )
-                        elif p_oferta:
-                            top_left_html = '<span class="pos-offer-badge">⚡ -20%</span>'
-                        else:
-                            top_left_html = f'<span class="pos-code">{html.escape(p_cod)}</span>'
+                            p_base = float(p.get("precio_venta_unit", 0.0) or 0.0)
+                            if p_oferta and p_cod in cat_cli_ofertas:
+                                p_fin = float(cat_cli_ofertas[p_cod]["precio_final"])
+                            else:
+                                p_fin = round(p_base * 0.80, 2) if p_oferta else round(p_base, 2)
+                            p_img_url = str(p.get("imagen_url") or "").strip()
+                            p_b64 = obtener_imagen_recortada_b64(p_img_url) if p_img_url else None
 
-                        if p_stk <= 0:
-                            stk_bg, stk_fg = "#FFF1F2", "#BE123C"
-                        elif p_stk <= p_rop:
-                            stk_bg, stk_fg = "#FFFBEB", "#B45309"
-                        else:
-                            stk_bg, stk_fg = "#E7EFE3", "#1D6517"
-
-                        media_html = (
-                            f'<img src="{p_b64}" alt="{html.escape(p_nom)}">'
-                            if p_b64
-                            else f'<span style="font-size:2.4rem;">{IMAGENES_CATEGORIAS.get(p_cat, "📦")}</span>'
-                        )
-                        precio_old_html = (
-                            f'<span class="pos-prod-price-old">S/ {p_base:.2f}</span>'
-                            if p_oferta and p_base > p_fin
-                            else ""
-                        )
-
-                        grid_marker_html = '<span class="pos-grid-row-marker" style="display:none;"></span>' if c_idx == 0 else ""
-                        with g_cols[c_idx]:
-                            with st.container(border=True, key=f"pos_prod_card_{row_start}_{c_idx}_{p_cod}"):
-                                st.markdown(
-                                    f'<div class="pos-prod-body">'
-                                    f'{grid_marker_html}'
-                                    f'<div>'
-                                    f'<div class="pos-prod-top">{top_left_html}'
-                                    f'<span class="pos-stock-pill" style="background:{stk_bg}; color:{stk_fg};">Disp: {p_stk} unid.</span>'
-                                    f'</div>'
-                                    f'<div class="pos-img-wrap">{media_html}</div>'
-                                    f'<div class="pos-prod-name" title="{html.escape(p_nom)}">{html.escape(p_nom)}</div>'
-                                    f'</div>'
-                                    f'<div class="pos-prod-foot">'
-                                    f'<div><span class="pos-prod-price">S/ {p_fin:.2f}</span>{precio_old_html}</div>'
-                                    f'<span class="pos-prod-cat" title="{html.escape(p_cat)}">{html.escape(p_cat)}</span>'
-                                    f'</div>'
-                                    f'</div>',
-                                    unsafe_allow_html=True,
+                            if p_vencido:
+                                top_left_html = (
+                                    f'<span class="pos-prod-top-left">'
+                                    f'<span class="pos-code">{html.escape(p_cod)}</span>'
+                                    f'<span style="background:#FFF1F2; color:#BE123C; font-size:0.66rem; font-weight:800; padding:0.12rem 0.42rem; border-radius:9999px; white-space:nowrap; flex-shrink:0;">VENCIDO</span>'
+                                    f'</span>'
                                 )
-                                if p_vencido:
-                                    btn_pos_lbl, btn_pos_dis = "Vencido", True
-                                elif p_stk <= 0:
-                                    btn_pos_lbl, btn_pos_dis = "Agotado", True
-                                else:
-                                    btn_pos_lbl, btn_pos_dis = "+ Agregar", False
+                            elif p_oferta:
+                                top_left_html = '<span class="pos-offer-badge">⚡ -20%</span>'
+                            else:
+                                top_left_html = f'<span class="pos-code">{html.escape(p_cod)}</span>'
 
-                                if st.button(
-                                    btn_pos_lbl,
-                                    key=f"btn_pos_add_{row_start}_{c_idx}_{p_cod}",
-                                    use_container_width=True,
-                                    disabled=btn_pos_dis,
-                                ):
-                                    _agregar_a_carrito_pos(p)
+                            if p_stk <= 0:
+                                stk_bg, stk_fg = "#FFF1F2", "#BE123C"
+                            elif p_stk <= p_rop:
+                                stk_bg, stk_fg = "#FFFBEB", "#B45309"
+                            else:
+                                stk_bg, stk_fg = "#E7EFE3", "#1D6517"
+
+                            media_html = (
+                                f'<img src="{p_b64}" alt="{html.escape(p_nom)}">'
+                                if p_b64
+                                else f'<span style="font-size:2.4rem;">{IMAGENES_CATEGORIAS.get(p_cat, "📦")}</span>'
+                            )
+                            precio_old_html = (
+                                f'<span class="pos-prod-price-old">S/ {p_base:.2f}</span>'
+                                if p_oferta and p_base > p_fin
+                                else ""
+                            )
+
+                            grid_marker_html = '<span class="pos-grid-row-marker" style="display:none;"></span>' if c_idx == 0 else ""
+                            with g_cols[c_idx]:
+                                with st.container(border=True, key=f"pos_prod_card_{row_start}_{c_idx}_{p_cod}"):
+                                    st.markdown(
+                                        f'<div class="pos-prod-body">'
+                                        f'{grid_marker_html}'
+                                        f'<div>'
+                                        f'<div class="pos-prod-top">{top_left_html}'
+                                        f'<span class="pos-stock-pill" style="background:{stk_bg}; color:{stk_fg};">Disp: {p_stk} unid.</span>'
+                                        f'</div>'
+                                        f'<div class="pos-img-wrap">{media_html}</div>'
+                                        f'<div class="pos-prod-name" title="{html.escape(p_nom)}">{html.escape(p_nom)}</div>'
+                                        f'</div>'
+                                        f'<div class="pos-prod-foot">'
+                                        f'<div><span class="pos-prod-price">S/ {p_fin:.2f}</span>{precio_old_html}</div>'
+                                        f'<span class="pos-prod-cat" title="{html.escape(p_cat)}">{html.escape(p_cat)}</span>'
+                                        f'</div>'
+                                        f'</div>',
+                                        unsafe_allow_html=True,
+                                    )
+                                    if p_vencido:
+                                        btn_pos_lbl, btn_pos_dis = "Vencido", True
+                                    elif p_stk <= 0:
+                                        btn_pos_lbl, btn_pos_dis = "Agotado", True
+                                    else:
+                                        btn_pos_lbl, btn_pos_dis = "+ Agregar", False
+
+                                    if st.button(
+                                        btn_pos_lbl,
+                                        key=f"btn_pos_add_{row_start}_{c_idx}_{p_cod}",
+                                        use_container_width=True,
+                                        disabled=btn_pos_dis,
+                                    ):
+                                        _agregar_a_carrito_pos(p)
 
         # === COLUMNA DERECHA: CARRITO POS + PEDIDOS WEB POR RECOGER ===
         with col_der:
@@ -3987,12 +4121,13 @@ box-sizing: border-box !important;
                 2,
             )
 
+            cart_drawer_cls = "pos-cart-drawer-open" if st.session_state.ver_carrito_pos_movil else "pos-cart-drawer-closed"
             with st.container(border=True, key="pos_cart_outer_box"):
-                cc_t, cc_clr = st.columns([2.35, 1], gap="small", vertical_alignment="center")
+                cc_t, cc_clr, cc_close = st.columns([2.15, 0.95, 0.5], gap="small", vertical_alignment="center")
                 with cc_t:
                     st.markdown(
                         f'<div class="adm-outfit" style="font-size:0.94rem; font-weight:800; color:#054204; white-space:nowrap;">'
-                        f'<span class="pos-keep-row" style="display:none;"></span>🧾 Carrito de Venta</div>'
+                        f'<span class="pos-keep-row {cart_drawer_cls}" style="display:none;"></span>🧾 Carrito de Venta</div>'
                         f'<div style="font-size:0.75rem; color:#4B5E4A;">{total_items_pos} ítems agregados</div>',
                         unsafe_allow_html=True,
                     )
@@ -4004,6 +4139,10 @@ box-sizing: border-box !important;
                         disabled=(len(st.session_state.carrito_pos) == 0),
                     ):
                         st.session_state.carrito_pos = []
+                        st.rerun()
+                with cc_close:
+                    if st.button("✕", key="btn_pos_cerrar_carrito_movil", help="Cerrar carrito"):
+                        st.session_state.ver_carrito_pos_movil = False
                         st.rerun()
 
                 st.markdown("<hr style='margin:0.45rem 0; border:none; border-top:1px solid #DCE5D8;'>", unsafe_allow_html=True)
