@@ -527,427 +527,573 @@ def _dialog_confirmar_reversion(cambio_row: dict):
 
 
 # Inyección de estilos CSS limpios, paleta oficial y bordes neutros
-st.markdown("""
-<style>
+st.markdown("""<style>
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
-    /* Ocultar menús y pie nativos de Streamlit (stHeader se oculta solo en pagina_tienda) */
-    #MainMenu, footer, .stDeployButton, div[data-testid="stDecoration"] {
-        display: none !important;
-        height: 0px !important;
-        min-height: 0px !important;
-        visibility: hidden !important;
-    }
+/* Ocultar menús, instrucciones de input y pie nativos de Streamlit */
+#MainMenu, footer, .stDeployButton, div[data-testid="stDecoration"],
+[data-testid="InputInstructions"] {
+display: none !important;
+height: 0px !important;
+min-height: 0px !important;
+visibility: hidden !important;
+}
 
-    html, body, .stApp, div[data-testid="stAppViewContainer"], button, input, select, textarea {
-        font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
-    }
+html, body, .stApp, div[data-testid="stAppViewContainer"], button, input, select, textarea {
+font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+}
 
-    html, body, .stApp, div[data-testid="stAppViewContainer"] {
-        overflow-x: hidden !important;
-    }
+html, body, .stApp, div[data-testid="stAppViewContainer"], section[data-testid="stMain"] {
+overflow-x: hidden !important;
+max-width: 100vw !important;
+}
 
-    h1, h2, h3, .brand-title, .prod-price {
-        font-family: 'Outfit', sans-serif;
-    }
+h1, h2, h3, .brand-title, .prod-price {
+font-family: 'Outfit', sans-serif;
+}
 
-    /* Eliminar espacio superior en contenedor principal */
-    .stApp, .main, .main .block-container, div[data-testid="stAppViewContainer"], div[data-testid="stMainBlockContainer"], .block-container {
-        padding-top: 0 !important;
-        margin-top: 0 !important;
-    }
-    .block-container, div[data-testid="stMainBlockContainer"] {
-        padding-bottom: 2rem !important;
-        padding-left: 1.5rem !important;
-        padding-right: 1.5rem !important;
-        max-width: 100% !important;
-    }
+/* Eliminar espacio superior en contenedor principal */
+.stApp, .main, .main .block-container, div[data-testid="stAppViewContainer"], div[data-testid="stMainBlockContainer"], .block-container {
+padding-top: 0 !important;
+margin-top: 0 !important;
+}
+.block-container, div[data-testid="stMainBlockContainer"] {
+padding-bottom: 2rem !important;
+padding-left: 1.5rem !important;
+padding-right: 1.5rem !important;
+max-width: 100% !important;
+}
 
-    /* Franja verde superior de ancho completo */
-    .top-green-bar {
-        width: 100vw;
-        margin-left: calc(50% - 50vw);
-        min-height: 38px;
-        height: auto;
-        background-color: #2E6B24;
-        color: #FFFFFF;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        font-size: 0.9rem !important;
-        font-weight: 700 !important;
-        padding: 0.35rem 1rem;
-        margin-bottom: 0.85rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    @media (max-width: 768px) {
-        .top-green-bar {
-            font-size: 0.72rem;
-            height: auto;
-            min-height: 34px;
-            padding: 0.35rem 0.75rem;
-            white-space: normal;
-        }
-    }
+/* Franja verde superior de ancho completo */
+.top-green-bar {
+width: 100vw;
+margin-left: calc(50% - 50vw);
+min-height: 38px;
+height: auto;
+background-color: #2E6B24;
+color: #FFFFFF;
+display: flex;
+align-items: center;
+justify-content: center;
+text-align: center;
+font-size: 0.9rem !important;
+font-weight: 700 !important;
+padding: 0.35rem 1rem;
+margin-bottom: 0.85rem;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+@media (max-width: 768px) {
+.top-green-bar {
+font-size: 0.72rem;
+height: auto;
+min-height: 34px;
+padding: 0.35rem 0.75rem;
+white-space: normal;
+}
+}
 
-    /* Header 100% alineado en una sola fila y botón de categorías verde */
-    div[data-testid="stHorizontalBlock"]:has(.brand-title) {
-        align-items: center !important;
-        gap: 0.75rem !important;
-    }
-    div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"] {
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-        padding-top: 0 !important;
-        padding-bottom: 0 !important;
-        margin: 0 !important;
-    }
-    div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"] button {
-        background-color: #2E6B24 !important;
-        border: 1px solid #2E6B24 !important;
-        color: #FFFFFF !important;
-        font-weight: 700 !important;
-        border-radius: 10px !important;
-        height: 42px !important;
-        min-height: 42px !important;
-        margin: 0 !important;
-    }
-    div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"] button:hover {
-        background-color: #23531B !important;
-        border-color: #23531B !important;
-        color: #FFFFFF !important;
-    }
-    div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"] button svg {
-        fill: #FFFFFF !important;
-        color: #FFFFFF !important;
-    }
-    div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stTextInput"] label {
-        display: none !important;
-        margin: 0 !important;
-    }
-    div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stTextInput"] > div > div {
-        height: 42px !important;
-        min-height: 42px !important;
-    }
+/* Header alineado arriba para que el desplegable flotante no mueva la barra */
+div[data-testid="stHorizontalBlock"]:has(.brand-title) {
+align-items: flex-start !important;
+gap: 0.75rem !important;
+overflow: visible !important;
+position: relative !important;
+z-index: 500 !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"] {
+display: flex !important;
+flex-direction: column !important;
+justify-content: flex-start !important;
+padding-top: 0 !important;
+padding-bottom: 0 !important;
+margin: 0 !important;
+overflow: visible !important;
+position: relative !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(3),
+div[data-testid="stHorizontalBlock"]:has(.brand-title) > div[data-testid="stColumn"]:nth-child(3) > div[data-testid="stVerticalBlock"],
+div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente),
+div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) > div[data-testid="stVerticalBlock"] {
+position: relative !important;
+overflow: visible !important;
+z-index: 999 !important;
+}
+div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-testid="stLayoutWrapper"]:has(> div.st-key-tienda_search_dropdown),
+div[data-testid="stColumn"]:has(.st-key-filtro_nombre_cliente) div[data-testid="stElementContainer"]:has(> div.st-key-tienda_search_dropdown) {
+height: 0 !important;
+min-height: 0 !important;
+margin: 0 !important;
+padding: 0 !important;
+overflow: visible !important;
+position: relative !important;
+z-index: 9999 !important;
+}
+div.st-key-tienda_search_dropdown {
+position: absolute !important;
+top: 4px !important;
+left: 0 !important;
+right: 0 !important;
+width: 100% !important;
+background: #FFFFFF !important;
+border: 1px solid #DCE5D8 !important;
+border-radius: 12px !important;
+box-shadow: 0 12px 28px rgba(5, 66, 4, 0.14) !important;
+padding: 0.4rem !important;
+z-index: 9999 !important;
+max-height: 360px !important;
+overflow-y: auto !important;
+gap: 0.2rem !important;
+}
+div[class*="st-key-tienda_sug_row_"] {
+position: relative !important;
+min-height: 44px !important;
+padding: 0 !important;
+margin: 0 !important;
+gap: 0 !important;
+border-radius: 8px !important;
+overflow: hidden !important;
+}
+div[class*="st-key-tienda_sug_row_"] div[data-testid="stElementContainer"],
+div[class*="st-key-tienda_sug_row_"] div[data-testid="stMarkdownContainer"] {
+margin: 0 !important;
+padding: 0 !important;
+width: 100% !important;
+}
+div[class*="st-key-tienda_sug_row_"]:hover .tienda-sug-item {
+background-color: #F1F8EC !important;
+}
+.tienda-sug-item {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 0.55rem;
+padding: 0.42rem 0.6rem;
+border-radius: 8px;
+min-height: 44px;
+background: #FFFFFF;
+transition: background-color 0.14s ease;
+box-sizing: border-box;
+}
+.tienda-sug-left {
+display: flex;
+align-items: center;
+gap: 0.5rem;
+min-width: 0;
+flex: 1 1 auto;
+}
+.tienda-sug-thumb {
+width: 30px;
+height: 30px;
+flex-shrink: 0;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+background: #F8FAF7;
+border: 1px solid #E5E7EB;
+border-radius: 7px;
+overflow: hidden;
+}
+.tienda-sug-thumb img {
+max-width: 26px;
+max-height: 26px;
+object-fit: contain;
+}
+.tienda-sug-name {
+font-size: 0.88rem;
+font-weight: 600;
+color: #054204;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+min-width: 0;
+}
+.tienda-sug-price {
+font-family: 'Outfit', sans-serif;
+font-size: 0.9rem;
+font-weight: 800;
+color: #1D6517;
+white-space: nowrap;
+flex-shrink: 0;
+}
+.tienda-sug-empty {
+padding: 0.75rem 0.8rem;
+font-size: 0.88rem;
+color: #4B5E4A;
+text-align: center;
+line-height: 1.35;
+}
+div[class*="st-key-btn_sug_"] {
+position: absolute !important;
+inset: 0 !important;
+width: 100% !important;
+height: 100% !important;
+z-index: 3 !important;
+margin: 0 !important;
+padding: 0 !important;
+}
+div[class*="st-key-btn_sug_"] div.stButton {
+width: 100% !important;
+height: 100% !important;
+margin: 0 !important;
+padding: 0 !important;
+}
+div[class*="st-key-btn_sug_"] div.stButton > button {
+width: 100% !important;
+height: 100% !important;
+min-height: 44px !important;
+opacity: 0 !important;
+background: transparent !important;
+border: none !important;
+padding: 0 !important;
+margin: 0 !important;
+cursor: pointer !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"] button {
+background-color: #2E6B24 !important;
+border: 1px solid #2E6B24 !important;
+color: #FFFFFF !important;
+font-weight: 700 !important;
+border-radius: 10px !important;
+height: 42px !important;
+min-height: 42px !important;
+margin: 0 !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"] button:hover {
+background-color: #23531B !important;
+border-color: #23531B !important;
+color: #FFFFFF !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stPopover"] button svg {
+fill: #FFFFFF !important;
+color: #FFFFFF !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stTextInput"] label {
+display: none !important;
+margin: 0 !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.brand-title) div[data-testid="stTextInput"] > div > div {
+height: 42px !important;
+min-height: 42px !important;
+}
 
-    /* Encabezado tienda */
-    .brand-logo-wrap {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.65rem;
-        flex: 0 0 auto;
-        width: fit-content;
-        white-space: nowrap;
-    }
-    .brand-logo-icon {
-        width: 42px !important;
-        height: 42px !important;
-        max-width: 42px !important;
-        object-fit: contain !important;
-        flex-shrink: 0 !important;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: #EAF3E5;
-        border: 1px solid #DCE5D8;
-        border-radius: 11px;
-        font-size: 1.35rem;
-        line-height: 1;
-    }
-    .brand-title {
-        font-size: 1.5rem;
-        font-weight: 800;
-        color: #054204;
-        margin: 0;
-        line-height: 1.1;
-        letter-spacing: -0.5px;
-    }
+/* Encabezado tienda */
+.brand-logo-wrap {
+display: inline-flex;
+align-items: center;
+gap: 0.65rem;
+flex: 0 0 auto;
+width: fit-content;
+min-height: 42px;
+white-space: nowrap;
+}
+.brand-logo-icon {
+width: 42px !important;
+height: 42px !important;
+max-width: 42px !important;
+object-fit: contain !important;
+flex-shrink: 0 !important;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+background: #EAF3E5;
+border: 1px solid #DCE5D8;
+border-radius: 11px;
+font-size: 1.35rem;
+line-height: 1;
+}
+.brand-title {
+font-size: 1.5rem;
+font-weight: 800;
+color: #054204;
+margin: 0;
+line-height: 1.1;
+letter-spacing: -0.5px;
+}
+.brand-sub {
+font-size: 0.78rem;
+color: #6B7280;
+margin: 0;
+font-weight: 500;
+}
 
-    .brand-sub {
-        font-size: 0.78rem;
-        color: #6B7280;
-        margin: 0;
-        font-weight: 500;
-    }
+/* Botones de categoría como tarjetas centradas de 1 solo clic */
+div[class*="st-key-btn_cat_sel_"] button {
+min-width: 126px !important;
+min-height: 146px !important;
+height: auto !important;
+border-radius: 14px !important;
+padding: 0.45rem 0.25rem !important;
+display: flex !important;
+flex-direction: column !important;
+align-items: center !important;
+justify-content: center !important;
+text-align: center !important;
+transition: all 0.18s ease !important;
+}
+div[class*="st-key-btn_cat_sel_"] button[kind="primary"],
+div[class*="st-key-btn_cat_sel_"] button[data-testid="stBaseButton-primary"] {
+background-color: #1D6517 !important;
+border: 1px solid #1D6517 !important;
+color: #FFFFFF !important;
+}
+div[class*="st-key-btn_cat_sel_"] button[kind="secondary"],
+div[class*="st-key-btn_cat_sel_"] button[data-testid="stBaseButton-secondary"] {
+background-color: #F5F6F5 !important;
+border: 1px solid #E5E7EB !important;
+color: #054204 !important;
+}
+div[class*="st-key-btn_cat_sel_"] button[kind="secondary"]:hover,
+div[class*="st-key-btn_cat_sel_"] button[data-testid="stBaseButton-secondary"]:hover {
+background-color: #E8F3E8 !important;
+border-color: #C7DEC7 !important;
+}
+div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] {
+display: flex !important;
+flex-direction: column !important;
+align-items: center !important;
+justify-content: center !important;
+gap: 0.3rem !important;
+width: 100% !important;
+}
+div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p {
+margin: 0 !important;
+line-height: 1.15 !important;
+text-align: center !important;
+}
+div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p:not(:last-child) {
+font-size: 2.8rem !important;
+line-height: 1 !important;
+height: 94px !important;
+display: flex !important;
+align-items: center !important;
+justify-content: center !important;
+}
+div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p:last-child {
+font-size: 0.74rem !important;
+font-weight: 700 !important;
+}
 
-    /* Botones de categoría como tarjetas centradas de 1 solo clic */
-    div[class*="st-key-btn_cat_sel_"] button {
-        min-width: 126px !important;
-        min-height: 146px !important;
-        height: auto !important;
-        border-radius: 14px !important;
-        padding: 0.45rem 0.25rem !important;
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        justify-content: center !important;
-        text-align: center !important;
-        transition: all 0.18s ease !important;
-    }
-    div[class*="st-key-btn_cat_sel_"] button[kind="primary"],
-    div[class*="st-key-btn_cat_sel_"] button[data-testid="stBaseButton-primary"] {
-        background-color: #1D6517 !important;
-        border: 1px solid #1D6517 !important;
-        color: #FFFFFF !important;
-    }
-    div[class*="st-key-btn_cat_sel_"] button[kind="secondary"],
-    div[class*="st-key-btn_cat_sel_"] button[data-testid="stBaseButton-secondary"] {
-        background-color: #F5F6F5 !important;
-        border: 1px solid #E5E7EB !important;
-        color: #054204 !important;
-    }
-    div[class*="st-key-btn_cat_sel_"] button[kind="secondary"]:hover,
-    div[class*="st-key-btn_cat_sel_"] button[data-testid="stBaseButton-secondary"]:hover {
-        background-color: #E8F3E8 !important;
-        border-color: #C7DEC7 !important;
-    }
-    div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 0.3rem !important;
-        width: 100% !important;
-    }
-    div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p {
-        margin: 0 !important;
-        line-height: 1.15 !important;
-        text-align: center !important;
-    }
-    div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p:not(:last-child) {
-        font-size: 2.8rem !important;
-        line-height: 1 !important;
-        height: 94px !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-    }
-    div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p:last-child {
-        font-size: 0.74rem !important;
-        font-weight: 700 !important;
-    }
+/* Tarjeta de producto */
+.prod-card {
+background: #FFFFFF;
+border: 1px solid #E5E7EB;
+border-radius: 16px;
+padding: 0.9rem;
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+height: 100%;
+transition: transform 0.15s ease, box-shadow 0.15s ease;
+position: relative;
+}
+.prod-card:hover {
+transform: translateY(-2px);
+box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+.badge-oferta {
+background-color: #79B425;
+color: #FFFFFF;
+font-size: 0.72rem;
+font-weight: 700;
+padding: 0.2rem 0.55rem;
+border-radius: 9999px;
+display: inline-block;
+margin-bottom: 0.4rem;
+text-transform: uppercase;
+letter-spacing: 0.3px;
+white-space: nowrap !important;
+}
+.prod-img-box {
+height: 180px;
+padding: 4px;
+display: flex;
+align-items: center;
+justify-content: center;
+margin-bottom: 0.5rem;
+}
+.prod-img-box img {
+max-height: 100%;
+max-width: 100%;
+width: auto;
+height: auto;
+object-fit: contain;
+border-radius: 8px;
+}
+.prod-title {
+font-size: 0.9rem;
+font-weight: 700;
+color: #054204;
+line-height: 1.25;
+min-height: 2.6em;
+margin-bottom: 0.25rem;
+}
+.prod-stock {
+font-size: 0.75rem;
+font-weight: 600;
+color: #55A6C3;
+margin-bottom: 0.4rem;
+}
+.prod-price {
+font-size: 1.15rem;
+font-weight: 800;
+color: #1D6517;
+}
+.prod-price-old {
+font-size: 0.8rem;
+color: #9CA3AF;
+text-decoration: line-through;
+margin-left: 0.35rem;
+font-weight: normal;
+}
 
-    /* Tarjeta de producto */
-    .prod-card {
-        background: #FFFFFF;
-        border: 1px solid #E5E7EB;
-        border-radius: 16px;
-        padding: 0.9rem;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        height: 100%;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
-        position: relative;
-    }
-    .prod-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-    }
+/* Botón carrito en header */
+div.st-key-btn_toggle_carrito button {
+background-color: #FFFFFF !important;
+border: 1px solid #E5E7EB !important;
+color: #054204 !important;
+font-weight: 700 !important;
+border-radius: 10px !important;
+height: 42px !important;
+min-height: 42px !important;
+margin: 0 !important;
+}
 
-    .badge-oferta {
-        background-color: #79B425;
-        color: #FFFFFF;
-        font-size: 0.72rem;
-        font-weight: 700;
-        padding: 0.2rem 0.55rem;
-        border-radius: 9999px;
-        display: inline-block;
-        margin-bottom: 0.4rem;
-        text-transform: uppercase;
-        letter-spacing: 0.3px;
-        white-space: nowrap !important;
-    }
+/* Alerta de pedidos en admin */
+.order-alert {
+background-color: #FEF3C7;
+border: 1px solid #F59E0B;
+color: #92400E;
+border-radius: 10px;
+padding: 0.75rem 1rem;
+margin-bottom: 0.8rem;
+font-size: 0.9rem;
+}
 
-    .prod-img-box {
-        height: 180px;
-        padding: 4px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 0.5rem;
-    }
-    .prod-img-box img {
-        max-height: 100%;
-        max-width: 100%;
-        width: auto;
-        height: auto;
-        object-fit: contain;
-        border-radius: 8px;
-    }
+/* Responsive Tablet (768px - 1024px): carrito fijo a la derecha (34%) + catálogo 2 cols (66%) */
+@media (min-width: 768px) and (max-width: 1024px) {
+div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) {
+flex-wrap: nowrap !important;
+overflow-x: auto !important;
+-webkit-overflow-scrolling: touch !important;
+gap: 0.5rem !important;
+padding-bottom: 0.35rem !important;
+}
+div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) > div[data-testid="stColumn"] {
+flex: 0 0 118px !important;
+min-width: 118px !important;
+width: 118px !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.martita-cart-anchor) {
+flex-direction: row !important;
+flex-wrap: nowrap !important;
+align-items: flex-start !important;
+}
+div[data-testid="stColumn"]:has(.martita-grid-anchor) {
+flex: 0 0 66% !important;
+width: 66% !important;
+max-width: 66% !important;
+min-width: 0 !important;
+}
+div[data-testid="stColumn"]:has(.martita-cart-anchor) {
+flex: 0 0 34% !important;
+width: 34% !important;
+max-width: 34% !important;
+min-width: 0 !important;
+position: sticky !important;
+top: 42px !important;
+align-self: flex-start !important;
+}
+div[data-testid="stColumn"]:has(.martita-grid-anchor) div[data-testid="stHorizontalBlock"]:has(.prod-card) {
+display: flex !important;
+flex-direction: row !important;
+flex-wrap: wrap !important;
+gap: 0.65rem !important;
+}
+div[data-testid="stColumn"]:has(.martita-grid-anchor) div[data-testid="stHorizontalBlock"]:has(.prod-card) > div[data-testid="stColumn"] {
+flex: 0 0 calc(50% - 0.35rem) !important;
+width: calc(50% - 0.35rem) !important;
+max-width: calc(50% - 0.35rem) !important;
+min-width: 0 !important;
+}
+}
 
-    .prod-title {
-        font-size: 0.9rem;
-        font-weight: 700;
-        color: #054204;
-        line-height: 1.25;
-        min-height: 2.6em;
-        margin-bottom: 0.25rem;
-    }
-
-    .prod-stock {
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: #55A6C3;
-        margin-bottom: 0.4rem;
-    }
-
-    .prod-price {
-        font-size: 1.15rem;
-        font-weight: 800;
-        color: #1D6517;
-    }
-
-    .prod-price-old {
-        font-size: 0.8rem;
-        color: #9CA3AF;
-        text-decoration: line-through;
-        margin-left: 0.35rem;
-        font-weight: normal;
-    }
-
-    /* Botón carrito en header */
-    div.st-key-btn_toggle_carrito button {
-        background-color: #FFFFFF !important;
-        border: 1px solid #E5E7EB !important;
-        color: #054204 !important;
-        font-weight: 700 !important;
-        border-radius: 10px !important;
-        height: 42px !important;
-        min-height: 42px !important;
-        margin: 0 !important;
-    }
-
-    /* Alerta de pedidos en admin */
-    .order-alert {
-        background-color: #FEF3C7;
-        border: 1px solid #F59E0B;
-        color: #92400E;
-        border-radius: 10px;
-        padding: 0.75rem 1rem;
-        margin-bottom: 0.8rem;
-        font-size: 0.9rem;
-    }
-
-    /* Responsive Tablet (768px - 1024px): carrito fijo a la derecha (34%) + catálogo 2 cols (66%) */
-    @media (min-width: 768px) and (max-width: 1024px) {
-        div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) {
-            flex-wrap: nowrap !important;
-            overflow-x: auto !important;
-            -webkit-overflow-scrolling: touch !important;
-            gap: 0.5rem !important;
-            padding-bottom: 0.35rem !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) > div[data-testid="stColumn"] {
-            flex: 0 0 118px !important;
-            min-width: 118px !important;
-            width: 118px !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(.martita-cart-anchor) {
-            flex-direction: row !important;
-            flex-wrap: nowrap !important;
-            align-items: flex-start !important;
-        }
-        div[data-testid="stColumn"]:has(.martita-grid-anchor) {
-            flex: 0 0 66% !important;
-            width: 66% !important;
-            max-width: 66% !important;
-            min-width: 0 !important;
-        }
-        div[data-testid="stColumn"]:has(.martita-cart-anchor) {
-            flex: 0 0 34% !important;
-            width: 34% !important;
-            max-width: 34% !important;
-            min-width: 0 !important;
-            position: sticky !important;
-            top: 42px !important;
-            align-self: flex-start !important;
-        }
-        div[data-testid="stColumn"]:has(.martita-grid-anchor) div[data-testid="stHorizontalBlock"]:has(.prod-card) {
-            display: flex !important;
-            flex-direction: row !important;
-            flex-wrap: wrap !important;
-            gap: 0.65rem !important;
-        }
-        div[data-testid="stColumn"]:has(.martita-grid-anchor) div[data-testid="stHorizontalBlock"]:has(.prod-card) > div[data-testid="stColumn"] {
-            flex: 0 0 calc(50% - 0.35rem) !important;
-            width: calc(50% - 0.35rem) !important;
-            max-width: calc(50% - 0.35rem) !important;
-            min-width: 0 !important;
-        }
-    }
-
-    /* Responsive Celular (max-width: 767px): logo compacto, categorías scroll táctil 78x78, 2 cols productos, carrito drawer derecho */
-    @media (max-width: 767px) {
-        .block-container, div[data-testid="stMainBlockContainer"] {
-            padding-left: 0.75rem !important;
-            padding-right: 0.75rem !important;
-        }
-        .brand-title {
-            font-size: 13.5px !important;
-            line-height: 1.1 !important;
-        }
-        .brand-sub {
-            font-size: 9.5px !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) {
-            flex-wrap: nowrap !important;
-            overflow-x: auto !important;
-            -webkit-overflow-scrolling: touch !important;
-            gap: 0.5rem !important;
-            padding-bottom: 0.35rem !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) > div[data-testid="stColumn"] {
-            flex: 0 0 106px !important;
-            min-width: 106px !important;
-            width: 106px !important;
-        }
-        div[class*="st-key-btn_cat_sel_"] button {
-            min-width: 102px !important;
-            min-height: 122px !important;
-        }
-        div[class*="st-key-btn_cat_sel_"] button::before {
-            width: 78px !important;
-            height: 78px !important;
-            border-radius: 50% !important;
-        }
-        div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p:not(:last-child) {
-            height: 78px !important;
-            font-size: 2.2rem !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(.prod-card) {
-            display: flex !important;
-            flex-direction: row !important;
-            flex-wrap: wrap !important;
-            gap: 0.55rem !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(.prod-card) > div[data-testid="stColumn"] {
-            flex: 0 0 calc(50% - 0.3rem) !important;
-            width: calc(50% - 0.3rem) !important;
-            max-width: calc(50% - 0.3rem) !important;
-            min-width: 0 !important;
-        }
-        div[data-testid="stColumn"]:has(.martita-cart-anchor) {
-            position: fixed !important;
-            top: 34px !important;
-            right: 0 !important;
-            width: min(88vw, 330px) !important;
-            max-width: min(88vw, 330px) !important;
-            height: calc(100vh - 34px) !important;
-            z-index: 9999 !important;
-            overflow-y: auto !important;
-            background: #FFFFFF !important;
-            padding: 1rem !important;
-            border-left: 1px solid #E5E7EB !important;
-            box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18) !important;
-        }
-    }
-</style>
-""", unsafe_allow_html=True)
+/* Responsive Celular (max-width: 767px): logo compacto, categorías scroll táctil 78x78, 2 cols productos, carrito drawer derecho */
+@media (max-width: 767px) {
+.block-container, div[data-testid="stMainBlockContainer"] {
+padding-left: 0.75rem !important;
+padding-right: 0.75rem !important;
+}
+.brand-title {
+font-size: 13.5px !important;
+line-height: 1.1 !important;
+}
+.brand-sub {
+font-size: 9.5px !important;
+}
+div[class*="st-key-btn_add_"] button,
+div[class*="st-key-btn_dis_"] button,
+div.st-key-btn_toggle_carrito button,
+div.st-key-btn_confirmar_reserva_cli button,
+div.st-key-btn_duo_ver_ofertas button,
+div.st-key-btn_duo_ver_todas button,
+div.stFormSubmitButton > button {
+min-height: 44px !important;
+}
+div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) {
+flex-wrap: nowrap !important;
+overflow-x: auto !important;
+-webkit-overflow-scrolling: touch !important;
+gap: 0.5rem !important;
+padding-bottom: 0.35rem !important;
+}
+div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-btn_cat_sel_"]) > div[data-testid="stColumn"] {
+flex: 0 0 106px !important;
+min-width: 106px !important;
+width: 106px !important;
+}
+div[class*="st-key-btn_cat_sel_"] button {
+min-width: 102px !important;
+min-height: 122px !important;
+}
+div[class*="st-key-btn_cat_sel_"] button::before {
+width: 78px !important;
+height: 78px !important;
+border-radius: 50% !important;
+}
+div[class*="st-key-btn_cat_sel_"] button div[data-testid="stMarkdownContainer"] p:not(:last-child) {
+height: 78px !important;
+font-size: 2.2rem !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.prod-card) {
+display: flex !important;
+flex-direction: row !important;
+flex-wrap: wrap !important;
+gap: 0.55rem !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.prod-card) > div[data-testid="stColumn"] {
+flex: 0 0 calc(50% - 0.3rem) !important;
+width: calc(50% - 0.3rem) !important;
+max-width: calc(50% - 0.3rem) !important;
+min-width: 0 !important;
+}
+div[data-testid="stColumn"]:has(.martita-cart-anchor) {
+position: fixed !important;
+top: 34px !important;
+right: 0 !important;
+width: min(88vw, 330px) !important;
+max-width: min(88vw, 330px) !important;
+height: calc(100vh - 34px) !important;
+z-index: 9999 !important;
+overflow-y: auto !important;
+background: #FFFFFF !important;
+padding: 1rem !important;
+border-left: 1px solid #E5E7EB !important;
+box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18) !important;
+}
+}
+</style>""", unsafe_allow_html=True)
 
 
 # =====================================================================
@@ -960,6 +1106,7 @@ def pagina_tienda():
         '@media (min-width: 1025px) { .block-container, div[data-testid="stMainBlockContainer"] { max-width: 94% !important; margin: 0 auto !important; padding-left: 1.25rem !important; padding-right: 1.25rem !important; } }'
         '@media (min-width: 768px) and (max-width: 1024px) { .block-container, div[data-testid="stMainBlockContainer"] { max-width: 96% !important; margin: 0 auto !important; padding-left: 1rem !important; padding-right: 1rem !important; } }'
         '@media (max-width: 767px) { .block-container, div[data-testid="stMainBlockContainer"] { max-width: 100% !important; padding-left: 0.75rem !important; padding-right: 0.75rem !important; } }'
+        'div[class*="st-key-btn_add_"] button, div[class*="st-key-btn_dis_"] button { min-height: 44px !important; border-radius: 10px !important; font-weight: 700 !important; }'
         'div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) div[data-testid="stPopover"] button, div[data-testid="stHorizontalBlock"]:has(.martita-strip-anchor) div[data-testid="stPopover"] button p { font-size: 0.96rem !important; font-weight: 600 !important; }'
         'div[data-testid="stColumn"]:has(.martita-cart-anchor) button[kind="primary"], div[data-testid="stColumn"]:has(.martita-cart-anchor) button[kind="primaryFormSubmit"], div[data-testid="stColumn"]:has(.martita-cart-anchor) button[data-testid*="primary"], div.st-key-btn_confirmar_reserva_cli button, div[data-testid="stDialog"] button[kind="primary"], section[data-testid="stSidebar"] button[kind="primary"] { background-color: #1D6517 !important; color: #FFFFFF !important; border: 1px solid #1D6517 !important; border-radius: 12px !important; font-family: "Plus Jakarta Sans", sans-serif !important; font-weight: 700 !important; font-size: 1rem !important; padding: 0.65rem 1.2rem !important; box-shadow: 0 4px 12px rgba(29, 101, 23, 0.22) !important; }'
         'div[data-testid="stColumn"]:has(.martita-cart-anchor) button[kind="primary"] p, div[data-testid="stColumn"]:has(.martita-cart-anchor) button[kind="primaryFormSubmit"] p, div[data-testid="stColumn"]:has(.martita-cart-anchor) button[data-testid*="primary"] p, div.st-key-btn_confirmar_reserva_cli button p, div[data-testid="stDialog"] button[kind="primary"] p, section[data-testid="stSidebar"] button[kind="primary"] p { color: #FFFFFF !important; font-family: "Plus Jakarta Sans", sans-serif !important; font-weight: 700 !important; font-size: 1rem !important; }'
@@ -987,7 +1134,7 @@ def pagina_tienda():
     # -------------------------------------------------------------
     # 1. ENCABEZADO (HEADER) EN UNA SOLA FILA LIMPIA
     # -------------------------------------------------------------
-    c_brand, c_cats, c_search, c_cart = st.columns([3.0, 1.4, 4.2, 1.8], vertical_alignment="center")
+    c_brand, c_cats, c_search, c_cart = st.columns([3.0, 1.4, 4.2, 1.8], vertical_alignment="top")
 
     with c_brand:
         st.markdown(
@@ -1023,28 +1170,60 @@ def pagina_tienda():
             key="filtro_nombre_cliente",
         )
         texto_busqueda = filtro_nombre.strip().lower()
-        if texto_busqueda and not df_cat_completo.empty:
-            sugerencias = [
-                row
-                for row in df_cat_completo.to_dict(orient="records")
-                if texto_busqueda in str(row.get("nombre", "")).lower()
-            ][:6]
+        if texto_busqueda:
+            sugerencias = (
+                [
+                    row
+                    for row in df_cat_completo.to_dict(orient="records")
+                    if texto_busqueda in str(row.get("nombre", "")).lower()
+                ][:6]
+                if not df_cat_completo.empty
+                else []
+            )
             coincidencia_unica_exacta = (
                 len(sugerencias) == 1
                 and str(sugerencias[0].get("nombre", "")).strip().lower() == texto_busqueda
             )
-            if sugerencias and not coincidencia_unica_exacta:
-                with st.container(border=True):
-                    for idx_sug, sug in enumerate(sugerencias):
-                        sug_nombre = str(sug.get("nombre", ""))
-                        sug_precio = float(sug.get("precio_final", 0.0))
-                        if st.button(
-                            f"🔍 {sug_nombre} — S/ {sug_precio:.2f}",
-                            key=f"btn_sug_{idx_sug}_{sug.get('codigo', idx_sug)}",
-                            use_container_width=True,
-                        ):
-                            st.session_state._filtro_nombre_pendiente = sug_nombre
-                            st.rerun()
+            if not coincidencia_unica_exacta:
+                with st.container(border=True, key="tienda_search_dropdown"):
+                    if sugerencias:
+                        for idx_sug, sug in enumerate(sugerencias):
+                            sug_nombre = str(sug.get("nombre", ""))
+                            sug_precio = float(sug.get("precio_final", 0.0) or 0.0)
+                            sug_cat = str(sug.get("categoria", "") or "")
+                            sug_img = str(sug.get("imagen_url") or "").strip()
+                            sug_b64 = obtener_imagen_recortada_b64(sug_img) if sug_img else None
+                            sug_icon = IMAGENES_CATEGORIAS.get(sug_cat, "📦")
+                            sug_thumb_html = (
+                                f'<img src="{sug_b64}" alt="{html.escape(sug_nombre)}">'
+                                if sug_b64
+                                else f'<span style="font-size:1.05rem;">{sug_icon}</span>'
+                            )
+                            with st.container(key=f"tienda_sug_row_{idx_sug}"):
+                                st.markdown(
+                                    f'<div class="tienda-sug-item">'
+                                    f'<div class="tienda-sug-left">'
+                                    f'<span class="tienda-sug-thumb">{sug_thumb_html}</span>'
+                                    f'<span class="tienda-sug-name" title="{html.escape(sug_nombre)}">{html.escape(sug_nombre)}</span>'
+                                    f'</div>'
+                                    f'<span class="tienda-sug-price">S/ {sug_precio:.2f}</span>'
+                                    f'</div>',
+                                    unsafe_allow_html=True,
+                                )
+                                if st.button(
+                                    sug_nombre,
+                                    key=f"btn_sug_{idx_sug}_{sug.get('codigo', idx_sug)}",
+                                    use_container_width=True,
+                                ):
+                                    st.session_state._filtro_nombre_pendiente = sug_nombre
+                                    st.rerun()
+                    else:
+                        st.markdown(
+                            f'<div class="tienda-sug-empty">'
+                            f'🔍 No se encontró ningún producto con el nombre "<strong>{html.escape(filtro_nombre.strip())}</strong>".'
+                            f'</div>',
+                            unsafe_allow_html=True,
+                        )
 
     with c_cart:
         total_items_carrito = sum(item.get("cantidad", 1) for item in st.session_state.carrito)
@@ -1059,29 +1238,29 @@ def pagina_tienda():
     banner_1_b64 = obtener_imagen_banner_b64("banner_1")
     hero_css = (
         "<style>"
-        ".martita-hero-wrap { background-color: #EEF1EC; border: 1px solid #DCE5D8; border-radius: 20px; position: relative; overflow: hidden; width: 100%; height: 365px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); display: flex; align-items: center; }"
+        ".martita-hero-wrap { background-color: #EEF1EC; border: 1px solid #DCE5D8; border-radius: 20px; position: relative; z-index: 1; overflow: hidden; width: 100%; height: 385px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); display: flex; align-items: center; }"
         ".martita-brand-bg { position: absolute !important; top: 0 !important; right: 0 !important; bottom: 0 !important; left: auto !important; height: 100% !important; width: auto !important; max-width: 65% !important; object-fit: contain !important; object-position: right center !important; display: block !important; margin: 0 !important; z-index: 1; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 100%); }"
-        ".martita-hero-left { position: relative; z-index: 2; max-width: 53%; padding: 1.8rem 2.4rem; display: flex; flex-direction: column; justify-content: center; gap: 0.55rem; }"
-        ".martita-hero-tag { display: inline-block; align-self: flex-start; background: #1D6517; color: #FFFFFF; font-size: 0.9rem !important; font-weight: 700 !important; letter-spacing: 0.45px; padding: 0.42rem 1.15rem; border-radius: 9999px; text-transform: uppercase; }"
-        ".martita-hero-title { font-family: 'Outfit', sans-serif !important; font-size: clamp(1.85rem, 2.8vw, 2.55rem) !important; font-weight: 800 !important; color: #054204; line-height: 1.15 !important; letter-spacing: -0.4px; margin: 0; }"
-        ".martita-hero-sub { font-size: clamp(1rem, 1.25vw, 1.15rem) !important; color: #374151; font-weight: 500; line-height: 1.35; margin: 0.55rem 0 0 0; }"
-        ".martita-hero-note { font-size: 0.9rem !important; color: #134B0F; font-weight: 700 !important; background: rgba(231, 239, 227, 0.95); border: 1px solid #DCE5D8; border-radius: 10px; padding: 0.54rem 1.05rem; align-self: flex-start; margin-top: 0.15rem; }"
+        ".martita-hero-left { position: relative; z-index: 2; max-width: 56%; padding: 1.8rem 2.4rem; display: flex; flex-direction: column; justify-content: center; gap: 0.62rem; }"
+        ".martita-hero-tag { display: inline-block; align-self: flex-start; background: #1D6517; color: #FFFFFF; font-size: 0.96rem !important; font-weight: 700 !important; letter-spacing: 0.45px; padding: 0.44rem 1.2rem; border-radius: 9999px; text-transform: uppercase; }"
+        ".martita-hero-title { font-family: 'Outfit', sans-serif !important; font-size: clamp(2.15rem, 3.2vw, 2.95rem) !important; font-weight: 800 !important; color: #054204; line-height: 1.12 !important; letter-spacing: -0.4px; margin: 0; }"
+        ".martita-hero-sub { font-size: clamp(1.14rem, 1.45vw, 1.34rem) !important; color: #374151; font-weight: 500; line-height: 1.35; margin: 0.45rem 0 0 0; }"
+        ".martita-hero-note { font-size: 1.05rem !important; color: #134B0F; font-weight: 700 !important; background: rgba(231, 239, 227, 0.95); border: 1px solid #DCE5D8; border-radius: 10px; padding: 0.62rem 1.2rem; align-self: flex-start; margin-top: 0.2rem; }"
         "@media (min-width: 768px) and (max-width: 1024px) {"
-        " .martita-hero-wrap { height: 310px; }"
-        " .martita-hero-left { max-width: 55%; padding: 1.35rem 1.8rem; gap: 0.42rem; }"
-        " .martita-hero-tag { font-size: 0.85rem !important; font-weight: 700 !important; padding: 0.34rem 0.95rem; }"
-        " .martita-hero-title { font-size: clamp(1.65rem, 2.7vw, 2.2rem) !important; line-height: 1.15 !important; font-weight: 800 !important; }"
-        " .martita-hero-sub { font-size: 1rem !important; margin-top: 0.35rem; }"
-        " .martita-hero-note { font-size: 0.86rem !important; font-weight: 700 !important; padding: 0.42rem 0.85rem; }"
+        " .martita-hero-wrap { height: 325px; }"
+        " .martita-hero-left { max-width: 58%; padding: 1.35rem 1.8rem; gap: 0.48rem; }"
+        " .martita-hero-tag { font-size: 0.88rem !important; font-weight: 700 !important; padding: 0.36rem 0.98rem; }"
+        " .martita-hero-title { font-size: clamp(1.8rem, 2.9vw, 2.38rem) !important; line-height: 1.13 !important; font-weight: 800 !important; }"
+        " .martita-hero-sub { font-size: 1.1rem !important; margin-top: 0.3rem; }"
+        " .martita-hero-note { font-size: 0.95rem !important; font-weight: 700 !important; padding: 0.48rem 0.95rem; }"
         "}"
         "@media (max-width: 767px) {"
-        " .martita-hero-wrap { width: 100vw; margin-left: calc(50% - 50vw); border-radius: 0; border-left: none; border-right: none; min-height: 240px; height: auto; }"
+        " .martita-hero-wrap { width: 100vw; margin-left: calc(50% - 50vw); border-radius: 0; border-left: none; border-right: none; min-height: 250px; height: auto; }"
         " .martita-brand-bg { max-width: 72% !important; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 32%, #000 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 32%, #000 100%); }"
-        " .martita-hero-left { max-width: 62%; padding: 1rem; gap: 0.38rem; }"
-        " .martita-hero-tag { font-size: 0.72rem !important; font-weight: 700 !important; padding: 0.25rem 0.7rem; }"
-        " .martita-hero-title { font-size: clamp(1.3rem, 4.8vw, 1.65rem) !important; line-height: 1.15 !important; font-weight: 800 !important; }"
-        " .martita-hero-sub { font-size: 0.88rem !important; line-height: 1.25; margin-top: 0.2rem; }"
-        " .martita-hero-note { font-size: 0.78rem !important; font-weight: 700 !important; padding: 0.32rem 0.66rem; line-height: 1.25; }"
+        " .martita-hero-left { max-width: 65%; padding: 1.05rem; gap: 0.44rem; }"
+        " .martita-hero-tag { font-size: 0.76rem !important; font-weight: 700 !important; padding: 0.26rem 0.74rem; }"
+        " .martita-hero-title { font-size: clamp(1.42rem, 5.2vw, 1.8rem) !important; line-height: 1.14 !important; font-weight: 800 !important; }"
+        " .martita-hero-sub { font-size: 0.98rem !important; line-height: 1.28; margin-top: 0.18rem; }"
+        " .martita-hero-note { font-size: 0.86rem !important; font-weight: 700 !important; padding: 0.38rem 0.75rem; line-height: 1.25; }"
         "}"
         "</style>"
     )
@@ -1113,7 +1292,7 @@ def pagina_tienda():
     with col_strip_txt:
         st.markdown(
             '<div class="martita-strip-anchor" style="display:none;"></div>'
-            '<div style="background-color: #F8F9FA; border: 1px solid #E5E7EB; border-radius: 12px; padding: 0.68rem 1.1rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; font-size: 0.98rem; line-height: 1.4; color: #1F2937;">'
+            '<div style="background-color: #F8F9FA; border: 1px solid #E5E7EB; border-radius: 12px; padding: 0.72rem 1.15rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; font-size: 1.06rem; line-height: 1.4; color: #1F2937;">'
             '<span>🏪</span>'
             '<span><strong style="font-weight: 700; color: #054204;">Modalidad:</strong> Solo recojo en tienda • Reserva válida por 40 minutos</span>'
             '<span style="color:#D1D5DB;">•</span>'
@@ -1263,9 +1442,9 @@ def pagina_tienda():
         ".martita-duo-seal-val { font-family: 'Outfit', sans-serif; font-size: 0.98rem; }"
         ".martita-duo-right-box { background: #F2F5F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 270px; height: 270px; margin-bottom: 0.55rem; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); }"
         ".martita-duo-right-content { flex: 1.15; min-width: 0; padding: 1.15rem 0.5rem 1.15rem 1.25rem; display: flex; flex-direction: column; justify-content: center; gap: 0.38rem; }"
-        ".martita-duo-right-tag { color: #1D6517; font-size: 0.9rem !important; font-weight: 700 !important; letter-spacing: 0.45px; text-transform: uppercase; line-height: 1.2; }"
-        ".martita-duo-right-title { font-family: 'Outfit', sans-serif !important; color: #054204; font-size: clamp(1.32rem, 1.75vw, 1.62rem) !important; font-weight: 800 !important; line-height: 1.15 !important; margin: 0; }"
-        ".martita-duo-right-sub { color: #4B5563; font-size: clamp(1rem, 1.25vw, 1.15rem) !important; font-weight: 500; line-height: 1.38; margin: 0; }"
+        ".martita-duo-right-tag { color: #1D6517; font-size: 0.96rem !important; font-weight: 700 !important; letter-spacing: 0.45px; text-transform: uppercase; line-height: 1.2; }"
+        ".martita-duo-right-title { font-family: 'Outfit', sans-serif !important; color: #054204; font-size: clamp(1.46rem, 1.95vw, 1.82rem) !important; font-weight: 800 !important; line-height: 1.14 !important; margin: 0; }"
+        ".martita-duo-right-sub { color: #4B5563; font-size: clamp(1.06rem, 1.32vw, 1.22rem) !important; font-weight: 500; line-height: 1.38; margin: 0; }"
         ".martita-duo-right-media { flex: 0 0 45%; display: flex; align-items: center; justify-content: center; padding: 0.4rem 0.65rem 0.4rem 0; }"
         ".martita-duo-right-media img { max-height: 210px; max-width: 100%; width: auto; height: auto; object-fit: contain; border-radius: 12px; }"
         "div.st-key-btn_duo_ver_ofertas button, div.st-key-btn_duo_ver_todas button { background-color: #79B425 !important; border: 1px solid #79B425 !important; color: #054204 !important; font-weight: 800 !important; border-radius: 10px !important; height: 42px !important; min-height: 42px !important; margin: 0 !important; }"
@@ -2086,6 +2265,17 @@ background-color: #144A10 !important;
 border-color: #144A10 !important;
 color: #FFFFFF !important;
 }
+div[class*="st-key-btn_pos_add_"] button:disabled {
+background-color: #F8FAF7 !important;
+border: 1px solid #DCE5D8 !important;
+color: #94A3B8 !important;
+opacity: 1 !important;
+cursor: not-allowed !important;
+}
+div[class*="st-key-btn_pos_add_"] button:disabled p {
+color: #94A3B8 !important;
+font-weight: 600 !important;
+}
 button[kind="secondary"],
 button[data-testid="stBaseButton-secondary"] {
 background-color: #FFFFFF !important;
@@ -2135,28 +2325,28 @@ background-color: #F1F8EC !important;
 border-color: #054204 !important;
 }
 
-/* Botones de método de pago en POS, Pedidos Web y Abono de Fiado (sin partir texto) */
+/* Botones de método de pago en POS, Pedidos Web y Abono de Fiado (una sola fila, sin partir texto) */
 div.st-key-pos_metodo_pago div[role="radiogroup"],
 div[class*="st-key-web_met_entrega_"] div[role="radiogroup"],
 div.st-key-abono_metodo_turno div[role="radiogroup"] {
 display: flex !important;
 flex-wrap: nowrap !important;
-gap: 0.25rem !important;
+gap: 0.28rem !important;
 width: 100% !important;
 }
 div.st-key-pos_metodo_pago div[role="radiogroup"] > label,
 div[class*="st-key-web_met_entrega_"] div[role="radiogroup"] > label,
 div.st-key-abono_metodo_turno div[role="radiogroup"] > label {
 position: relative !important;
-flex: 1 1 auto !important;
+flex: 1 1 0 !important;
 min-width: 0 !important;
 justify-content: center !important;
 align-items: center !important;
 background: #FFFFFF !important;
 border: 1px solid #DCE5D8 !important;
 border-radius: 10px !important;
-padding: 0.35rem 0.25rem !important;
-min-height: 36px !important;
+padding: 0.36rem 0.22rem !important;
+min-height: 38px !important;
 margin: 0 !important;
 white-space: nowrap !important;
 font-size: 0.78rem !important;
@@ -2238,6 +2428,27 @@ color: #4B5E4A;
 margin-top: 0.2rem;
 }
 
+/* Barra única de Meta de Venta */
+.dash-meta-track {
+display: block;
+width: 100%;
+height: 11px;
+background-color: #E7EFE3;
+border-radius: 999px;
+overflow: hidden;
+margin: 0;
+padding: 0;
+font-size: 0;
+line-height: 0;
+}
+.dash-meta-fill {
+display: block;
+height: 100%;
+background: linear-gradient(90deg, #1D6517 0%, #79B425 100%);
+border-radius: 999px;
+transition: width 0.25s ease;
+}
+
 /* Tarjetas KPI Dashboard con altura igualada */
 div[data-testid="stHorizontalBlock"]:has(.dash-kpi-marker) {
 align-items: stretch !important;
@@ -2262,7 +2473,7 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-kpi-marker) {
 display: flex !important;
 flex-direction: column !important;
 justify-content: space-between !important;
-min-height: 156px !important;
+min-height: 170px !important;
 height: 100% !important;
 padding: 0.95rem 1.05rem !important;
 gap: 0.28rem !important;
@@ -2346,11 +2557,12 @@ flex-shrink: 0;
 .dash-kpi-val {
 font-family: 'Outfit', sans-serif !important;
 font-size: clamp(2.2rem, 3.1vw, 2.85rem) !important;
-font-weight: 800 !important;
+font-weight: 700 !important;
 color: #054204;
 line-height: 1.08 !important;
 letter-spacing: -0.02em;
-margin: 0.12rem 0;
+margin: 0.14rem 0;
+white-space: nowrap;
 }
 .dash-kpi-sub {
 display: block;
@@ -2437,6 +2649,7 @@ display: flex;
 align-items: center;
 justify-content: center;
 margin: 0;
+flex-shrink: 0;
 }
 .pos-quick-img img {
 max-height: 50px;
@@ -2447,7 +2660,7 @@ object-fit: contain;
 display: block;
 width: 100%;
 max-width: 100%;
-font-size: 0.76rem;
+font-size: 0.78rem;
 font-weight: 700;
 color: #054204;
 line-height: 1.25;
@@ -2456,9 +2669,9 @@ white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
 }
-div[class*="st-key-btn_pos_quick_"] button,
-div[class*="st-key-btn_pos_quick_"] button[kind="secondary"],
-div[class*="st-key-btn_pos_quick_"] button[data-testid="stBaseButton-secondary"] {
+div[class*="st-key-btn_pos_quick_"] div.stButton > button,
+div[class*="st-key-btn_pos_quick_"] div.stButton > button[kind="secondary"],
+div[class*="st-key-btn_pos_quick_"] div.stButton > button[data-testid="stBaseButton-secondary"] {
 position: static !important;
 background: transparent !important;
 background-color: transparent !important;
@@ -2474,22 +2687,22 @@ display: flex !important;
 align-items: center !important;
 justify-content: center !important;
 }
-div[class*="st-key-btn_pos_quick_"] button::after {
+div[class*="st-key-btn_pos_quick_"] div.stButton > button::after {
 content: "" !important;
 position: absolute !important;
 inset: 0 !important;
 z-index: 2 !important;
 background: transparent !important;
 }
-div[class*="st-key-btn_pos_quick_"] button:hover,
-div[class*="st-key-btn_pos_quick_"] button:focus,
-div[class*="st-key-btn_pos_quick_"] button:active {
+div[class*="st-key-btn_pos_quick_"] div.stButton > button:hover,
+div[class*="st-key-btn_pos_quick_"] div.stButton > button:focus,
+div[class*="st-key-btn_pos_quick_"] div.stButton > button:active {
 background: transparent !important;
 background-color: transparent !important;
 border: none !important;
 box-shadow: none !important;
 }
-div[class*="st-key-btn_pos_quick_"] button p {
+div[class*="st-key-btn_pos_quick_"] div.stButton > button p {
 font-family: 'Outfit', sans-serif !important;
 font-size: 0.9rem !important;
 font-weight: 800 !important;
@@ -2499,13 +2712,56 @@ margin: 0 !important;
 white-space: nowrap !important;
 }
 
+/* Distribución principal POS en escritorio (>1024px): catálogo amplio + carrito angosto */
+@media (min-width: 1025px) {
+div[data-testid="stHorizontalBlock"]:has(.st-key-pos_cart_outer_box) {
+display: flex !important;
+flex-direction: row !important;
+flex-wrap: nowrap !important;
+align-items: flex-start !important;
+gap: 0.75rem !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.st-key-pos_cart_outer_box) > div[data-testid="stColumn"]:nth-child(1) {
+flex: 3.5 1 0% !important;
+width: auto !important;
+min-width: 0 !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.st-key-pos_cart_outer_box) > div[data-testid="stColumn"]:nth-child(2) {
+flex: 0 0 295px !important;
+width: 295px !important;
+min-width: 275px !important;
+max-width: 315px !important;
+}
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+div[data-testid="stHorizontalBlock"]:has(.st-key-pos_cart_outer_box) {
+display: flex !important;
+flex-direction: row !important;
+flex-wrap: nowrap !important;
+align-items: flex-start !important;
+gap: 0.65rem !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.st-key-pos_cart_outer_box) > div[data-testid="stColumn"]:nth-child(1) {
+flex: 1 1 60% !important;
+width: 60% !important;
+max-width: 60% !important;
+min-width: 0 !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.st-key-pos_cart_outer_box) > div[data-testid="stColumn"]:nth-child(2) {
+flex: 1 1 40% !important;
+width: 40% !important;
+max-width: 40% !important;
+min-width: 245px !important;
+}
+}
+
 /* Carrito de Venta POS compacto (- 1 + 🗑️) */
 div.st-key-pos_cart_outer_box {
-padding: 0.65rem 0.7rem !important;
+padding: 0.72rem 0.75rem !important;
 }
-div.st-key-btn_pos_limpiar button {
+div.st-key-btn_pos_limpiar div.stButton > button {
 white-space: nowrap !important;
-padding: 0 0.4rem !important;
+padding: 0 0.5rem !important;
 min-height: 30px !important;
 height: 30px !important;
 font-size: 0.76rem !important;
@@ -2514,27 +2770,47 @@ div.st-key-pos_cart_items_list {
 gap: 0 !important;
 }
 div[data-testid="stLayoutWrapper"]:has(> div[class*="st-key-pos_cart_row_"]) {
-margin-bottom: 0.28rem !important;
+margin-bottom: 0.16rem !important;
 }
 div[class*="st-key-pos_cart_row_"] {
-background: #F8FAF7 !important;
-border: 1px solid #DCE5D8 !important;
-border-radius: 10px !important;
-padding: 0.34rem 0.45rem !important;
+background: transparent !important;
+border: none !important;
+border-bottom: 1px solid #E7EFE3 !important;
+border-radius: 0 !important;
+padding: 0.34rem 0.05rem !important;
 margin-bottom: 0 !important;
-gap: 0.22rem !important;
+gap: 0.24rem !important;
+}
+div[class*="st-key-pos_cart_row_"]:last-child {
+border-bottom: none !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] {
 display: flex !important;
 flex-direction: row !important;
 flex-wrap: nowrap !important;
-gap: 0.22rem !important;
+gap: 0.26rem !important;
 align-items: center !important;
+width: 100% !important;
 }
-div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
-flex: 1 1 0 !important;
-min-width: 0 !important;
-width: auto !important;
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(1),
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) {
+flex: 0 0 30px !important;
+width: 30px !important;
+min-width: 30px !important;
+max-width: 30px !important;
+}
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(2) {
+flex: 0 0 26px !important;
+width: 26px !important;
+min-width: 26px !important;
+max-width: 26px !important;
+}
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) {
+flex: 0 0 30px !important;
+width: 30px !important;
+min-width: 30px !important;
+max-width: 30px !important;
+margin-left: auto !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stElementContainer"],
 div[class*="st-key-pos_cart_row_"] div[data-testid="stMarkdownContainer"],
@@ -2549,61 +2825,53 @@ min-width: 0;
 .pos-cart-info-top {
 display: flex;
 justify-content: space-between;
-align-items: baseline;
-gap: 0.3rem;
+align-items: flex-start;
+gap: 0.45rem;
 min-width: 0;
 }
 .pos-cart-name {
 font-size: 0.82rem;
 font-weight: 700;
 color: #054204;
-line-height: 1.18;
-white-space: nowrap;
+line-height: 1.22;
+display: -webkit-box;
+-webkit-line-clamp: 2;
+-webkit-box-orient: vertical;
 overflow: hidden;
 text-overflow: ellipsis;
 min-width: 0;
 flex: 1 1 auto;
 }
 .pos-cart-sub {
-font-size: 0.82rem;
+font-size: 0.84rem;
 font-weight: 800;
-color: #1D6517;
-line-height: 1.15;
+color: #054204;
+line-height: 1.2;
 white-space: nowrap;
 flex-shrink: 0;
-}
-.pos-cart-meta {
-font-size: 0.7rem;
-color: #4B5E4A;
-line-height: 1.15;
-margin-top: 0.05rem;
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
 }
 .pos-cart-qty {
 height: 30px !important;
 min-height: 30px !important;
-line-height: 28px !important;
+line-height: 30px !important;
 display: flex !important;
 align-items: center !important;
 justify-content: center !important;
 text-align: center !important;
 font-weight: 800 !important;
-font-size: 0.86rem !important;
+font-size: 0.9rem !important;
 color: #054204 !important;
-background: #FFFFFF !important;
-border: 1px solid #DCE5D8 !important;
-border-radius: 7px !important;
-padding: 0 0.25rem !important;
+background: transparent !important;
+border: none !important;
+padding: 0 !important;
 box-sizing: border-box !important;
 }
-div[class*="st-key-pos_cart_dec_"] button,
-div[class*="st-key-pos_cart_dec_"] button[kind="secondary"],
-div[class*="st-key-pos_cart_dec_"] button[data-testid="stBaseButton-secondary"],
-div[class*="st-key-pos_cart_inc_"] button,
-div[class*="st-key-pos_cart_inc_"] button[kind="secondary"],
-div[class*="st-key-pos_cart_inc_"] button[data-testid="stBaseButton-secondary"] {
+div[class*="st-key-pos_cart_dec_"] div.stButton > button,
+div[class*="st-key-pos_cart_dec_"] div.stButton > button[kind="secondary"],
+div[class*="st-key-pos_cart_dec_"] div.stButton > button[data-testid="stBaseButton-secondary"],
+div[class*="st-key-pos_cart_inc_"] div.stButton > button,
+div[class*="st-key-pos_cart_inc_"] div.stButton > button[kind="secondary"],
+div[class*="st-key-pos_cart_inc_"] div.stButton > button[data-testid="stBaseButton-secondary"] {
 background-color: #F1F8EC !important;
 color: #054204 !important;
 border: 1px solid #8BBF58 !important;
@@ -2612,127 +2880,173 @@ font-size: 1rem !important;
 min-height: 30px !important;
 height: 30px !important;
 max-height: 30px !important;
-padding: 0 0.4rem !important;
+width: 30px !important;
+min-width: 30px !important;
+max-width: 30px !important;
+padding: 0 !important;
 line-height: 1 !important;
 border-radius: 7px !important;
-min-width: 0 !important;
-width: 100% !important;
 display: inline-flex !important;
 align-items: center !important;
 justify-content: center !important;
 white-space: nowrap !important;
 box-shadow: none !important;
 }
-div[class*="st-key-pos_cart_dec_"] button:hover,
-div[class*="st-key-pos_cart_dec_"] button:focus,
-div[class*="st-key-pos_cart_inc_"] button:hover,
-div[class*="st-key-pos_cart_inc_"] button:focus {
+div[class*="st-key-pos_cart_dec_"] div.stButton > button:hover,
+div[class*="st-key-pos_cart_dec_"] div.stButton > button:focus,
+div[class*="st-key-pos_cart_dec_"] div.stButton > button:active,
+div[class*="st-key-pos_cart_inc_"] div.stButton > button:hover,
+div[class*="st-key-pos_cart_inc_"] div.stButton > button:focus,
+div[class*="st-key-pos_cart_inc_"] div.stButton > button:active {
 background-color: #E2F2D6 !important;
 border-color: #1D6517 !important;
 color: #054204 !important;
 }
-div[class*="st-key-pos_cart_dec_"] button p,
-div[class*="st-key-pos_cart_dec_"] button span,
-div[class*="st-key-pos_cart_dec_"] button div,
-div[class*="st-key-pos_cart_inc_"] button p,
-div[class*="st-key-pos_cart_inc_"] button span,
-div[class*="st-key-pos_cart_inc_"] button div {
+div[class*="st-key-pos_cart_dec_"] div.stButton > button *,
+div[class*="st-key-pos_cart_inc_"] div.stButton > button * {
 color: #054204 !important;
+fill: #054204 !important;
 font-weight: 800 !important;
 font-size: 1rem !important;
 line-height: 1 !important;
 margin: 0 !important;
+padding: 0 !important;
 }
-div[class*="st-key-pos_cart_rm_"] button,
-div[class*="st-key-pos_cart_rm_"] button[kind="secondary"],
-div[class*="st-key-pos_cart_rm_"] button[data-testid="stBaseButton-secondary"] {
-background-color: #FFFFFF !important;
-color: #054204 !important;
-border: 1px solid #DCE5D8 !important;
+div[class*="st-key-pos_cart_rm_"] div.stButton > button,
+div[class*="st-key-pos_cart_rm_"] div.stButton > button[kind="secondary"],
+div[class*="st-key-pos_cart_rm_"] div.stButton > button[data-testid="stBaseButton-secondary"] {
+background-color: transparent !important;
+color: #64748B !important;
+border: 1px solid transparent !important;
 height: 30px !important;
 min-height: 30px !important;
 max-height: 30px !important;
-padding: 0 0.3rem !important;
-font-size: 0.85rem !important;
+width: 30px !important;
+min-width: 30px !important;
+max-width: 30px !important;
+padding: 0 !important;
+font-size: 0.88rem !important;
 line-height: 1 !important;
 border-radius: 7px !important;
-min-width: 0 !important;
-width: 100% !important;
 display: inline-flex !important;
 align-items: center !important;
 justify-content: center !important;
 white-space: nowrap !important;
+box-shadow: none !important;
 }
-div[class*="st-key-pos_cart_rm_"] button:hover {
+div[class*="st-key-pos_cart_rm_"] div.stButton > button:hover {
 background-color: #FFF1F2 !important;
 border-color: #FECDD3 !important;
 color: #BE123C !important;
 }
-div[class*="st-key-pos_cart_rm_"] button p,
-div[class*="st-key-pos_cart_rm_"] button span {
-font-size: 0.85rem !important;
+div[class*="st-key-pos_cart_rm_"] div.stButton > button * {
+font-size: 0.88rem !important;
 line-height: 1 !important;
 margin: 0 !important;
+padding: 0 !important;
 }
-.pos-prod-card {
-background: #FFFFFF;
-border: 1px solid #DCE5D8;
-border-radius: 14px;
-padding: 0.72rem;
-margin-bottom: 0.35rem;
-box-shadow: 0 1px 4px rgba(5, 66, 4, 0.03);
-min-height: 262px;
-height: 262px;
+
+/* Tarjetas del catálogo POS: altura uniforme y botón anclado al fondo */
+div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) {
+align-items: stretch !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] {
+display: flex !important;
+flex-direction: column !important;
+min-width: 0 !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"],
+div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"],
+div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) div[data-testid="stLayoutWrapper"]:has(> div[class*="st-key-pos_prod_card_"]) {
+height: 100% !important;
+flex: 1 1 auto !important;
+display: flex !important;
+flex-direction: column !important;
+min-width: 0 !important;
+}
+div[class*="st-key-pos_prod_card_"] {
+background: #FFFFFF !important;
+border: 1px solid #DCE5D8 !important;
+border-radius: 14px !important;
+padding: 0.7rem !important;
+box-shadow: 0 1px 4px rgba(5, 66, 4, 0.03) !important;
+min-height: 260px !important;
+height: 100% !important;
+display: flex !important;
+flex-direction: column !important;
+justify-content: space-between !important;
+gap: 0.45rem !important;
+box-sizing: border-box !important;
+overflow: hidden !important;
+}
+div[class*="st-key-pos_prod_card_"] div[data-testid="stElementContainer"],
+div[class*="st-key-pos_prod_card_"] div[data-testid="stMarkdownContainer"] {
+margin: 0 !important;
+padding: 0 !important;
+width: 100% !important;
+min-width: 0 !important;
+}
+.pos-prod-body {
 display: flex;
 flex-direction: column;
 justify-content: space-between;
-box-sizing: border-box;
-overflow: hidden;
+flex: 1 1 auto;
+min-width: 0;
 }
 .pos-prod-top {
 display: flex;
 justify-content: space-between;
 align-items: center;
-gap: 0.3rem;
-margin-bottom: 0.45rem;
+gap: 0.25rem;
+margin-bottom: 0.4rem;
 min-width: 0;
+flex-wrap: nowrap;
+}
+.pos-prod-top-left {
+display: inline-flex;
+align-items: center;
+gap: 0.22rem;
+min-width: 0;
+flex-shrink: 0;
 }
 .pos-code {
-font-size: 0.72rem;
+font-size: 0.7rem;
 font-weight: 700;
 color: #5C6F5B;
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
+background: #F4F7F3;
+border-radius: 9999px;
+padding: 0.12rem 0.42rem;
+white-space: nowrap !important;
+flex-shrink: 0 !important;
 }
 .pos-offer-badge {
 background: #79B425;
 color: #054204;
 font-size: 0.68rem;
 font-weight: 800;
-padding: 0.14rem 0.45rem;
+padding: 0.12rem 0.45rem;
 border-radius: 9999px;
 white-space: nowrap !important;
 flex-shrink: 0 !important;
 }
 .pos-stock-pill {
-font-size: 0.7rem;
+font-size: 0.69rem;
 font-weight: 700;
-padding: 0.14rem 0.48rem;
+padding: 0.12rem 0.46rem;
 border-radius: 9999px;
 white-space: nowrap !important;
 flex-shrink: 0 !important;
 }
 .pos-img-wrap {
-height: 82px;
+height: 86px;
 display: flex;
 align-items: center;
 justify-content: center;
-margin-bottom: 0.45rem;
+margin-bottom: 0.42rem;
 flex-shrink: 0;
 }
 .pos-img-wrap img {
-max-height: 78px;
+max-height: 82px;
 max-width: 100%;
 object-fit: contain;
 }
@@ -2753,13 +3067,13 @@ text-overflow: ellipsis;
 }
 .pos-prod-foot {
 display: flex;
-justify-content: space-between;
-align-items: baseline;
-gap: 0.35rem;
+flex-direction: column;
+align-items: flex-start;
+gap: 0.24rem;
 min-width: 0;
 }
 .pos-prod-price {
-font-size: 1.08rem !important;
+font-size: 1.06rem !important;
 font-weight: 800 !important;
 color: #1D6517;
 white-space: nowrap;
@@ -2768,17 +3082,20 @@ white-space: nowrap;
 font-size: 0.74rem;
 color: #94A3B8;
 text-decoration: line-through;
-margin-left: 0.25rem;
+margin-left: 0.28rem;
 white-space: nowrap;
 }
 .pos-prod-cat {
 font-size: 0.7rem;
+font-weight: 600;
 color: #5C6F5B;
-text-align: right;
+background: #F4F7F3;
+border-radius: 6px;
+padding: 0.1rem 0.42rem;
 white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
-max-width: 48%;
+max-width: 100%;
 }
 
 /* Cajas informativas y badges */
@@ -2786,21 +3103,21 @@ max-width: 48%;
 background: #F1F8EC;
 border: 1px solid #C5DEC0;
 border-radius: 10px;
-padding: 0.65rem 0.85rem;
+padding: 0.6rem 0.8rem;
 color: #1D6517;
-font-size: 0.88rem;
+font-size: 0.85rem;
 font-weight: 700;
-margin: 0.35rem 0 0.65rem 0;
+margin: 0.3rem 0 0.55rem 0;
 }
 .adm-yape-box {
 background: #E7EFE3;
 border: 1px solid #C5DEC0;
 border-radius: 10px;
-padding: 0.65rem 0.85rem;
+padding: 0.6rem 0.8rem;
 color: #054204;
-font-size: 0.88rem;
+font-size: 0.85rem;
 font-weight: 700;
-margin: 0.35rem 0 0.65rem 0;
+margin: 0.3rem 0 0.55rem 0;
 }
 .adm-badge-urg {
 background: #FFF1F2;
@@ -2878,11 +3195,11 @@ color: #FFFFFF !important;
 font-weight: 800 !important;
 }
 .dash-alert-row {
-padding: 0.3rem 0.5rem;
+padding: 0.22rem 0.45rem;
 border-radius: 8px;
 background: #F8FAF7;
 border: 1px solid #EEF2EC;
-margin-bottom: 0.28rem;
+margin-bottom: 0.18rem;
 }
 .dash-alert-row:last-child {
 margin-bottom: 0;
@@ -2891,12 +3208,12 @@ margin-bottom: 0;
 display: flex;
 justify-content: space-between;
 align-items: center;
-gap: 0.5rem;
-margin-bottom: 0.2rem;
+gap: 0.45rem;
+margin-bottom: 0.14rem;
 min-width: 0;
 }
 .dash-alert-name {
-font-size: 0.82rem;
+font-size: 0.8rem;
 font-weight: 700;
 color: #054204;
 white-space: nowrap;
@@ -2906,14 +3223,14 @@ min-width: 0;
 flex: 1 1 auto;
 }
 .dash-alert-val {
-font-size: 0.78rem;
+font-size: 0.76rem;
 font-weight: 800;
 white-space: nowrap;
 flex-shrink: 0;
 }
 .dash-alert-track {
 width: 100%;
-height: 5px;
+height: 4px;
 background: #E7EFE3;
 border-radius: 999px;
 overflow: hidden;
@@ -2922,18 +3239,23 @@ overflow: hidden;
 height: 100%;
 border-radius: 999px;
 }
-div[class*="st-key-dash_alert_card_"] div[data-testid="stExpander"] {
-margin-top: 0.35rem !important;
-border-radius: 10px !important;
-border: 1px solid #DCE5D8 !important;
-background: #F8FAF7 !important;
-}
-div[class*="st-key-dash_alert_card_"] div[data-testid="stExpander"] summary {
-padding: 0.35rem 0.65rem !important;
-min-height: 32px !important;
-font-size: 0.82rem !important;
+div.st-key-btn_dash_urg_toggle div.stButton > button,
+div.st-key-btn_dash_fefo_toggle div.stButton > button {
+min-height: 30px !important;
+height: 30px !important;
+padding: 0.15rem 0.75rem !important;
+font-size: 0.78rem !important;
 font-weight: 700 !important;
+border-radius: 8px !important;
+background: #F8FAF7 !important;
+border: 1px solid #DCE5D8 !important;
 color: #1D6517 !important;
+margin-top: 0.28rem !important;
+}
+div.st-key-btn_dash_urg_toggle div.stButton > button:hover,
+div.st-key-btn_dash_fefo_toggle div.stButton > button:hover {
+background: #F1F8EC !important;
+border-color: #1D6517 !important;
 }
 .dash-donut-wrap {
 display: flex;
@@ -2968,7 +3290,7 @@ font-size: 0.86rem;
 gap: 0.5rem;
 }
 
-/* Responsivo Tablet y Celular */
+/* Responsivo Tablet (768px - 1024px) */
 @media (max-width: 1024px) {
 .block-container, div[data-testid="stMainBlockContainer"] {
 padding-top: 3.1rem !important;
@@ -2980,14 +3302,16 @@ div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) {
 display: flex !important;
 flex-direction: row !important;
 flex-wrap: wrap !important;
-gap: 0.6rem !important;
+gap: 0.55rem !important;
 }
 div[data-testid="stHorizontalBlock"]:has(.pos-grid-row-marker) > div[data-testid="stColumn"] {
-flex: 0 0 calc(50% - 0.35rem) !important;
-width: calc(50% - 0.35rem) !important;
-max-width: calc(50% - 0.35rem) !important;
+flex: 0 0 calc(50% - 0.3rem) !important;
+width: calc(50% - 0.3rem) !important;
+max-width: calc(50% - 0.3rem) !important;
 min-width: 0 !important;
 }
+}
+@media (min-width: 768px) and (max-width: 1024px) {
 div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) {
 display: flex !important;
 flex-direction: row !important;
@@ -3000,7 +3324,12 @@ width: calc(33.33% - 0.35rem) !important;
 max-width: calc(33.33% - 0.35rem) !important;
 min-width: 0 !important;
 }
+.dash-kpi-val {
+font-size: clamp(1.75rem, 2.5vw, 2.25rem) !important;
 }
+}
+
+/* Responsivo Celular (<=767px): 2 cols catálogo, scroll horizontal rápidos, 1 col formularios, botones >=44px */
 @media (max-width: 767px) {
 div[data-testid="stHorizontalBlock"]:not(:has(.pos-keep-row)):not(:has(.pos-grid-row-marker)):not(:has(.pos-quick-row-marker)) {
 flex-direction: column !important;
@@ -3017,16 +3346,55 @@ flex-wrap: nowrap !important;
 align-items: center !important;
 gap: 0.35rem !important;
 }
+div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) {
+display: flex !important;
+flex-direction: row !important;
+flex-wrap: nowrap !important;
+overflow-x: auto !important;
+-webkit-overflow-scrolling: touch !important;
+scroll-snap-type: x proximity !important;
+gap: 0.48rem !important;
+padding-bottom: 0.35rem !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.pos-quick-row-marker) > div[data-testid="stColumn"] {
+flex: 0 0 132px !important;
+width: 132px !important;
+min-width: 132px !important;
+max-width: 132px !important;
+scroll-snap-align: start !important;
+}
+div[class*="st-key-pos_prod_card_"] {
+padding: 0.55rem !important;
+min-height: 252px !important;
+}
+.pos-code, .pos-offer-badge, .pos-stock-pill {
+font-size: 0.64rem !important;
+padding: 0.1rem 0.36rem !important;
+}
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] {
 flex-direction: row !important;
 flex-wrap: nowrap !important;
-gap: 0.2rem !important;
+gap: 0.24rem !important;
 }
-div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
-flex: 1 1 0 !important;
-width: auto !important;
-max-width: none !important;
-min-width: 0 !important;
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(1),
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) {
+flex: 0 0 32px !important;
+width: 32px !important;
+min-width: 32px !important;
+max-width: 32px !important;
+}
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(2) {
+flex: 0 0 28px !important;
+width: 28px !important;
+min-width: 28px !important;
+max-width: 28px !important;
+}
+div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) {
+flex: 0 0 32px !important;
+width: 32px !important;
+min-width: 32px !important;
+max-width: 32px !important;
+margin-left: auto !important;
 }
 div.st-key-dash_periodo_sel div[role="radiogroup"] {
 flex-wrap: wrap !important;
@@ -3284,7 +3652,7 @@ overflow-x: auto !important;
                         "precio_venta_unit": round(cc_reg, 2),
                     }
 
-        col_izq, col_der = st.columns([3.3, 1], gap="small")
+        col_izq, col_der = st.columns([3.5, 1], gap="small")
 
         # === COLUMNA IZQUIERDA: BUSCADOR + RÁPIDOS + CATÁLOGO 4 COLS ===
         with col_izq:
@@ -3430,7 +3798,12 @@ overflow-x: auto !important;
                         p_b64 = obtener_imagen_recortada_b64(p_img_url) if p_img_url else None
 
                         if p_vencido:
-                            top_left_html = '<span style="background:#FFF1F2; color:#BE123C; font-size:0.7rem; font-weight:800; padding:0.15rem 0.5rem; border-radius:9999px; white-space:nowrap; flex-shrink:0;">VENCIDO</span>'
+                            top_left_html = (
+                                f'<span class="pos-prod-top-left">'
+                                f'<span class="pos-code">{html.escape(p_cod)}</span>'
+                                f'<span style="background:#FFF1F2; color:#BE123C; font-size:0.66rem; font-weight:800; padding:0.12rem 0.42rem; border-radius:9999px; white-space:nowrap; flex-shrink:0;">VENCIDO</span>'
+                                f'</span>'
+                            )
                         elif p_oferta:
                             top_left_html = '<span class="pos-offer-badge">⚡ -20%</span>'
                         else:
@@ -3456,35 +3829,38 @@ overflow-x: auto !important;
 
                         grid_marker_html = '<span class="pos-grid-row-marker" style="display:none;"></span>' if c_idx == 0 else ""
                         with g_cols[c_idx]:
-                            st.markdown(
-                                f'<div class="pos-prod-card">'
-                                f'{grid_marker_html}'
-                                f'<div class="pos-prod-top">{top_left_html}'
-                                f'<span class="pos-stock-pill" style="background:{stk_bg}; color:{stk_fg};">Disp: {p_stk} unid.</span>'
-                                f'</div>'
-                                f'<div class="pos-img-wrap">{media_html}</div>'
-                                f'<div class="pos-prod-name" title="{html.escape(p_nom)}">{html.escape(p_nom)}</div>'
-                                f'<div class="pos-prod-foot">'
-                                f'<div><span class="pos-prod-price">S/ {p_fin:.2f}</span>{precio_old_html}</div>'
-                                f'<span class="pos-prod-cat" title="{html.escape(p_cat)}">{html.escape(p_cat)}</span>'
-                                f'</div>'
-                                f'</div>',
-                                unsafe_allow_html=True,
-                            )
-                            if p_vencido:
-                                btn_pos_lbl, btn_pos_dis = "Vencido", True
-                            elif p_stk <= 0:
-                                btn_pos_lbl, btn_pos_dis = "Agotado", True
-                            else:
-                                btn_pos_lbl, btn_pos_dis = "+ Agregar", False
+                            with st.container(border=True, key=f"pos_prod_card_{row_start}_{c_idx}_{p_cod}"):
+                                st.markdown(
+                                    f'<div class="pos-prod-body">'
+                                    f'{grid_marker_html}'
+                                    f'<div>'
+                                    f'<div class="pos-prod-top">{top_left_html}'
+                                    f'<span class="pos-stock-pill" style="background:{stk_bg}; color:{stk_fg};">Disp: {p_stk} unid.</span>'
+                                    f'</div>'
+                                    f'<div class="pos-img-wrap">{media_html}</div>'
+                                    f'<div class="pos-prod-name" title="{html.escape(p_nom)}">{html.escape(p_nom)}</div>'
+                                    f'</div>'
+                                    f'<div class="pos-prod-foot">'
+                                    f'<div><span class="pos-prod-price">S/ {p_fin:.2f}</span>{precio_old_html}</div>'
+                                    f'<span class="pos-prod-cat" title="{html.escape(p_cat)}">{html.escape(p_cat)}</span>'
+                                    f'</div>'
+                                    f'</div>',
+                                    unsafe_allow_html=True,
+                                )
+                                if p_vencido:
+                                    btn_pos_lbl, btn_pos_dis = "Vencido", True
+                                elif p_stk <= 0:
+                                    btn_pos_lbl, btn_pos_dis = "Agotado", True
+                                else:
+                                    btn_pos_lbl, btn_pos_dis = "+ Agregar", False
 
-                            if st.button(
-                                btn_pos_lbl,
-                                key=f"btn_pos_add_{row_start}_{c_idx}_{p_cod}",
-                                use_container_width=True,
-                                disabled=btn_pos_dis,
-                            ):
-                                _agregar_a_carrito_pos(p)
+                                if st.button(
+                                    btn_pos_lbl,
+                                    key=f"btn_pos_add_{row_start}_{c_idx}_{p_cod}",
+                                    use_container_width=True,
+                                    disabled=btn_pos_dis,
+                                ):
+                                    _agregar_a_carrito_pos(p)
 
         # === COLUMNA DERECHA: CARRITO POS + PEDIDOS WEB POR RECOGER ===
         with col_der:
@@ -3554,20 +3930,19 @@ overflow-x: auto !important;
                                 if c_cant > c_max
                                 else ""
                             )
-                            with st.container(border=True, key=f"pos_cart_row_{idx_c}_{c_cod}"):
+                            with st.container(key=f"pos_cart_row_{idx_c}_{c_cod}"):
                                 st.markdown(
                                     f'<div class="pos-cart-info">'
                                     f'<div class="pos-cart-info-top">'
                                     f'<span class="pos-cart-name" title="{html.escape(c_nom)}">{html.escape(c_nom)}{aviso_stk}</span>'
                                     f'<span class="adm-outfit pos-cart-sub">S/ {c_sub:.2f}</span>'
                                     f'</div>'
-                                    f'<div class="pos-cart-meta">S/ {c_pu:.2f} c/u • {html.escape(c_cod)}</div>'
                                     f'</div>',
                                     unsafe_allow_html=True,
                                 )
-                                b1, b2, b3, b4 = st.columns([1, 0.85, 1, 0.95], gap="small", vertical_alignment="center")
+                                b1, b2, b3, b4 = st.columns([1, 0.85, 1, 1], gap="small", vertical_alignment="center")
                                 with b1:
-                                    if st.button("-", key=f"pos_cart_dec_{idx_c}_{c_cod}", use_container_width=True):
+                                    if st.button("-", key=f"pos_cart_dec_{idx_c}_{c_cod}"):
                                         if c_cant > 1:
                                             it_c["cantidad"] -= 1
                                         else:
@@ -3580,14 +3955,14 @@ overflow-x: auto !important;
                                         unsafe_allow_html=True,
                                     )
                                 with b3:
-                                    if st.button("+", key=f"pos_cart_inc_{idx_c}_{c_cod}", use_container_width=True):
+                                    if st.button("+", key=f"pos_cart_inc_{idx_c}_{c_cod}"):
                                         if c_cant + 1 <= c_max:
                                             it_c["cantidad"] += 1
                                             st.rerun()
                                         else:
                                             st.toast(f"Stock máximo: {c_max} unid.", icon="⚠️")
                                 with b4:
-                                    if st.button("🗑️", key=f"pos_cart_rm_{idx_c}_{c_cod}", use_container_width=True):
+                                    if st.button("🗑️", key=f"pos_cart_rm_{idx_c}_{c_cod}"):
                                         st.session_state.carrito_pos.pop(idx_c)
                                         st.rerun()
 
@@ -4031,7 +4406,7 @@ overflow-x: auto !important;
             prog_val = min(1.0, max(0.0, vendido_periodo / meta_periodo)) if meta_periodo > 0 else 0.0
 
             st.markdown("<hr style='margin:0.65rem 0 0.7rem 0; border:none; border-top:1px solid #E7EFE3;'>", unsafe_allow_html=True)
-            pct_barra = round(prog_val * 100.0, 2)
+            pct_barra = max(2.0, round(prog_val * 100.0, 2)) if vendido_periodo > 0 else 0.0
             st.markdown(
                 f'<div style="display:flex; justify-content:space-between; align-items:flex-end; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.45rem;">'
                 f'<div>'
@@ -4044,9 +4419,7 @@ overflow-x: auto !important;
                 f'{pct_meta:.1f}% completado'
                 f'</span>'
                 f'</div>'
-                f'<div style="width:100%; height:10px; background-color:#E7EFE3; border-radius:999px; overflow:hidden; margin:0; padding:0;">'
-                f'<div style="width:{pct_barra:.2f}%; height:100%; background:linear-gradient(90deg, #1D6517, #79B425); border-radius:999px;"></div>'
-                f'</div>',
+                f'<div class="dash-meta-track"><div class="dash-meta-fill" style="width:{pct_barra:.2f}%;"></div></div>',
                 unsafe_allow_html=True,
             )
 
@@ -4462,10 +4835,16 @@ overflow-x: auto !important;
                             )
                         return "".join(bloques)
 
-                    st.markdown(_html_filas_urg(lista_urg_ord[:4]), unsafe_allow_html=True)
+                    st.session_state.setdefault("dash_urg_expandido", True)
                     if len(lista_urg_ord) > 4:
-                        with st.expander(f"Ver todos los productos ({len(lista_urg_ord)})", expanded=False):
-                            st.markdown(_html_filas_urg(lista_urg_ord[4:]), unsafe_allow_html=True)
+                        vis_urg = lista_urg_ord if st.session_state.dash_urg_expandido else lista_urg_ord[:4]
+                        st.markdown(_html_filas_urg(vis_urg), unsafe_allow_html=True)
+                        lbl_urg_btn = "No ver más" if st.session_state.dash_urg_expandido else f"Ver más ({len(lista_urg_ord) - 4} más)"
+                        if st.button(lbl_urg_btn, key="btn_dash_urg_toggle"):
+                            st.session_state.dash_urg_expandido = not st.session_state.dash_urg_expandido
+                            st.rerun()
+                    else:
+                        st.markdown(_html_filas_urg(lista_urg_ord), unsafe_allow_html=True)
 
             st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
 
@@ -4510,10 +4889,16 @@ overflow-x: auto !important;
                             )
                         return "".join(bloques)
 
-                    st.markdown(_html_filas_fefo(lista_fefo_ord[:4]), unsafe_allow_html=True)
+                    st.session_state.setdefault("dash_fefo_expandido", True)
                     if len(lista_fefo_ord) > 4:
-                        with st.expander(f"Ver todos los productos ({len(lista_fefo_ord)})", expanded=False):
-                            st.markdown(_html_filas_fefo(lista_fefo_ord[4:]), unsafe_allow_html=True)
+                        vis_fefo = lista_fefo_ord if st.session_state.dash_fefo_expandido else lista_fefo_ord[:4]
+                        st.markdown(_html_filas_fefo(vis_fefo), unsafe_allow_html=True)
+                        lbl_fefo_btn = "No ver más" if st.session_state.dash_fefo_expandido else f"Ver más ({len(lista_fefo_ord) - 4} más)"
+                        if st.button(lbl_fefo_btn, key="btn_dash_fefo_toggle"):
+                            st.session_state.dash_fefo_expandido = not st.session_state.dash_fefo_expandido
+                            st.rerun()
+                    else:
+                        st.markdown(_html_filas_fefo(lista_fefo_ord), unsafe_allow_html=True)
 
         st.markdown("<div style='height:0.75rem;'></div>", unsafe_allow_html=True)
 
@@ -4558,7 +4943,7 @@ overflow-x: auto !important;
                     datos_cat_fin = []
                     for cat_idx, row_cf in df_fin_cat.iterrows():
                         cat_full = str(cat_idx).strip()
-                        cat_corta = _acortar_etiqueta_palabras(cat_full, max_len=16, usados=usados_cat)
+                        cat_corta = _acortar_etiqueta_palabras(cat_full, max_len=18, usados=usados_cat)
                         orden_cats.append(cat_corta)
                         datos_cat_fin.append({
                             "categoria_full": cat_full,
@@ -4581,11 +4966,11 @@ overflow-x: auto !important;
                                 sort=orden_cats,
                                 title=None,
                                 axis=alt.Axis(
-                                    labelAngle=-20,
+                                    labelAngle=-25,
                                     labelFontSize=11,
                                     labelColor="#054204",
                                     labelFontWeight="bold",
-                                    labelLimit=115,
+                                    labelLimit=130,
                                     labelOverlap=False,
                                     ticks=False,
                                     domain=False,
@@ -4630,8 +5015,8 @@ overflow-x: auto !important;
                             ],
                         )
                         .properties(
-                            height=315,
-                            padding={"left": 6, "right": 8, "top": 4, "bottom": 4},
+                            height=340,
+                            padding={"left": 8, "right": 10, "top": 6, "bottom": 6},
                         )
                         .configure_view(strokeWidth=0)
                     )
@@ -4664,7 +5049,7 @@ overflow-x: auto !important;
                     orden_crit = []
                     datos_crit = []
                     for _, s_act, prod_full, s_rop in crit_filas:
-                        prod_corto = _acortar_etiqueta_palabras(prod_full, max_len=20, usados=usados_crit)
+                        prod_corto = _acortar_etiqueta_palabras(prod_full, max_len=26, usados=usados_crit)
                         orden_crit.append(prod_corto)
                         datos_crit.append({
                             "producto_full": prod_full,
@@ -4692,8 +5077,8 @@ overflow-x: auto !important;
                                     labelFontSize=11,
                                     labelColor="#054204",
                                     labelFontWeight="bold",
-                                    labelLimit=180,
-                                    labelPadding=6,
+                                    labelLimit=210,
+                                    labelPadding=8,
                                     ticks=False,
                                     domain=False,
                                 ),
@@ -4736,8 +5121,8 @@ overflow-x: auto !important;
                             ],
                         )
                         .properties(
-                            height=max(290, len(orden_crit) * 34),
-                            padding={"left": 10, "right": 14, "top": 4, "bottom": 4},
+                            height=max(320, len(orden_crit) * 34),
+                            padding={"left": 10, "right": 14, "top": 6, "bottom": 6},
                         )
                         .configure_view(strokeWidth=0)
                     )
@@ -4758,7 +5143,34 @@ overflow-x: auto !important;
                 )
                 df_dia_sem = negocio.obtener_ventas_por_dia_semana()
                 if not df_dia_sem.empty:
-                    st.bar_chart(df_dia_sem, use_container_width=True, color="#1D6517", height=280)
+                    datos_dia_sem = [
+                        {"dia": str(idx_d), "Ingresos": round(float(r_d.get("Ingresos_Soles", 0.0) or 0.0), 2)}
+                        for idx_d, r_d in df_dia_sem.iterrows()
+                    ]
+                    chart_dia = (
+                        alt.Chart(alt.Data(values=datos_dia_sem))
+                        .mark_bar(color="#1D6517", cornerRadiusTopLeft=5, cornerRadiusTopRight=5)
+                        .encode(
+                            x=alt.X(
+                                "dia:N",
+                                sort=[d["dia"] for d in datos_dia_sem],
+                                title=None,
+                                axis=alt.Axis(labelAngle=0, labelColor="#054204", labelFontWeight="bold", labelFontSize=11, ticks=False, domain=False),
+                            ),
+                            y=alt.Y(
+                                "Ingresos:Q",
+                                title=None,
+                                axis=alt.Axis(labelExpr="'S/' + format(datum.value, ',.0f')", labelColor="#64748B", labelFontSize=11, gridColor="#E7EFE3", gridDash=[4, 4], ticks=False, domain=False),
+                            ),
+                            tooltip=[
+                                alt.Tooltip("dia:N", title="Día"),
+                                alt.Tooltip("Ingresos:Q", title="Ingresos (S/)", format=",.2f"),
+                            ],
+                        )
+                        .properties(height=280, padding={"left": 6, "right": 8, "top": 6, "bottom": 4})
+                        .configure_view(strokeWidth=0)
+                    )
+                    st.altair_chart(chart_dia, use_container_width=True)
                 else:
                     st.info("Aún no hay ventas registradas por día de la semana.")
 
@@ -4771,7 +5183,34 @@ overflow-x: auto !important;
                 )
                 df_mes_ev = negocio.obtener_ventas_por_mes()
                 if not df_mes_ev.empty:
-                    st.bar_chart(df_mes_ev, use_container_width=True, color="#79B425", height=280)
+                    datos_mes_ev = [
+                        {"mes": str(idx_m), "Ingresos": round(float(r_m.get("Ingresos_Soles", 0.0) or 0.0), 2)}
+                        for idx_m, r_m in df_mes_ev.iterrows()
+                    ]
+                    chart_mes = (
+                        alt.Chart(alt.Data(values=datos_mes_ev))
+                        .mark_bar(color="#79B425", cornerRadiusTopLeft=5, cornerRadiusTopRight=5)
+                        .encode(
+                            x=alt.X(
+                                "mes:N",
+                                sort=[m["mes"] for m in datos_mes_ev],
+                                title=None,
+                                axis=alt.Axis(labelAngle=0, labelColor="#054204", labelFontWeight="bold", labelFontSize=11, ticks=False, domain=False),
+                            ),
+                            y=alt.Y(
+                                "Ingresos:Q",
+                                title=None,
+                                axis=alt.Axis(labelExpr="'S/' + format(datum.value, ',.0f')", labelColor="#64748B", labelFontSize=11, gridColor="#E7EFE3", gridDash=[4, 4], ticks=False, domain=False),
+                            ),
+                            tooltip=[
+                                alt.Tooltip("mes:N", title="Mes"),
+                                alt.Tooltip("Ingresos:Q", title="Ingresos (S/)", format=",.2f"),
+                            ],
+                        )
+                        .properties(height=280, padding={"left": 6, "right": 8, "top": 6, "bottom": 4})
+                        .configure_view(strokeWidth=0)
+                    )
+                    st.altair_chart(chart_mes, use_container_width=True)
                 else:
                     st.info("Aún no hay ventas registradas por mes.")
 
