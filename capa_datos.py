@@ -60,6 +60,30 @@ def _registrar_kardex(
     ))
 
 
+def crear_respaldo_bd(
+    db_name: str = DB_NAME,
+    carpeta_backups: str = "backups",
+) -> Optional[str]:
+    """
+    Crea una copia de respaldo diaria fechada (bodega_YYYY-MM-DD.db) usando
+    la API nativa conn.backup() de SQLite, solo si aún no existe el respaldo
+    del día actual. Devuelve la ruta generada o None si no se creó.
+    """
+    if not db_name or not os.path.exists(db_name):
+        return None
+
+    fecha_hoy = datetime.now().strftime("%Y-%m-%d")
+    ruta_backup = os.path.join(carpeta_backups, f"bodega_{fecha_hoy}.db")
+    if os.path.exists(ruta_backup):
+        return None
+
+    os.makedirs(carpeta_backups, exist_ok=True)
+    with closing(obtener_conexion(db_name)) as src_conn, closing(sqlite3.connect(ruta_backup)) as dst_conn:
+        src_conn.backup(dst_conn)
+
+    return ruta_backup
+
+
 def inicializar_bd(db_name: str = DB_NAME) -> None:
     """
     Crea las tablas necesarias en la base de datos si no existen y registra
@@ -122,6 +146,11 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
             );
         """)
 
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_ventas_fecha
+            ON ventas(fecha);
+        """)
+
         # 5. Tabla detalle_ventas
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS detalle_ventas (
@@ -178,6 +207,11 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
             );
         """)
 
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_kardex_codigo_producto
+            ON kardex_movimientos(codigo_producto);
+        """)
+
         # 9. Tabla boletas
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS boletas (
@@ -191,6 +225,11 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
                 items_json TEXT,
                 total REAL
             );
+        """)
+
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_boletas_cliente_dni
+            ON boletas(cliente_dni);
         """)
 
         # 10. Tabla historial_cambios_inventario
@@ -275,6 +314,9 @@ def inicializar_bd(db_name: str = DB_NAME) -> None:
             INSERT OR IGNORE INTO proveedores (nombre, telefono_whatsapp, lead_time_dias)
             VALUES (?, ?, ?);
         """, ("Distribuidor General", "", 2))
+
+    if db_name == DB_NAME:
+        crear_respaldo_bd(db_name=db_name)
 
 
 def guardar_productos_upsert(df: pd.DataFrame, db_name: str = DB_NAME) -> None:
@@ -493,6 +535,52 @@ def devolver_stock(
                 )
 
 
+def _insertar_venta_cursor(
+    cursor: sqlite3.Cursor,
+    fecha: str,
+    codigo: str,
+    nombre: str,
+    cantidad: int,
+    precio_unit: float,
+    total: float,
+    metodo_pago: str,
+) -> int:
+    """Inserta un registro en 'ventas' y su desglose en 'detalle_ventas'."""
+    codigo_str = str(codigo)
+    cantidad_int = int(cantidad)
+    precio_float = float(precio_unit)
+    total_float = float(total)
+
+    cursor.execute("""
+        INSERT INTO ventas (
+            fecha, codigo_producto, nombre_producto,
+            cantidad, precio_unit, total, metodo_pago
+        ) VALUES (?, ?, ?, ?, ?, ?, ?);
+    """, (
+        str(fecha),
+        codigo_str,
+        str(nombre),
+        cantidad_int,
+        precio_float,
+        total_float,
+        str(metodo_pago),
+    ))
+    venta_id = cursor.lastrowid
+
+    cursor.execute("""
+        INSERT INTO detalle_ventas (
+            venta_id, codigo_producto, cantidad, precio_unit, subtotal
+        ) VALUES (?, ?, ?, ?, ?);
+    """, (
+        venta_id,
+        codigo_str,
+        cantidad_int,
+        precio_float,
+        total_float,
+    ))
+    return venta_id
+
+
 def registrar_venta(
     codigo: str,
     nombre: str,
@@ -507,40 +595,17 @@ def registrar_venta(
     if fecha is None:
         fecha = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    codigo_str = str(codigo)
-    cantidad_int = int(cantidad)
-    precio_float = float(precio_unit)
-    total_float = float(total)
-
     with closing(obtener_conexion(db_name)) as conn, conn:
-        cursor = conn.cursor()
-        cursor.execute("""
-            INSERT INTO ventas (
-                fecha, codigo_producto, nombre_producto,
-                cantidad, precio_unit, total, metodo_pago
-            ) VALUES (?, ?, ?, ?, ?, ?, ?);
-        """, (
-            str(fecha),
-            codigo_str,
-            str(nombre),
-            cantidad_int,
-            precio_float,
-            total_float,
-            str(metodo_pago)
-        ))
-        venta_id = cursor.lastrowid
-
-        cursor.execute("""
-            INSERT INTO detalle_ventas (
-                venta_id, codigo_producto, cantidad, precio_unit, subtotal
-            ) VALUES (?, ?, ?, ?, ?);
-        """, (
-            venta_id,
-            codigo_str,
-            cantidad_int,
-            precio_float,
-            total_float,
-        ))
+        _insertar_venta_cursor(
+            cursor=conn.cursor(),
+            fecha=fecha,
+            codigo=codigo,
+            nombre=nombre,
+            cantidad=cantidad,
+            precio_unit=precio_unit,
+            total=total,
+            metodo_pago=metodo_pago,
+        )
 
 
 def obtener_ventas_df(db_name: str = DB_NAME) -> pd.DataFrame:
@@ -699,6 +764,46 @@ def consultar_fiado(identificador: str, db_name: str = DB_NAME) -> Optional[Dict
         return None
 
 
+def _registrar_movimiento_fiado_cursor(
+    cursor: sqlite3.Cursor,
+    dni: str,
+    nombre: str,
+    monto: float,
+    limite_default: float = 100.0,
+    telefono: str = "",
+) -> float:
+    """Actualiza o inserta un cliente de fiado usando el cursor activo."""
+    dni_limpio = str(dni).strip()
+    tel_limpio = str(telefono).strip() if telefono is not None else ""
+
+    cursor.execute("""
+        SELECT deuda_actual, limite_credito, nombre, COALESCE(telefono, '')
+        FROM clientes_fiado
+        WHERE dni = ?;
+    """, (dni_limpio,))
+    row = cursor.fetchone()
+
+    if row:
+        deuda_previa = float(row[0])
+        nueva_deuda = max(0.0, round(deuda_previa + float(monto), 2))
+        nombre_final = str(nombre).strip() if str(nombre).strip() else row[2]
+        tel_final = tel_limpio if tel_limpio else (str(row[3]) if row[3] is not None else "")
+        cursor.execute("""
+            UPDATE clientes_fiado
+            SET deuda_actual = ?, nombre = ?, telefono = ?
+            WHERE dni = ?;
+        """, (nueva_deuda, nombre_final, tel_final, dni_limpio))
+    else:
+        nueva_deuda = max(0.0, round(float(monto), 2))
+        nombre_final = str(nombre).strip()
+        cursor.execute("""
+            INSERT INTO clientes_fiado (dni, nombre, deuda_actual, limite_credito, telefono)
+            VALUES (?, ?, ?, ?, ?);
+        """, (dni_limpio, nombre_final, nueva_deuda, float(limite_default), tel_limpio))
+
+    return nueva_deuda
+
+
 def registrar_movimiento_fiado(
     dni: str,
     nombre: str,
@@ -715,37 +820,15 @@ def registrar_movimiento_fiado(
     - Si se proporciona telefono, lo guarda o actualiza.
     Devuelve la deuda_actual resultante.
     """
-    dni_limpio = str(dni).strip()
-    tel_limpio = str(telefono).strip() if telefono is not None else ""
-
     with closing(obtener_conexion(db_name)) as conn, conn:
-        cursor = conn.cursor()
-        cursor.execute("""
-            SELECT deuda_actual, limite_credito, nombre, COALESCE(telefono, '')
-            FROM clientes_fiado
-            WHERE dni = ?;
-        """, (dni_limpio,))
-        row = cursor.fetchone()
-
-        if row:
-            deuda_previa = float(row[0])
-            nueva_deuda = max(0.0, round(deuda_previa + float(monto), 2))
-            nombre_final = str(nombre).strip() if str(nombre).strip() else row[2]
-            tel_final = tel_limpio if tel_limpio else (str(row[3]) if row[3] is not None else "")
-            cursor.execute("""
-                UPDATE clientes_fiado
-                SET deuda_actual = ?, nombre = ?, telefono = ?
-                WHERE dni = ?;
-            """, (nueva_deuda, nombre_final, tel_final, dni_limpio))
-        else:
-            nueva_deuda = max(0.0, round(float(monto), 2))
-            nombre_final = str(nombre).strip()
-            cursor.execute("""
-                INSERT INTO clientes_fiado (dni, nombre, deuda_actual, limite_credito, telefono)
-                VALUES (?, ?, ?, ?, ?);
-            """, (dni_limpio, nombre_final, nueva_deuda, float(limite_default), tel_limpio))
-
-        return nueva_deuda
+        return _registrar_movimiento_fiado_cursor(
+            cursor=conn.cursor(),
+            dni=dni,
+            nombre=nombre,
+            monto=monto,
+            limite_default=limite_default,
+            telefono=telefono,
+        )
 
 
 def obtener_clientes_fiado_df(db_name: str = DB_NAME) -> pd.DataFrame:
@@ -795,6 +878,74 @@ def validar_usuario(
         return cursor.fetchone() is not None
 
 
+def _siguiente_numero_boleta(cursor: sqlite3.Cursor) -> str:
+    """Genera el siguiente correlativo B001-XXXXX usando el cursor activo."""
+    cursor.execute("""
+        SELECT numero_boleta FROM boletas
+        WHERE numero_boleta LIKE 'B001-%'
+        ORDER BY id DESC LIMIT 1;
+    """)
+    ultima = cursor.fetchone()
+    siguiente_num = 1
+    if ultima and ultima[0]:
+        partes = str(ultima[0]).split("-")
+        if len(partes) == 2 and partes[1].isdigit():
+            siguiente_num = int(partes[1]) + 1
+        else:
+            cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM boletas;")
+            siguiente_num = int(cursor.fetchone()[0])
+    return f"B001-{siguiente_num:05d}"
+
+
+def _insertar_boleta_cursor(
+    cursor: sqlite3.Cursor,
+    fecha: str,
+    cliente_nombre: str,
+    cliente_dni: str,
+    metodo_pago: str,
+    origen: str,
+    items_json: Union[str, List[Dict[str, Any]]],
+    total: float,
+) -> Dict[str, Any]:
+    """Genera el correlativo B001-XXXXX e inserta la boleta usando el cursor activo."""
+    items_str = _serializar_json(items_json, default="[]")
+    cliente_nom_str = str(cliente_nombre).strip()
+    cliente_dni_str = str(cliente_dni).strip()
+    metodo_str = str(metodo_pago).strip()
+    origen_str = str(origen).strip()
+    total_float = float(total)
+    numero_boleta = _siguiente_numero_boleta(cursor)
+
+    cursor.execute("""
+        INSERT INTO boletas (
+            numero_boleta, fecha, cliente_nombre, cliente_dni,
+            metodo_pago, origen, items_json, total
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+    """, (
+        numero_boleta,
+        str(fecha),
+        cliente_nom_str,
+        cliente_dni_str,
+        metodo_str,
+        origen_str,
+        items_str,
+        total_float,
+    ))
+    boleta_id = cursor.lastrowid
+
+    return {
+        "id": boleta_id,
+        "numero_boleta": numero_boleta,
+        "fecha": str(fecha),
+        "cliente_nombre": cliente_nom_str,
+        "cliente_dni": cliente_dni_str,
+        "metodo_pago": metodo_str,
+        "origen": origen_str,
+        "items_json": items_str,
+        "total": total_float,
+    }
+
+
 def registrar_boleta(
     cliente_nombre: str = "Cliente General",
     cliente_dni: str = "",
@@ -810,60 +961,164 @@ def registrar_boleta(
     B001-00001, B001-00002, etc. Devuelve el diccionario con los datos creados.
     """
     fecha_final = fecha or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    items_str = _serializar_json(items_json, default="[]")
-    cliente_nom_str = str(cliente_nombre).strip()
-    cliente_dni_str = str(cliente_dni).strip()
-    metodo_str = str(metodo_pago).strip()
-    origen_str = str(origen).strip()
-    total_float = float(total)
+    with closing(obtener_conexion(db_name)) as conn, conn:
+        return _insertar_boleta_cursor(
+            cursor=conn.cursor(),
+            fecha=fecha_final,
+            cliente_nombre=cliente_nombre,
+            cliente_dni=cliente_dni,
+            metodo_pago=metodo_pago,
+            origen=origen,
+            items_json=items_json,
+            total=total,
+        )
+
+
+def ejecutar_venta_mostrador_atomica(
+    items_preparados: List[Dict[str, Any]],
+    metodo_pago: str,
+    total_general: float,
+    cliente_nombre: str = "Cliente General",
+    cliente_dni: str = "",
+    es_fiado: bool = False,
+    items_boleta: Optional[List[Dict[str, Any]]] = None,
+    fecha_venta: Optional[str] = None,
+    db_name: str = DB_NAME,
+) -> Dict[str, Any]:
+    """
+    Ejecuta en una única transacción atómica SQLite una venta de mostrador:
+    valida stock, descuenta inventario, registra kardex ('SALIDA'), inserta
+    ventas y detalle_ventas, actualiza clientes_fiado si es fiado, y emite
+    la boleta consolidada con origen 'Mostrador'.
+    Ante cualquier error (p. ej. stock insuficiente), lanza ValueError y
+    SQLite revierte toda la operación mediante ROLLBACK automático.
+    """
+    if not items_preparados:
+        raise ValueError("El carrito de venta no puede estar vacío.")
+
+    fecha_final = str(fecha_venta) if fecha_venta else datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    metodo_str = str(metodo_pago).strip() if metodo_pago is not None else ""
+    cliente_nom_str = str(cliente_nombre).strip() if cliente_nombre is not None else ""
+    if not cliente_nom_str:
+        cliente_nom_str = "Cliente General"
+    cliente_dni_str = str(cliente_dni).strip() if cliente_dni is not None else ""
+    total_float = float(total_general)
 
     with closing(obtener_conexion(db_name)) as conn, conn:
         cursor = conn.cursor()
-        cursor.execute("""
-            SELECT numero_boleta FROM boletas
-            WHERE numero_boleta LIKE 'B001-%'
-            ORDER BY id DESC LIMIT 1;
-        """)
-        ultima = cursor.fetchone()
-        siguiente_num = 1
-        if ultima and ultima[0]:
-            partes = str(ultima[0]).split("-")
-            if len(partes) == 2 and partes[1].isdigit():
-                siguiente_num = int(partes[1]) + 1
-            else:
-                cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM boletas;")
-                siguiente_num = int(cursor.fetchone()[0])
+        items_boleta_calc: List[Dict[str, Any]] = []
 
-        numero_boleta = f"B001-{siguiente_num:05d}"
+        for item in items_preparados:
+            if not isinstance(item, dict):
+                raise ValueError("Formato de ítem inválido en items_preparados.")
 
-        cursor.execute("""
-            INSERT INTO boletas (
-                numero_boleta, fecha, cliente_nombre, cliente_dni,
-                metodo_pago, origen, items_json, total
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
-        """, (
-            numero_boleta,
-            str(fecha_final),
-            cliente_nom_str,
-            cliente_dni_str,
-            metodo_str,
-            origen_str,
-            items_str,
-            total_float,
-        ))
-        boleta_id = cursor.lastrowid
+            cod_str = str(item.get("codigo", "")).strip()
+            if not cod_str:
+                raise ValueError("El código del producto es obligatorio.")
 
-    return {
-        "id": boleta_id,
-        "numero_boleta": numero_boleta,
-        "fecha": str(fecha_final),
-        "cliente_nombre": cliente_nom_str,
-        "cliente_dni": cliente_dni_str,
-        "metodo_pago": metodo_str,
-        "origen": origen_str,
-        "items_json": items_str,
-        "total": total_float,
-    }
+            try:
+                cantidad_int = int(item.get("cantidad", 0))
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Cantidad inválida para el producto '{cod_str}'.") from exc
+
+            if cantidad_int <= 0:
+                raise ValueError(f"La cantidad para '{cod_str}' debe ser mayor a 0.")
+
+            cursor.execute("""
+                SELECT nombre, precio_venta_unit, stock_actual
+                FROM productos
+                WHERE codigo = ?;
+            """, (cod_str,))
+            fila = cursor.fetchone()
+            if not fila:
+                raise ValueError(f"Producto con código '{cod_str}' no existe.")
+
+            nombre_bd = str(fila[0] or "").strip()
+            precio_bd = float(fila[1])
+            stock_actual = int(fila[2])
+
+            if stock_actual < cantidad_int:
+                raise ValueError(
+                    f"Stock insuficiente para '{nombre_bd or cod_str}'. "
+                    f"Disponible: {stock_actual}, Solicitado: {cantidad_int}."
+                )
+
+            nuevo_stock = stock_actual - cantidad_int
+            cursor.execute("""
+                UPDATE productos
+                SET stock_actual = ?
+                WHERE codigo = ?;
+            """, (nuevo_stock, cod_str))
+
+            _registrar_kardex(
+                cursor=cursor,
+                codigo_producto=cod_str,
+                tipo_movimiento="SALIDA",
+                cantidad=cantidad_int,
+                stock_resultante=nuevo_stock,
+                referencia="Venta mostrador",
+                fecha=fecha_final,
+            )
+
+            nombre_item = str(item.get("nombre") or nombre_bd).strip()
+            precio_float = (
+                float(item["precio_unit"])
+                if item.get("precio_unit") is not None
+                else precio_bd
+            )
+            subtotal_float = (
+                float(item["subtotal"])
+                if item.get("subtotal") is not None
+                else round(cantidad_int * precio_float, 2)
+            )
+
+            _insertar_venta_cursor(
+                cursor=cursor,
+                fecha=fecha_final,
+                codigo=cod_str,
+                nombre=nombre_item,
+                cantidad=cantidad_int,
+                precio_unit=precio_float,
+                total=subtotal_float,
+                metodo_pago=metodo_str,
+            )
+
+            items_boleta_calc.append({
+                "codigo": cod_str,
+                "nombre": nombre_item,
+                "cantidad": cantidad_int,
+                "precio_unit": precio_float,
+                "subtotal": subtotal_float,
+            })
+
+        deuda_actual: Optional[float] = None
+        if es_fiado:
+            if not cliente_dni_str:
+                raise ValueError("El DNI del cliente es obligatorio para ventas al fiado.")
+            deuda_actual = _registrar_movimiento_fiado_cursor(
+                cursor=cursor,
+                dni=cliente_dni_str,
+                nombre=cliente_nom_str,
+                monto=total_float,
+                limite_default=100.0,
+            )
+
+        items_para_boleta = items_boleta if items_boleta is not None else items_boleta_calc
+        dict_boleta = _insertar_boleta_cursor(
+            cursor=cursor,
+            fecha=fecha_final,
+            cliente_nombre=cliente_nom_str,
+            cliente_dni=cliente_dni_str,
+            metodo_pago=metodo_str,
+            origen="Mostrador",
+            items_json=items_para_boleta,
+            total=total_float,
+        )
+
+        return {
+            "deuda_fiado_actual": deuda_actual,
+            "boleta": dict_boleta,
+        }
 
 
 def obtener_boletas_df(db_name: str = DB_NAME) -> pd.DataFrame:
@@ -1109,8 +1364,8 @@ if __name__ == "__main__":
             cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';")
             tablas_existentes = {fila[0] for fila in cur.fetchall()}
 
-            cur.execute("SELECT name FROM sqlite_master WHERE type='index' AND name='idx_productos_vencimiento';")
-            indice_ok = cur.fetchone() is not None
+            cur.execute("SELECT name FROM sqlite_master WHERE type='index';")
+            indices_existentes = {fila[0] for fila in cur.fetchall()}
 
             df_usuarios = pd.read_sql_query("SELECT * FROM usuarios;", conexion)
 
@@ -1120,8 +1375,16 @@ if __name__ == "__main__":
             print(f" - [{'OK' if existe else 'ERROR'}] Tabla '{t}'")
             assert existe, f"Falta tabla {t}"
 
-        print(f" - [{'OK' if indice_ok else 'ERROR'}] Índice 'idx_productos_vencimiento'")
-        assert indice_ok, "Falta índice idx_productos_vencimiento"
+        indices_esperados = [
+            "idx_productos_vencimiento",
+            "idx_ventas_fecha",
+            "idx_kardex_codigo_producto",
+            "idx_boletas_cliente_dni",
+        ]
+        for idx_nombre in indices_esperados:
+            indice_ok = idx_nombre in indices_existentes
+            print(f" - [{'OK' if indice_ok else 'ERROR'}] Índice '{idx_nombre}'")
+            assert indice_ok, f"Falta índice {idx_nombre}"
 
         admin_ok = not df_usuarios[df_usuarios["usuario"] == "admin"].empty
         df_prov = obtener_proveedores_df(test_db)
@@ -1236,6 +1499,93 @@ if __name__ == "__main__":
         df_prod_post_del = obtener_productos_df(test_db)
         assert "P002" not in df_prod_post_del["codigo"].tolist()
         print(" - [OK] CRUD de 'historial_cambios_inventario' y 'restaurar_producto_snapshot'")
+
+        # 7. Prueba de respaldo diario con conn.backup() en carpeta temporal
+        dir_backups_tmp = os.path.join(tmpdir, "backups")
+        ruta_bk1 = crear_respaldo_bd(db_name=test_db, carpeta_backups=dir_backups_tmp)
+        assert ruta_bk1 is not None and os.path.exists(ruta_bk1)
+        ruta_bk2 = crear_respaldo_bd(db_name=test_db, carpeta_backups=dir_backups_tmp)
+        assert ruta_bk2 is None
+        with closing(obtener_conexion(ruta_bk1)) as conn_bk:
+            df_bk_prod = pd.read_sql_query("SELECT codigo FROM productos;", conn_bk)
+        assert "P001" in df_bk_prod["codigo"].tolist()
+        print(" - [OK] Respaldo diario con sqlite3.Connection.backup() (único por día)")
+
+        # 8. Prueba transacción atómica de venta de mostrador (éxito y rollback)
+        df_prod_atomic = pd.DataFrame([{
+            "codigo": "P003", "nombre": "Aceite Primor", "categoria": "Abarrotes",
+            "unidad_compra": "Botella", "factor_conversion": 1,
+            "costo_paquete": 7.0, "precio_venta_unit": 9.5,
+            "stock_actual": 2, "stock_minimo": 1,
+            "fecha_vencimiento": "2027-08-01", "proveedor": "Distribuidor General",
+            "imagen_url": None,
+        }])
+        guardar_productos_upsert(df_prod_atomic, db_name=test_db)
+
+        items_exito = [
+            {"codigo": "P001", "nombre": "Arroz Costeño", "cantidad": 2, "precio_unit": 4.5, "subtotal": 9.0},
+            {"codigo": "P003", "nombre": "Aceite Primor", "cantidad": 1, "precio_unit": 9.5, "subtotal": 9.5},
+        ]
+        res_atomico = ejecutar_venta_mostrador_atomica(
+            items_preparados=items_exito,
+            metodo_pago="Fiado",
+            total_general=18.5,
+            cliente_nombre="Carlos Ruiz",
+            cliente_dni="44556677",
+            es_fiado=True,
+            items_boleta=items_exito,
+            fecha_venta="2026-12-09 11:00:00",
+            db_name=test_db,
+        )
+        assert res_atomico["deuda_fiado_actual"] == 18.5
+        assert res_atomico["boleta"]["numero_boleta"] == "B001-00003"
+        assert res_atomico["boleta"]["origen"] == "Mostrador"
+
+        df_prods_post = obtener_productos_df(test_db).set_index("codigo")
+        assert int(df_prods_post.loc["P001", "stock_actual"]) == 27
+        assert int(df_prods_post.loc["P003", "stock_actual"]) == 1
+        info_fiado_post = consultar_fiado("44556677", db_name=test_db)
+        assert info_fiado_post is not None
+        assert info_fiado_post["deuda_actual"] == 18.5
+        assert info_fiado_post["limite_credito"] == 100.0
+        print(" - [OK] Venta mostrador atómica exitosa (stock, kardex, ventas, fiado y boleta)")
+
+        # Prueba ROLLBACK completo cuando el segundo ítem no tiene stock suficiente
+        with closing(obtener_conexion(test_db)) as conexion:
+            cnt_ventas_antes = int(pd.read_sql_query("SELECT COUNT(*) AS c FROM ventas;", conexion).iloc[0]["c"])
+            cnt_det_antes = int(pd.read_sql_query("SELECT COUNT(*) AS c FROM detalle_ventas;", conexion).iloc[0]["c"])
+            cnt_kardex_antes = int(pd.read_sql_query("SELECT COUNT(*) AS c FROM kardex_movimientos;", conexion).iloc[0]["c"])
+            cnt_boletas_antes = int(pd.read_sql_query("SELECT COUNT(*) AS c FROM boletas;", conexion).iloc[0]["c"])
+
+        items_fallo = [
+            {"codigo": "P001", "nombre": "Arroz Costeño", "cantidad": 5, "precio_unit": 4.5, "subtotal": 22.5},
+            {"codigo": "P003", "nombre": "Aceite Primor", "cantidad": 10, "precio_unit": 9.5, "subtotal": 95.0},
+        ]
+        try:
+            ejecutar_venta_mostrador_atomica(
+                items_preparados=items_fallo,
+                metodo_pago="Fiado",
+                total_general=117.5,
+                cliente_nombre="Carlos Ruiz",
+                cliente_dni="44556677",
+                es_fiado=True,
+                db_name=test_db,
+            )
+            raise AssertionError("Debió lanzar ValueError por stock insuficiente en el segundo ítem")
+        except ValueError:
+            pass
+
+        df_prods_rb = obtener_productos_df(test_db).set_index("codigo")
+        assert int(df_prods_rb.loc["P001", "stock_actual"]) == 27, "El stock de P001 debió revertirse"
+        assert int(df_prods_rb.loc["P003", "stock_actual"]) == 1, "El stock de P003 debió permanecer intacto"
+        assert consultar_fiado("44556677", db_name=test_db)["deuda_actual"] == 18.5, "La deuda fiado debió revertirse"
+
+        with closing(obtener_conexion(test_db)) as conexion:
+            assert int(pd.read_sql_query("SELECT COUNT(*) AS c FROM ventas;", conexion).iloc[0]["c"]) == cnt_ventas_antes
+            assert int(pd.read_sql_query("SELECT COUNT(*) AS c FROM detalle_ventas;", conexion).iloc[0]["c"]) == cnt_det_antes
+            assert int(pd.read_sql_query("SELECT COUNT(*) AS c FROM kardex_movimientos;", conexion).iloc[0]["c"]) == cnt_kardex_antes
+            assert int(pd.read_sql_query("SELECT COUNT(*) AS c FROM boletas;", conexion).iloc[0]["c"]) == cnt_boletas_antes
+        print(" - [OK] ROLLBACK completo en ejecutar_venta_mostrador_atomica() ante stock insuficiente")
 
     print("\n¡Verificación de capa_datos.py completada con éxito (bodega.db intacta)!")
     print("=" * 60)

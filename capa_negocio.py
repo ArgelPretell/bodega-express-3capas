@@ -1464,8 +1464,9 @@ def registrar_venta_carrito_mostrador(
     """
     Valida primero el stock disponible de todos los ítems del carrito y el DNI
     de 8 dígitos si es Fiado antes de modificar la base de datos.
-    Descuenta stock, registra cada venta con la misma marca de tiempo, suma una
-    sola vez la deuda fiada si corresponde y emite una única boleta consolidada.
+    Ejecuta en una única transacción atómica mediante db.ejecutar_venta_mostrador_atomica():
+    descuento de stock y kardex, registro de ventas con la misma marca de tiempo,
+    actualización de deuda fiada si corresponde y emisión de una boleta consolidada.
     """
     if not items or not isinstance(items, (list, tuple)):
         raise ValueError("El carrito de venta está vacío.")
@@ -1568,35 +1569,18 @@ def registrar_venta_carrito_mostrador(
 
     fecha_venta = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    for it in items_preparados:
-        db.descontar_stock(it["codigo"], it["cantidad"])
-        db.registrar_venta(
-            codigo=it["codigo"],
-            nombre=it["nombre"],
-            cantidad=it["cantidad"],
-            precio_unit=it["precio_unit"],
-            total=it["subtotal"],
-            metodo_pago=metodo_limpio,
-            fecha=fecha_venta,
-        )
-
-    deuda_total_fiado = None
-    if es_fiado:
-        deuda_total_fiado = db.registrar_movimiento_fiado(
-            dni=dni_limpio,
-            nombre=nom_boleta,
-            monto=total_general,
-        )
-
-    boleta = db.registrar_boleta(
+    res_atomico = db.ejecutar_venta_mostrador_atomica(
+        items_preparados=items_preparados,
+        metodo_pago=metodo_limpio,
+        total_general=total_general,
         cliente_nombre=nom_boleta,
         cliente_dni=dni_boleta,
-        metodo_pago=metodo_limpio,
-        origen="Mostrador",
-        items_json=items_boleta,
-        total=total_general,
-        fecha=fecha_venta,
+        es_fiado=es_fiado,
+        items_boleta=items_boleta,
+        fecha_venta=fecha_venta,
     )
+    deuda_total_fiado = res_atomico["deuda_fiado_actual"]
+    boleta = res_atomico["boleta"]
 
     return {
         "items": items_preparados,
@@ -1912,13 +1896,161 @@ def simular_precio_producto(
     }
 
 
+def calcular_clasificacion_abc() -> pd.DataFrame:
+    """
+    Calcula la clasificación ABC de inventarios cruzando obtener_panel_dueno()
+    con db.obtener_ventas_df(). Ordena descendentemente por ingresos_totales
+    y valor_inventario, calcula pct_acumulado y asigna clase_abc ('A', 'B', 'C').
+    """
+    columnas_abc = [
+        "codigo",
+        "nombre",
+        "categoria",
+        "ingresos_totales",
+        "valor_inventario",
+        "pct_acumulado",
+        "clase_abc",
+    ]
+    df_panel = obtener_panel_dueno()
+    if df_panel.empty:
+        return pd.DataFrame(columns=columnas_abc)
+
+    df_abc = df_panel[["codigo", "nombre", "categoria", "valor_inventario"]].copy()
+    df_abc["codigo"] = df_abc["codigo"].fillna("").astype(str).str.strip()
+    df_abc["nombre"] = df_abc["nombre"].fillna("").astype(str).str.strip()
+    df_abc["categoria"] = df_abc["categoria"].fillna("").astype(str).str.strip()
+    df_abc["valor_inventario"] = (
+        pd.to_numeric(df_abc["valor_inventario"], errors="coerce").fillna(0.0).round(2)
+    )
+
+    df_ventas = db.obtener_ventas_df()
+    if (
+        not df_ventas.empty
+        and "codigo_producto" in df_ventas.columns
+        and "total" in df_ventas.columns
+    ):
+        df_v = df_ventas[["codigo_producto", "total"]].copy()
+        df_v["codigo_producto"] = df_v["codigo_producto"].fillna("").astype(str).str.strip()
+        df_v["total"] = pd.to_numeric(df_v["total"], errors="coerce").fillna(0.0)
+        ingresos_por_cod = df_v.groupby("codigo_producto")["total"].sum()
+        df_abc["ingresos_totales"] = (
+            df_abc["codigo"].map(ingresos_por_cod).fillna(0.0).round(2)
+        )
+    else:
+        df_abc["ingresos_totales"] = 0.0
+
+    df_abc = df_abc.sort_values(
+        by=["ingresos_totales", "valor_inventario"],
+        ascending=[False, False],
+    ).reset_index(drop=True)
+
+    total_ingresos = float(df_abc["ingresos_totales"].clip(lower=0.0).sum())
+    total_valor_inv = float(df_abc["valor_inventario"].clip(lower=0.0).sum())
+
+    if total_ingresos > 0:
+        serie_base = df_abc["ingresos_totales"].clip(lower=0.0)
+        total_base = total_ingresos
+    elif total_valor_inv > 0:
+        serie_base = df_abc["valor_inventario"].clip(lower=0.0)
+        total_base = total_valor_inv
+    else:
+        serie_base = None
+        total_base = 0.0
+
+    if total_base > 0 and serie_base is not None:
+        pct_participacion = (serie_base / total_base) * 100.0
+        df_abc["pct_acumulado"] = pct_participacion.cumsum().clip(upper=100.0).round(2)
+        df_abc["clase_abc"] = [
+            "A" if (idx == 0 or pct <= 80.0) else ("B" if pct <= 95.0 else "C")
+            for idx, pct in enumerate(df_abc["pct_acumulado"])
+        ]
+    else:
+        df_abc["pct_acumulado"] = 0.0
+        df_abc["clase_abc"] = ["A" if idx == 0 else "C" for idx in range(len(df_abc))]
+
+    return df_abc[columnas_abc]
+
+
+def detectar_baja_rotacion(dias_sin_venta: int = 30) -> pd.DataFrame:
+    """
+    Detecta productos con stock_actual > 0 cuya última fecha de venta tenga más
+    de dias_sin_venta días de antigüedad o que nunca se hayan vendido.
+    Agrega 'dias_sin_vender' (int o None) y ordena por 'valor_inventario' descendente.
+    """
+    dias_limite = int(dias_sin_venta)
+    df_panel = obtener_panel_dueno()
+    if df_panel.empty:
+        return df_panel.assign(dias_sin_vender=pd.Series(dtype="object"))
+
+    stock_num = pd.to_numeric(df_panel["stock_actual"], errors="coerce").fillna(0)
+    df_stock = df_panel[stock_num > 0].copy()
+    if df_stock.empty:
+        return df_stock.assign(dias_sin_vender=pd.Series(dtype="object")).reset_index(drop=True)
+
+    df_ventas = db.obtener_ventas_df()
+    ultima_venta_por_cod: Dict[str, date] = {}
+    if (
+        not df_ventas.empty
+        and "codigo_producto" in df_ventas.columns
+        and "fecha" in df_ventas.columns
+    ):
+        df_v = df_ventas[["codigo_producto", "fecha"]].copy()
+        df_v["codigo_producto"] = df_v["codigo_producto"].fillna("").astype(str).str.strip()
+        try:
+            df_v["fecha_dt"] = pd.to_datetime(df_v["fecha"], format="mixed", errors="coerce")
+        except (TypeError, ValueError):
+            df_v["fecha_dt"] = pd.to_datetime(df_v["fecha"], errors="coerce")
+
+        df_v = df_v[(df_v["codigo_producto"] != "") & (df_v["fecha_dt"].notna())]
+        if not df_v.empty:
+            ultimas = df_v.groupby("codigo_producto")["fecha_dt"].max()
+            ultima_venta_por_cod = {str(cod): ts.date() for cod, ts in ultimas.items()}
+
+    hoy = datetime.now().date()
+    indices_estancados: List[Any] = []
+    dias_estancados: List[Optional[int]] = []
+
+    for idx, row in df_stock.iterrows():
+        cod = str(row.get("codigo", "")).strip()
+        ult_fecha = ultima_venta_por_cod.get(cod)
+        if ult_fecha is None:
+            indices_estancados.append(idx)
+            dias_estancados.append(None)
+        else:
+            dias_transcurridos = int((hoy - ult_fecha).days)
+            if dias_transcurridos > dias_limite:
+                indices_estancados.append(idx)
+                dias_estancados.append(dias_transcurridos)
+
+    if not indices_estancados:
+        return df_stock.iloc[0:0].assign(dias_sin_vender=pd.Series(dtype="object")).reset_index(drop=True)
+
+    df_resultado = df_stock.loc[indices_estancados].copy()
+    df_resultado["dias_sin_vender"] = pd.Series(
+        dias_estancados,
+        index=df_resultado.index,
+        dtype="object",
+    )
+    df_resultado["valor_inventario"] = pd.to_numeric(
+        df_resultado["valor_inventario"], errors="coerce"
+    ).fillna(0.0)
+    return df_resultado.sort_values(by="valor_inventario", ascending=False).reset_index(drop=True)
+
+
 # =====================================================================
 # 8. ASISTENTE INDUSTRIAL DE CONSULTAS EN LENGUAJE NATURAL
 # =====================================================================
 
+def _quitar_tildes(texto: str) -> str:
+    """Reemplaza vocales acentuadas por su versión simple conservando la ñ."""
+    return texto.translate(str.maketrans("áéíóúüÁÉÍÓÚÜ", "aeiouuAEIOUU"))
+
+
 def responder_consulta(pregunta: str) -> Tuple[str, pd.DataFrame]:
     """
     Procesa preguntas en español cotidiano sobre la operación de la bodega:
+    - Productos más importantes por ventas e ingresos (clasificación ABC).
+    - Productos sin rotación o mercadería detenida / dinero estancado.
     - Productos por acabarse / falta de mercadería.
     - Productos vencidos o próximos a vencer.
     - Ganancia por unidad y productos que dejan poca o buena ganancia.
@@ -1929,9 +2061,48 @@ def responder_consulta(pregunta: str) -> Tuple[str, pd.DataFrame]:
     """
     df_panel = obtener_panel_dueno()
     preg = str(pregunta).lower().strip()
+    preg_norm = _quitar_tildes(preg)
 
     if df_panel.empty:
         return "Todavía no tiene productos registrados en su tienda.", df_panel
+
+    # A. Consulta sobre productos más importantes / clasificación ABC
+    if any(k in preg_norm for k in ["abc", "pareto", "estrella", "mas importante"]):
+        df_abc = calcular_clasificacion_abc()
+        cant_a = int((df_abc["clase_abc"] == "A").sum())
+        cant_b = int((df_abc["clase_abc"] == "B").sum())
+        cant_c = int((df_abc["clase_abc"] == "C").sum())
+        texto = (
+            f"⭐ *Productos más importantes de su bodega:*\n"
+            f"- *Clase A ({cant_a} producto(s)):* Son sus productos estrella, los que generan la mayor parte de los ingresos de la bodega. Procure que nunca falten en tienda.\n"
+            f"- *Clase B ({cant_b} producto(s)):* Tienen un aporte intermedio y constante para el negocio.\n"
+            f"- *Clase C ({cant_c} producto(s)):* Aportan una menor parte de los ingresos; conviene comprar solo lo justo para no inmovilizar dinero."
+        )
+        return texto, df_abc
+
+    # B. Consulta sobre productos sin rotación / capital estancado
+    if (
+        any(k in preg_norm for k in ["sin rotacion", "baja rotacion", "estancad", "hueso", "no se vende"])
+        or bool(re.search(r"\blent[oa]s?\b", preg_norm))
+    ):
+        df_estancados = detectar_baja_rotacion()
+        if df_estancados.empty:
+            texto = (
+                "✅ *¡Buena noticia! No tiene mercadería detenida:*\n"
+                "Todos los productos con unidades disponibles han tenido ventas recientes en los últimos 30 días."
+            )
+        else:
+            cant_estancados = len(df_estancados)
+            dinero_estancado = float(
+                pd.to_numeric(df_estancados["valor_inventario"], errors="coerce").fillna(0.0).sum()
+            )
+            texto = (
+                f"📦 *Mercadería detenida (sin ventas recientes):*\n"
+                f"Tiene {cant_estancados} producto(s) con unidades guardadas que llevan más de 30 días sin venderse "
+                f"o aún no registran ventas, lo que representa S/ {dinero_estancado:,.2f} en dinero detenido. "
+                f"Le conviene armar combos con productos que salen rápido o hacer promociones para recuperar ese efectivo."
+            )
+        return texto, df_estancados
 
     # 1. Consulta sobre stock bajo o reposición urgente
     if any(k in preg for k in ["stock bajo", "reponer", "quiebre", "agot", "minimo", "urgente", "acaba", "pedir", "falta"]):
