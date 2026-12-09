@@ -1659,9 +1659,11 @@ def pagina_tienda():
                     deuda_actual = float(res_fiado["deuda_actual"])
                     limite_credito = float(res_fiado["limite_credito"])
                     saldo_disponible = max(0.0, limite_credito - deuda_actual)
+                    nombre_raw = str(res_fiado.get("nombre", "")).strip()
+                    nombre_oculto = " ".join(p[0] + "*" * (len(p) - 1) if len(p) > 1 else p for p in nombre_raw.split())
                     st.markdown(
                         '<div style="background:#F8F9FA; border:1px solid #E5E7EB; border-radius:10px; padding:0.8rem; margin-top:0.6rem;">'
-                        f'<div style="font-weight:700; color:#054204;">Cliente: {html.escape(str(res_fiado.get("nombre", "")))}</div>'
+                        f'<div style="font-weight:700; color:#054204;">Cliente: {html.escape(nombre_oculto)}</div>'
                         f'<div style="font-size:0.9rem; margin-top:0.3rem;">Deuda pendiente: <strong style="color:#DC2626;">S/ {deuda_actual:.2f}</strong></div>'
                         f'<div style="font-size:0.9rem;">Límite de crédito: <strong>S/ {limite_credito:.2f}</strong></div>'
                         f'<div style="font-size:0.9rem;">Saldo disponible para fiar: <strong style="color:#1D6517;">S/ {saldo_disponible:.2f}</strong></div>'
