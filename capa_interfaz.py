@@ -2338,18 +2338,18 @@ div.st-key-pos_metodo_pago div[role="radiogroup"] > label,
 div[class*="st-key-web_met_entrega_"] div[role="radiogroup"] > label,
 div.st-key-abono_metodo_turno div[role="radiogroup"] > label {
 position: relative !important;
-flex: 1 1 0 !important;
+flex: 1 1 auto !important;
 min-width: 0 !important;
 justify-content: center !important;
 align-items: center !important;
 background: #FFFFFF !important;
 border: 1px solid #DCE5D8 !important;
 border-radius: 10px !important;
-padding: 0.36rem 0.22rem !important;
+padding: 0.38rem 0.5rem !important;
 min-height: 38px !important;
 margin: 0 !important;
 white-space: nowrap !important;
-font-size: 0.78rem !important;
+font-size: 0.8rem !important;
 cursor: pointer !important;
 transition: all 0.15s ease !important;
 }
@@ -2712,25 +2712,13 @@ margin: 0 !important;
 white-space: nowrap !important;
 }
 
-/* Distribución principal POS en escritorio (>1024px): catálogo amplio + carrito angosto */
+/* Distribución principal POS en escritorio (>1024px): proporción natural 2.45:1 sin aplastar ni recortar */
 @media (min-width: 1025px) {
 div[data-testid="stHorizontalBlock"]:has(.st-key-pos_cart_outer_box) {
-display: flex !important;
-flex-direction: row !important;
-flex-wrap: nowrap !important;
 align-items: flex-start !important;
-gap: 0.75rem !important;
 }
-div[data-testid="stHorizontalBlock"]:has(.st-key-pos_cart_outer_box) > div[data-testid="stColumn"]:nth-child(1) {
-flex: 3.5 1 0% !important;
-width: auto !important;
+div[data-testid="stHorizontalBlock"]:has(.st-key-pos_cart_outer_box) > div[data-testid="stColumn"] {
 min-width: 0 !important;
-}
-div[data-testid="stHorizontalBlock"]:has(.st-key-pos_cart_outer_box) > div[data-testid="stColumn"]:nth-child(2) {
-flex: 0 0 295px !important;
-width: 295px !important;
-min-width: 275px !important;
-max-width: 315px !important;
 }
 }
 @media (min-width: 768px) and (max-width: 1024px) {
@@ -2755,16 +2743,16 @@ min-width: 245px !important;
 }
 }
 
-/* Carrito de Venta POS compacto (- 1 + 🗑️) */
+/* Carrito de Venta POS equilibrado (- 1 + 🗑️) */
 div.st-key-pos_cart_outer_box {
-padding: 0.72rem 0.75rem !important;
+padding: 0.85rem 1rem !important;
 }
 div.st-key-btn_pos_limpiar div.stButton > button {
 white-space: nowrap !important;
-padding: 0 0.5rem !important;
+padding: 0 0.55rem !important;
 min-height: 30px !important;
 height: 30px !important;
-font-size: 0.76rem !important;
+font-size: 0.78rem !important;
 }
 div.st-key-pos_cart_items_list {
 gap: 0 !important;
@@ -2777,9 +2765,9 @@ background: transparent !important;
 border: none !important;
 border-bottom: 1px solid #E7EFE3 !important;
 border-radius: 0 !important;
-padding: 0.34rem 0.05rem !important;
+padding: 0.36rem 0.05rem !important;
 margin-bottom: 0 !important;
-gap: 0.24rem !important;
+gap: 0.28rem !important;
 }
 div[class*="st-key-pos_cart_row_"]:last-child {
 border-bottom: none !important;
@@ -2788,28 +2776,28 @@ div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] {
 display: flex !important;
 flex-direction: row !important;
 flex-wrap: nowrap !important;
-gap: 0.26rem !important;
+gap: 0.32rem !important;
 align-items: center !important;
 width: 100% !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(1),
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) {
-flex: 0 0 30px !important;
-width: 30px !important;
-min-width: 30px !important;
-max-width: 30px !important;
+flex: 0 0 36px !important;
+width: 36px !important;
+min-width: 36px !important;
+max-width: 36px !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(2) {
-flex: 0 0 26px !important;
-width: 26px !important;
-min-width: 26px !important;
-max-width: 26px !important;
+flex: 0 0 28px !important;
+width: 28px !important;
+min-width: 28px !important;
+max-width: 28px !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) {
-flex: 0 0 30px !important;
-width: 30px !important;
-min-width: 30px !important;
-max-width: 30px !important;
+flex: 0 0 36px !important;
+width: 36px !important;
+min-width: 36px !important;
+max-width: 36px !important;
 margin-left: auto !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stElementContainer"],
@@ -2830,10 +2818,10 @@ gap: 0.45rem;
 min-width: 0;
 }
 .pos-cart-name {
-font-size: 0.82rem;
+font-size: 0.84rem;
 font-weight: 700;
 color: #054204;
-line-height: 1.22;
+line-height: 1.24;
 display: -webkit-box;
 -webkit-line-clamp: 2;
 -webkit-box-orient: vertical;
@@ -2843,7 +2831,7 @@ min-width: 0;
 flex: 1 1 auto;
 }
 .pos-cart-sub {
-font-size: 0.84rem;
+font-size: 0.86rem;
 font-weight: 800;
 color: #054204;
 line-height: 1.2;
@@ -2859,7 +2847,7 @@ align-items: center !important;
 justify-content: center !important;
 text-align: center !important;
 font-weight: 800 !important;
-font-size: 0.9rem !important;
+font-size: 0.92rem !important;
 color: #054204 !important;
 background: transparent !important;
 border: none !important;
@@ -2876,20 +2864,20 @@ background-color: #F1F8EC !important;
 color: #054204 !important;
 border: 1px solid #8BBF58 !important;
 font-weight: 800 !important;
-font-size: 1rem !important;
+font-size: 1.05rem !important;
 min-height: 30px !important;
 height: 30px !important;
 max-height: 30px !important;
-width: 30px !important;
-min-width: 30px !important;
-max-width: 30px !important;
-padding: 0 !important;
+width: 34px !important;
+min-width: 34px !important;
+padding: 0 0.35rem !important;
 line-height: 1 !important;
 border-radius: 7px !important;
 display: inline-flex !important;
 align-items: center !important;
 justify-content: center !important;
 white-space: nowrap !important;
+overflow: visible !important;
 box-shadow: none !important;
 }
 div[class*="st-key-pos_cart_dec_"] div.stButton > button:hover,
@@ -2903,14 +2891,23 @@ border-color: #1D6517 !important;
 color: #054204 !important;
 }
 div[class*="st-key-pos_cart_dec_"] div.stButton > button *,
-div[class*="st-key-pos_cart_inc_"] div.stButton > button * {
+div[class*="st-key-pos_cart_dec_"] div.stButton > button p,
+div[class*="st-key-pos_cart_dec_"] div.stButton > button span,
+div[class*="st-key-pos_cart_inc_"] div.stButton > button *,
+div[class*="st-key-pos_cart_inc_"] div.stButton > button p,
+div[class*="st-key-pos_cart_inc_"] div.stButton > button span {
 color: #054204 !important;
 fill: #054204 !important;
 font-weight: 800 !important;
-font-size: 1rem !important;
+font-size: 1.05rem !important;
 line-height: 1 !important;
 margin: 0 !important;
 padding: 0 !important;
+display: inline-flex !important;
+align-items: center !important;
+justify-content: center !important;
+opacity: 1 !important;
+visibility: visible !important;
 }
 div[class*="st-key-pos_cart_rm_"] div.stButton > button,
 div[class*="st-key-pos_cart_rm_"] div.stButton > button[kind="secondary"],
@@ -2921,17 +2918,17 @@ border: 1px solid transparent !important;
 height: 30px !important;
 min-height: 30px !important;
 max-height: 30px !important;
-width: 30px !important;
-min-width: 30px !important;
-max-width: 30px !important;
-padding: 0 !important;
-font-size: 0.88rem !important;
+width: 34px !important;
+min-width: 34px !important;
+padding: 0 0.25rem !important;
+font-size: 0.9rem !important;
 line-height: 1 !important;
 border-radius: 7px !important;
 display: inline-flex !important;
 align-items: center !important;
 justify-content: center !important;
 white-space: nowrap !important;
+overflow: visible !important;
 box-shadow: none !important;
 }
 div[class*="st-key-pos_cart_rm_"] div.stButton > button:hover {
@@ -3378,10 +3375,10 @@ gap: 0.24rem !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(1),
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) {
-flex: 0 0 32px !important;
-width: 32px !important;
-min-width: 32px !important;
-max-width: 32px !important;
+flex: 0 0 36px !important;
+width: 36px !important;
+min-width: 36px !important;
+max-width: 36px !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(2) {
 flex: 0 0 28px !important;
@@ -3390,10 +3387,10 @@ min-width: 28px !important;
 max-width: 28px !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) {
-flex: 0 0 32px !important;
-width: 32px !important;
-min-width: 32px !important;
-max-width: 32px !important;
+flex: 0 0 36px !important;
+width: 36px !important;
+min-width: 36px !important;
+max-width: 36px !important;
 margin-left: auto !important;
 }
 div.st-key-dash_periodo_sel div[role="radiogroup"] {
@@ -3652,7 +3649,7 @@ overflow-x: auto !important;
                         "precio_venta_unit": round(cc_reg, 2),
                     }
 
-        col_izq, col_der = st.columns([3.5, 1], gap="small")
+        col_izq, col_der = st.columns([2.45, 1], gap="medium")
 
         # === COLUMNA IZQUIERDA: BUSCADOR + RÁPIDOS + CATÁLOGO 4 COLS ===
         with col_izq:
