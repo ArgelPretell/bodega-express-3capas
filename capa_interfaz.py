@@ -567,16 +567,17 @@ st.markdown("""
     .top-green-bar {
         width: 100vw;
         margin-left: calc(50% - 50vw);
-        height: 34px;
+        min-height: 38px;
+        height: auto;
         background-color: #2E6B24;
         color: #FFFFFF;
         display: flex;
         align-items: center;
         justify-content: center;
         text-align: center;
-        font-size: 0.82rem;
-        font-weight: 600;
-        padding: 0 1rem;
+        font-size: 0.9rem !important;
+        font-weight: 700 !important;
+        padding: 0.35rem 1rem;
         margin-bottom: 0.85rem;
         white-space: nowrap;
         overflow: hidden;
@@ -1061,26 +1062,26 @@ def pagina_tienda():
         ".martita-hero-wrap { background-color: #EEF1EC; border: 1px solid #DCE5D8; border-radius: 20px; position: relative; overflow: hidden; width: 100%; height: 365px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); display: flex; align-items: center; }"
         ".martita-brand-bg { position: absolute !important; top: 0 !important; right: 0 !important; bottom: 0 !important; left: auto !important; height: 100% !important; width: auto !important; max-width: 65% !important; object-fit: contain !important; object-position: right center !important; display: block !important; margin: 0 !important; z-index: 1; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 100%); }"
         ".martita-hero-left { position: relative; z-index: 2; max-width: 53%; padding: 1.8rem 2.4rem; display: flex; flex-direction: column; justify-content: center; gap: 0.55rem; }"
-        ".martita-hero-tag { display: inline-block; align-self: flex-start; background: #1D6517; color: #FFFFFF; font-size: 0.94rem; font-weight: 700; letter-spacing: 0.45px; padding: 0.42rem 1.15rem; border-radius: 9999px; text-transform: uppercase; }"
-        ".martita-hero-title { font-family: 'Outfit', sans-serif; font-size: clamp(2.05rem, 3.1vw, 2.85rem); font-weight: 800; color: #054204; line-height: 1.12; letter-spacing: -0.4px; margin: 0; }"
-        ".martita-hero-sub { font-size: clamp(1.06rem, 1.38vw, 1.24rem); color: #374151; font-weight: 500; line-height: 1.35; margin: 0.55rem 0 0 0; }"
-        ".martita-hero-note { font-size: 0.98rem; color: #134B0F; font-weight: 600; background: rgba(231, 239, 227, 0.95); border: 1px solid #DCE5D8; border-radius: 10px; padding: 0.54rem 1.05rem; align-self: flex-start; margin-top: 0.15rem; }"
+        ".martita-hero-tag { display: inline-block; align-self: flex-start; background: #1D6517; color: #FFFFFF; font-size: 0.9rem !important; font-weight: 700 !important; letter-spacing: 0.45px; padding: 0.42rem 1.15rem; border-radius: 9999px; text-transform: uppercase; }"
+        ".martita-hero-title { font-family: 'Outfit', sans-serif !important; font-size: clamp(1.85rem, 2.8vw, 2.55rem) !important; font-weight: 800 !important; color: #054204; line-height: 1.15 !important; letter-spacing: -0.4px; margin: 0; }"
+        ".martita-hero-sub { font-size: clamp(1rem, 1.25vw, 1.15rem) !important; color: #374151; font-weight: 500; line-height: 1.35; margin: 0.55rem 0 0 0; }"
+        ".martita-hero-note { font-size: 0.9rem !important; color: #134B0F; font-weight: 700 !important; background: rgba(231, 239, 227, 0.95); border: 1px solid #DCE5D8; border-radius: 10px; padding: 0.54rem 1.05rem; align-self: flex-start; margin-top: 0.15rem; }"
         "@media (min-width: 768px) and (max-width: 1024px) {"
-        " .martita-hero-wrap { height: 295px; }"
-        " .martita-hero-left { max-width: 53%; padding: 1.35rem 1.8rem; gap: 0.42rem; }"
-        " .martita-hero-tag { font-size: 0.82rem; padding: 0.34rem 0.95rem; }"
-        " .martita-hero-title { font-size: clamp(1.62rem, 2.7vw, 2.15rem); }"
-        " .martita-hero-sub { font-size: 0.98rem; margin-top: 0.35rem; }"
-        " .martita-hero-note { font-size: 0.86rem; padding: 0.42rem 0.85rem; }"
+        " .martita-hero-wrap { height: 310px; }"
+        " .martita-hero-left { max-width: 55%; padding: 1.35rem 1.8rem; gap: 0.42rem; }"
+        " .martita-hero-tag { font-size: 0.85rem !important; font-weight: 700 !important; padding: 0.34rem 0.95rem; }"
+        " .martita-hero-title { font-size: clamp(1.65rem, 2.7vw, 2.2rem) !important; line-height: 1.15 !important; font-weight: 800 !important; }"
+        " .martita-hero-sub { font-size: 1rem !important; margin-top: 0.35rem; }"
+        " .martita-hero-note { font-size: 0.86rem !important; font-weight: 700 !important; padding: 0.42rem 0.85rem; }"
         "}"
         "@media (max-width: 767px) {"
-        " .martita-hero-wrap { width: 100vw; margin-left: calc(50% - 50vw); border-radius: 0; border-left: none; border-right: none; height: 235px; }"
+        " .martita-hero-wrap { width: 100vw; margin-left: calc(50% - 50vw); border-radius: 0; border-left: none; border-right: none; min-height: 240px; height: auto; }"
         " .martita-brand-bg { max-width: 72% !important; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 32%, #000 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 32%, #000 100%); }"
-        " .martita-hero-left { max-width: 58%; padding: 0.95rem 1rem; gap: 0.35rem; }"
-        " .martita-hero-tag { font-size: 0.68rem; padding: 0.25rem 0.7rem; }"
-        " .martita-hero-title { font-size: clamp(1.2rem, 4.7vw, 1.5rem); line-height: 1.12; }"
-        " .martita-hero-sub { font-size: 0.84rem; line-height: 1.25; margin-top: 0.2rem; }"
-        " .martita-hero-note { font-size: 0.75rem; padding: 0.32rem 0.66rem; line-height: 1.25; }"
+        " .martita-hero-left { max-width: 62%; padding: 1rem; gap: 0.38rem; }"
+        " .martita-hero-tag { font-size: 0.72rem !important; font-weight: 700 !important; padding: 0.25rem 0.7rem; }"
+        " .martita-hero-title { font-size: clamp(1.3rem, 4.8vw, 1.65rem) !important; line-height: 1.15 !important; font-weight: 800 !important; }"
+        " .martita-hero-sub { font-size: 0.88rem !important; line-height: 1.25; margin-top: 0.2rem; }"
+        " .martita-hero-note { font-size: 0.78rem !important; font-weight: 700 !important; padding: 0.32rem 0.66rem; line-height: 1.25; }"
         "}"
         "</style>"
     )
@@ -1242,29 +1243,29 @@ def pagina_tienda():
 
     duo_css = (
         "<style>"
-        ".martita-duo-left-box { background: #F3F8F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 255px; height: 255px; margin-bottom: 0.55rem; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.07); }"
+        ".martita-duo-left-box { background: #F3F8F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 270px; height: 270px; margin-bottom: 0.55rem; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.07); }"
         ".martita-duo-wave-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }"
         ".martita-duo-left-static { background: #054204; display: flex; align-items: center; }"
         ".martita-duo-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 1.15rem 1.15rem 1.15rem 1.5rem; gap: 0.45rem; opacity: 0; z-index: 1; overflow: hidden; }"
         ".martita-duo-left-box:hover .martita-duo-slide { animation-play-state: paused !important; }"
         ".martita-duo-slide-left { width: 53%; max-width: 53%; flex: 0 0 53%; padding-right: 0.65rem; box-sizing: border-box; overflow-wrap: break-word; white-space: normal; display: flex; flex-direction: column; justify-content: center; gap: 0.3rem; }"
-        ".martita-duo-tag { color: #79B425; font-size: 0.84rem; font-weight: 800; letter-spacing: 0.45px; text-transform: uppercase; line-height: 1.2; }"
-        ".martita-duo-title { font-family: 'Outfit', sans-serif; color: #FFFFFF; font-size: clamp(1.16rem, 1.55vw, 1.42rem); font-weight: 800; line-height: 1.2; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }"
+        ".martita-duo-tag { color: #79B425; font-size: 0.9rem !important; font-weight: 700 !important; letter-spacing: 0.45px; text-transform: uppercase; line-height: 1.2; }"
+        ".martita-duo-title { font-family: 'Outfit', sans-serif !important; color: #FFFFFF; font-size: clamp(1.24rem, 1.65vw, 1.52rem) !important; font-weight: 800 !important; line-height: 1.15 !important; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }"
         ".martita-duo-prices { display: flex; align-items: baseline; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.08rem; }"
         ".martita-duo-price-now { font-family: 'Outfit', sans-serif; color: #79B425; font-size: clamp(1.62rem, 2.2vw, 2.02rem); font-weight: 800; line-height: 1; }"
         ".martita-duo-price-old { color: #CBD5E1; font-size: 1.04rem; text-decoration: line-through; font-weight: 600; }"
-        ".martita-duo-meta { color: #E2E8F0; font-size: 0.92rem; font-weight: 500; line-height: 1.25; }"
+        ".martita-duo-meta { color: #E2E8F0; font-size: 0.96rem; font-weight: 500; line-height: 1.25; }"
         ".martita-duo-slide-right { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding-left: 0.55rem; position: relative; }"
         ".martita-duo-halo { position: relative; width: 158px; height: 158px; border-radius: 50%; background: #FFFFFF; border: 2px solid #DCE5D8; box-shadow: 0 10px 22px rgba(5, 66, 4, 0.12); display: flex; align-items: center; justify-content: center; padding: 12px; }"
         ".martita-duo-halo img { max-width: 100%; max-height: 126px; width: auto; height: auto; object-fit: contain; }"
         ".martita-duo-seal { position: absolute; left: -10px; top: 4px; width: 60px; height: 60px; border-radius: 50%; background: #79B425; color: #054204; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 900; line-height: 1.05; box-shadow: 0 4px 12px rgba(5, 66, 4, 0.22); border: 2px solid #FFFFFF; z-index: 4; }"
         ".martita-duo-seal-top { font-size: 0.54rem; letter-spacing: 0.4px; text-transform: uppercase; }"
         ".martita-duo-seal-val { font-family: 'Outfit', sans-serif; font-size: 0.98rem; }"
-        ".martita-duo-right-box { background: #F2F5F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 255px; height: 255px; margin-bottom: 0.55rem; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); }"
+        ".martita-duo-right-box { background: #F2F5F0; border: 1px solid #DCE5D8; border-radius: 18px; overflow: hidden; position: relative; min-height: 270px; height: 270px; margin-bottom: 0.55rem; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 16px rgba(5, 66, 4, 0.05); }"
         ".martita-duo-right-content { flex: 1.15; min-width: 0; padding: 1.15rem 0.5rem 1.15rem 1.25rem; display: flex; flex-direction: column; justify-content: center; gap: 0.38rem; }"
-        ".martita-duo-right-tag { color: #1D6517; font-size: 0.84rem; font-weight: 800; letter-spacing: 0.45px; text-transform: uppercase; line-height: 1.2; }"
-        ".martita-duo-right-title { font-family: 'Outfit', sans-serif; color: #054204; font-size: clamp(1.22rem, 1.65vw, 1.48rem); font-weight: 800; line-height: 1.18; margin: 0; }"
-        ".martita-duo-right-sub { color: #4B5563; font-size: 0.94rem; font-weight: 500; line-height: 1.38; margin: 0; }"
+        ".martita-duo-right-tag { color: #1D6517; font-size: 0.9rem !important; font-weight: 700 !important; letter-spacing: 0.45px; text-transform: uppercase; line-height: 1.2; }"
+        ".martita-duo-right-title { font-family: 'Outfit', sans-serif !important; color: #054204; font-size: clamp(1.32rem, 1.75vw, 1.62rem) !important; font-weight: 800 !important; line-height: 1.15 !important; margin: 0; }"
+        ".martita-duo-right-sub { color: #4B5563; font-size: clamp(1rem, 1.25vw, 1.15rem) !important; font-weight: 500; line-height: 1.38; margin: 0; }"
         ".martita-duo-right-media { flex: 0 0 45%; display: flex; align-items: center; justify-content: center; padding: 0.4rem 0.65rem 0.4rem 0; }"
         ".martita-duo-right-media img { max-height: 210px; max-width: 100%; width: auto; height: auto; object-fit: contain; border-radius: 12px; }"
         "div.st-key-btn_duo_ver_ofertas button, div.st-key-btn_duo_ver_todas button { background-color: #79B425 !important; border: 1px solid #79B425 !important; color: #054204 !important; font-weight: 800 !important; border-radius: 10px !important; height: 42px !important; min-height: 42px !important; margin: 0 !important; }"
@@ -2261,10 +2262,10 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.dash-kpi-marker) {
 display: flex !important;
 flex-direction: column !important;
 justify-content: space-between !important;
-min-height: 128px !important;
-height: 128px !important;
-padding: 0.85rem 1rem !important;
-gap: 0.2rem !important;
+min-height: 156px !important;
+height: 100% !important;
+padding: 0.95rem 1.05rem !important;
+gap: 0.28rem !important;
 background: #FFFFFF !important;
 border: 1px solid #DCE5D8 !important;
 border-radius: 14px !important;
@@ -2343,11 +2344,13 @@ white-space: nowrap;
 flex-shrink: 0;
 }
 .dash-kpi-val {
-font-size: 1.72rem;
-font-weight: 800;
+font-family: 'Outfit', sans-serif !important;
+font-size: clamp(2.2rem, 3.1vw, 2.85rem) !important;
+font-weight: 800 !important;
 color: #054204;
-line-height: 1.12;
-margin: 0;
+line-height: 1.08 !important;
+letter-spacing: -0.02em;
+margin: 0.12rem 0;
 }
 .dash-kpi-sub {
 display: block;
@@ -2498,26 +2501,26 @@ white-space: nowrap !important;
 
 /* Carrito de Venta POS compacto (- 1 + 🗑️) */
 div.st-key-pos_cart_outer_box {
-padding: 0.7rem 0.85rem !important;
+padding: 0.65rem 0.7rem !important;
 }
 div.st-key-btn_pos_limpiar button {
 white-space: nowrap !important;
-padding: 0 0.45rem !important;
+padding: 0 0.4rem !important;
 min-height: 30px !important;
 height: 30px !important;
-font-size: 0.78rem !important;
+font-size: 0.76rem !important;
 }
 div.st-key-pos_cart_items_list {
 gap: 0 !important;
 }
 div[data-testid="stLayoutWrapper"]:has(> div[class*="st-key-pos_cart_row_"]) {
-margin-bottom: 0.3rem !important;
+margin-bottom: 0.28rem !important;
 }
 div[class*="st-key-pos_cart_row_"] {
 background: #F8FAF7 !important;
 border: 1px solid #DCE5D8 !important;
 border-radius: 10px !important;
-padding: 0.35rem 0.5rem !important;
+padding: 0.34rem 0.45rem !important;
 margin-bottom: 0 !important;
 gap: 0.22rem !important;
 }
@@ -2525,7 +2528,7 @@ div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] {
 display: flex !important;
 flex-direction: row !important;
 flex-wrap: nowrap !important;
-gap: 0.25rem !important;
+gap: 0.22rem !important;
 align-items: center !important;
 }
 div[class*="st-key-pos_cart_row_"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
@@ -2547,14 +2550,14 @@ min-width: 0;
 display: flex;
 justify-content: space-between;
 align-items: baseline;
-gap: 0.35rem;
+gap: 0.3rem;
 min-width: 0;
 }
 .pos-cart-name {
-font-size: 0.8rem;
+font-size: 0.82rem;
 font-weight: 700;
 color: #054204;
-line-height: 1.15;
+line-height: 1.18;
 white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
@@ -2573,45 +2576,101 @@ flex-shrink: 0;
 font-size: 0.7rem;
 color: #4B5E4A;
 line-height: 1.15;
-margin-top: 0.06rem;
+margin-top: 0.05rem;
 white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
 }
 .pos-cart-qty {
-height: 26px;
-min-height: 26px;
-line-height: 22px;
-text-align: center;
-font-weight: 800;
-font-size: 0.8rem;
-color: #054204;
-background: #FFFFFF;
-border: 1px solid #DCE5D8;
-border-radius: 7px;
-padding: 0.05rem 0.35rem;
-box-sizing: border-box;
+height: 30px !important;
+min-height: 30px !important;
+line-height: 28px !important;
+display: flex !important;
+align-items: center !important;
+justify-content: center !important;
+text-align: center !important;
+font-weight: 800 !important;
+font-size: 0.86rem !important;
+color: #054204 !important;
+background: #FFFFFF !important;
+border: 1px solid #DCE5D8 !important;
+border-radius: 7px !important;
+padding: 0 0.25rem !important;
+box-sizing: border-box !important;
 }
 div[class*="st-key-pos_cart_dec_"] button,
+div[class*="st-key-pos_cart_dec_"] button[kind="secondary"],
+div[class*="st-key-pos_cart_dec_"] button[data-testid="stBaseButton-secondary"],
 div[class*="st-key-pos_cart_inc_"] button,
-div[class*="st-key-pos_cart_rm_"] button {
-height: 26px !important;
-min-height: 26px !important;
-max-height: 26px !important;
-padding: 0.05rem 0.35rem !important;
-font-size: 0.8rem !important;
+div[class*="st-key-pos_cart_inc_"] button[kind="secondary"],
+div[class*="st-key-pos_cart_inc_"] button[data-testid="stBaseButton-secondary"] {
+background-color: #F1F8EC !important;
+color: #054204 !important;
+border: 1px solid #8BBF58 !important;
+font-weight: 800 !important;
+font-size: 1rem !important;
+min-height: 30px !important;
+height: 30px !important;
+max-height: 30px !important;
+padding: 0 0.4rem !important;
 line-height: 1 !important;
 border-radius: 7px !important;
 min-width: 0 !important;
+width: 100% !important;
+display: inline-flex !important;
+align-items: center !important;
+justify-content: center !important;
+white-space: nowrap !important;
+box-shadow: none !important;
+}
+div[class*="st-key-pos_cart_dec_"] button:hover,
+div[class*="st-key-pos_cart_dec_"] button:focus,
+div[class*="st-key-pos_cart_inc_"] button:hover,
+div[class*="st-key-pos_cart_inc_"] button:focus {
+background-color: #E2F2D6 !important;
+border-color: #1D6517 !important;
+color: #054204 !important;
+}
+div[class*="st-key-pos_cart_dec_"] button p,
+div[class*="st-key-pos_cart_dec_"] button span,
+div[class*="st-key-pos_cart_dec_"] button div,
+div[class*="st-key-pos_cart_inc_"] button p,
+div[class*="st-key-pos_cart_inc_"] button span,
+div[class*="st-key-pos_cart_inc_"] button div {
+color: #054204 !important;
+font-weight: 800 !important;
+font-size: 1rem !important;
+line-height: 1 !important;
+margin: 0 !important;
+}
+div[class*="st-key-pos_cart_rm_"] button,
+div[class*="st-key-pos_cart_rm_"] button[kind="secondary"],
+div[class*="st-key-pos_cart_rm_"] button[data-testid="stBaseButton-secondary"] {
+background-color: #FFFFFF !important;
+color: #054204 !important;
+border: 1px solid #DCE5D8 !important;
+height: 30px !important;
+min-height: 30px !important;
+max-height: 30px !important;
+padding: 0 0.3rem !important;
+font-size: 0.85rem !important;
+line-height: 1 !important;
+border-radius: 7px !important;
+min-width: 0 !important;
+width: 100% !important;
 display: inline-flex !important;
 align-items: center !important;
 justify-content: center !important;
 white-space: nowrap !important;
 }
-div[class*="st-key-pos_cart_dec_"] button p,
-div[class*="st-key-pos_cart_inc_"] button p,
-div[class*="st-key-pos_cart_rm_"] button p {
-font-size: 0.8rem !important;
+div[class*="st-key-pos_cart_rm_"] button:hover {
+background-color: #FFF1F2 !important;
+border-color: #FECDD3 !important;
+color: #BE123C !important;
+}
+div[class*="st-key-pos_cart_rm_"] button p,
+div[class*="st-key-pos_cart_rm_"] button span {
+font-size: 0.85rem !important;
 line-height: 1 !important;
 margin: 0 !important;
 }
@@ -2622,8 +2681,8 @@ border-radius: 14px;
 padding: 0.72rem;
 margin-bottom: 0.35rem;
 box-shadow: 0 1px 4px rgba(5, 66, 4, 0.03);
-min-height: 255px;
-height: 255px;
+min-height: 262px;
+height: 262px;
 display: flex;
 flex-direction: column;
 justify-content: space-between;
@@ -2678,12 +2737,13 @@ max-width: 100%;
 object-fit: contain;
 }
 .pos-prod-name {
-font-size: 0.85rem;
-font-weight: 700;
+font-size: 1rem !important;
+font-weight: 700 !important;
 color: #054204;
-line-height: 1.25;
-min-height: 2.5em;
-max-height: 2.5em;
+line-height: 1.25 !important;
+height: 2.5em !important;
+min-height: 2.5em !important;
+max-height: 2.5em !important;
 margin-bottom: 0.35rem;
 overflow: hidden;
 display: -webkit-box;
@@ -2699,8 +2759,8 @@ gap: 0.35rem;
 min-width: 0;
 }
 .pos-prod-price {
-font-size: 1.02rem;
-font-weight: 800;
+font-size: 1.08rem !important;
+font-weight: 800 !important;
 color: #1D6517;
 white-space: nowrap;
 }
@@ -3224,7 +3284,7 @@ overflow-x: auto !important;
                         "precio_venta_unit": round(cc_reg, 2),
                     }
 
-        col_izq, col_der = st.columns([3.1, 1], gap="small")
+        col_izq, col_der = st.columns([3.3, 1], gap="small")
 
         # === COLUMNA IZQUIERDA: BUSCADOR + RÁPIDOS + CATÁLOGO 4 COLS ===
         with col_izq:
@@ -3453,12 +3513,12 @@ overflow-x: auto !important;
             )
 
             with st.container(border=True, key="pos_cart_outer_box"):
-                cc_t, cc_clr = st.columns([2.2, 1], gap="small", vertical_alignment="center")
+                cc_t, cc_clr = st.columns([2.35, 1], gap="small", vertical_alignment="center")
                 with cc_t:
                     st.markdown(
-                        f'<div class="adm-outfit" style="font-size:1.0rem; font-weight:800; color:#054204; white-space:nowrap;">'
+                        f'<div class="adm-outfit" style="font-size:0.94rem; font-weight:800; color:#054204; white-space:nowrap;">'
                         f'<span class="pos-keep-row" style="display:none;"></span>🧾 Carrito de Venta</div>'
-                        f'<div style="font-size:0.76rem; color:#4B5E4A;">{total_items_pos} ítems agregados</div>',
+                        f'<div style="font-size:0.75rem; color:#4B5E4A;">{total_items_pos} ítems agregados</div>',
                         unsafe_allow_html=True,
                     )
                 with cc_clr:
@@ -3505,7 +3565,7 @@ overflow-x: auto !important;
                                     f'</div>',
                                     unsafe_allow_html=True,
                                 )
-                                b1, b2, b3, b4 = st.columns([1, 0.8, 1, 1], gap="small", vertical_alignment="center")
+                                b1, b2, b3, b4 = st.columns([1, 0.85, 1, 0.95], gap="small", vertical_alignment="center")
                                 with b1:
                                     if st.button("-", key=f"pos_cart_dec_{idx_c}_{c_cod}", use_container_width=True):
                                         if c_cant > 1:
@@ -3538,7 +3598,7 @@ overflow-x: auto !important;
                     f'</div>'
                     f'<div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:0.65rem;">'
                     f'<span class="adm-outfit" style="font-size:1.05rem; font-weight:800; color:#054204;">TOTAL</span>'
-                    f'<span class="pos-cart-total" style="font-size:1.6rem; font-weight:900; color:#1D6517;">S/ {total_pos:,.2f}</span>'
+                    f'<span class="pos-cart-total" style="font-size:1.42rem; font-weight:900; color:#1D6517; white-space:nowrap;">S/ {total_pos:,.2f}</span>'
                     f'</div>'
                     f'</div>',
                     unsafe_allow_html=True,
@@ -3673,9 +3733,9 @@ overflow-x: auto !important;
             with st.container(border=True):
                 st.markdown('<div class="pos-web-orders-marker" style="display:none;"></div>', unsafe_allow_html=True)
                 st.markdown(
-                    f'<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">'
-                    f'<span class="adm-outfit" style="font-size:0.94rem; font-weight:800; color:#054204;">🛍️ PEDIDOS WEB POR RECOGER ({cnt_pedidos_web})</span>'
-                    f'<span style="background:#E7EFE3; color:#1D6517; border:1px solid #79B425; font-size:0.72rem; font-weight:800; padding:0.15rem 0.55rem; border-radius:9999px;">Reserva 40 min</span>'
+                    f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.3rem; margin-bottom:0.55rem;">'
+                    f'<span class="adm-outfit" style="font-size:0.9rem; font-weight:800; color:#054204;">🛍️ PEDIDOS WEB POR RECOGER ({cnt_pedidos_web})</span>'
+                    f'<span style="background:#E7EFE3; color:#1D6517; border:1px solid #79B425; font-size:0.74rem; font-weight:800; padding:0.15rem 0.55rem; border-radius:9999px; white-space:nowrap;">Reserva 40 min</span>'
                     f'</div>',
                     unsafe_allow_html=True,
                 )
