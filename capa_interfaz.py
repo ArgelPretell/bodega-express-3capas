@@ -1665,9 +1665,9 @@ h1, h2, h3, h4, .adm-header-title h2, .dash-kpi-val, .adm-kpi-value, .pos-prod-p
 font-family: 'Outfit', sans-serif !important;
 }
 
-/* Ocultar barra técnica superior de Streamlit sin ocultar botón de colapsar sidebar en móvil/tablet */
+/* Ocultar solo botones técnicos derechos de Streamlit sin ocultar stToolbar ni el botón de abrir/cerrar sidebar */
 #MainMenu, footer, .stDeployButton, div[data-testid="stDecoration"],
-header[data-testid="stHeader"] div[data-testid="stToolbar"],
+[data-testid="stMainMenu"],
 header[data-testid="stHeader"] [data-testid="stToolbarActions"],
 header[data-testid="stHeader"] [data-testid="stAppDeployButton"],
 header[data-testid="stHeader"] div[data-testid="stStatusWidget"] {
@@ -1676,21 +1676,44 @@ visibility: hidden !important;
 height: 0 !important;
 min-height: 0 !important;
 }
-header[data-testid="stHeader"] {
+header[data-testid="stHeader"],
+header[data-testid="stHeader"] div[data-testid="stToolbar"] {
 display: flex !important;
 visibility: visible !important;
 height: 2.75rem !important;
 min-height: 2.75rem !important;
+width: 100% !important;
 background: transparent !important;
 border: none !important;
 pointer-events: none !important;
+z-index: 999990 !important;
 }
 header[data-testid="stHeader"] button,
+div[data-testid="collapsedControl"],
+div[data-testid="collapsedControl"] button,
 div[data-testid="stSidebarCollapsedControl"],
+div[data-testid="stSidebarCollapsedControl"] button,
 button[data-testid="stExpandSidebarButton"] {
+display: inline-flex !important;
+align-items: center !important;
+justify-content: center !important;
 pointer-events: auto !important;
 visibility: visible !important;
+opacity: 1 !important;
 color: #054204 !important;
+background: #FFFFFF !important;
+border: 1px solid #DCE5D8 !important;
+border-radius: 8px !important;
+box-shadow: 0 2px 6px rgba(5, 66, 4, 0.12) !important;
+min-width: 36px !important;
+min-height: 36px !important;
+cursor: pointer !important;
+}
+button[data-testid="stExpandSidebarButton"] svg,
+button[data-testid="stExpandSidebarButton"] span,
+div[data-testid="collapsedControl"] svg {
+color: #054204 !important;
+fill: #054204 !important;
 }
 .block-container, div[data-testid="stMainBlockContainer"] {
 padding-top: 2.35rem !important;
@@ -1701,16 +1724,35 @@ max-width: 1460px !important;
 }
 
 /* Sidebar Verde Bosque (#054204) */
+[data-testid="stSidebar"],
 section[data-testid="stSidebar"] {
 background-color: #054204 !important;
 border-right: 1px solid #043303 !important;
+visibility: visible !important;
+z-index: 999991 !important;
 }
 section[data-testid="stSidebar"] div[data-testid="stSidebarContent"] {
 padding-top: 1.1rem !important;
 }
-section[data-testid="stSidebar"] button[data-testid="stSidebarCollapseButton"],
+div[data-testid="stSidebarCollapseButton"],
+button[data-testid="stSidebarCollapseButton"],
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"],
 section[data-testid="stSidebar"] button[data-testid="stBaseButton-headerNoPadding"] {
+display: inline-flex !important;
+align-items: center !important;
+justify-content: center !important;
+visibility: visible !important;
+opacity: 1 !important;
+pointer-events: auto !important;
 color: #F8FAF7 !important;
+cursor: pointer !important;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] svg,
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] span,
+section[data-testid="stSidebar"] button[data-testid="stBaseButton-headerNoPadding"] svg,
+section[data-testid="stSidebar"] button[data-testid="stBaseButton-headerNoPadding"] span {
+color: #F8FAF7 !important;
+fill: #F8FAF7 !important;
 }
 section[data-testid="stSidebar"] p,
 section[data-testid="stSidebar"] span,
@@ -3011,22 +3053,45 @@ min-width: 0 !important;
 box-sizing: border-box !important;
 }
 header[data-testid="stHeader"],
+header[data-testid="stHeader"] div[data-testid="stToolbar"] {
+display: flex !important;
+visibility: visible !important;
+pointer-events: none !important;
+}
+div[data-testid="collapsedControl"],
 div[data-testid="stSidebarCollapsedControl"],
 button[data-testid="stExpandSidebarButton"],
-button[data-testid="baseButton-headerNoPadding"],
+div[data-testid="stSidebarCollapseButton"],
+button[data-testid="stSidebarCollapseButton"],
+[data-testid="stSidebar"],
 section[data-testid="stSidebar"] {
 visibility: visible !important;
+opacity: 1 !important;
 }
 header[data-testid="stHeader"] button,
+div[data-testid="collapsedControl"] button,
 div[data-testid="stSidebarCollapsedControl"] button,
 button[data-testid="stExpandSidebarButton"] {
 display: inline-flex !important;
+align-items: center !important;
+justify-content: center !important;
 visibility: visible !important;
+opacity: 1 !important;
 pointer-events: auto !important;
 background: #FFFFFF !important;
 border: 1px solid #DCE5D8 !important;
 border-radius: 8px !important;
 color: #054204 !important;
+min-width: 36px !important;
+min-height: 36px !important;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"],
+section[data-testid="stSidebar"] button[data-testid="stBaseButton-headerNoPadding"] {
+display: inline-flex !important;
+visibility: visible !important;
+opacity: 1 !important;
+pointer-events: auto !important;
+color: #F8FAF7 !important;
 }
 [data-testid="stHorizontalBlock"] {
 flex-direction: column !important;
