@@ -2186,6 +2186,24 @@ div.st-key-btn_top_carga_masiva button:hover {
 background-color: #F1F8EC !important;
 border-color: #054204 !important;
 }
+div.st-key-btn_top_actualizar_pedidos button {
+background-color: #F8FAF7 !important;
+border: 1px solid #DCE5D8 !important;
+color: #4B5E4A !important;
+white-space: nowrap !important;
+font-size: 0.85rem !important;
+}
+div.st-key-btn_top_actualizar_pedidos button p {
+color: #4B5E4A !important;
+white-space: nowrap !important;
+font-weight: 600 !important;
+font-size: 0.85rem !important;
+}
+div.st-key-btn_top_actualizar_pedidos button:hover {
+background-color: #F1F8EC !important;
+border-color: #1D6517 !important;
+color: #1D6517 !important;
+}
 
 /* Botones de método de pago en POS, Pedidos Web y Abono de Fiado (una sola fila, sin partir texto) */
 div.st-key-pos_metodo_pago div[role="radiogroup"],
@@ -3504,10 +3522,13 @@ min-width: 0 !important;
 max-width: 50% !important;
 box-sizing: border-box !important;
 }
+div.st-key-btn_top_actualizar_pedidos,
 div.st-key-btn_top_nueva_venta,
 div.st-key-btn_top_carga_masiva,
+div.st-key-btn_top_actualizar_pedidos div.stButton,
 div.st-key-btn_top_nueva_venta div.stButton,
 div.st-key-btn_top_carga_masiva div.stButton,
+div.st-key-btn_top_actualizar_pedidos button,
 div.st-key-btn_top_nueva_venta button,
 div.st-key-btn_top_carga_masiva button {
 width: 100% !important;
@@ -3515,12 +3536,14 @@ max-width: 100% !important;
 min-width: 0 !important;
 box-sizing: border-box !important;
 }
+div.st-key-btn_top_actualizar_pedidos button,
 div.st-key-btn_top_nueva_venta button,
 div.st-key-btn_top_carga_masiva button {
 padding: 0 0.45rem !important;
 font-size: 0.84rem !important;
 overflow: hidden !important;
 }
+div.st-key-btn_top_actualizar_pedidos button p,
 div.st-key-btn_top_nueva_venta button p,
 div.st-key-btn_top_carga_masiva button p {
 overflow: hidden !important;
@@ -4142,7 +4165,7 @@ overflow: hidden !important;
                 args=(vista_activa,),
             )
 
-    c_top_izq, c_top_der = st.columns([2.45, 1.55], vertical_alignment="center")
+    c_top_izq, c_top_der = st.columns([2.15, 1.85], vertical_alignment="center")
     with c_top_izq:
         st.markdown(
             f'<div class="adm-header-title">'
@@ -4154,7 +4177,16 @@ overflow: hidden !important;
         )
     with c_top_der:
         with st.container(key="adm_top_actions_box"):
-            b_top1, b_top2 = st.columns(2, gap="small")
+            b_top0, b_top1, b_top2 = st.columns([1.25, 1, 1], gap="small")
+            with b_top0:
+                st.button(
+                    "🔄 Actualizar pedidos",
+                    type="secondary",
+                    use_container_width=True,
+                    key="btn_top_actualizar_pedidos",
+                    help="Refrescar pedidos reservados y stock",
+                    on_click=st.cache_data.clear,
+                )
             with b_top1:
                 if st.button("Nueva Venta", type="primary", use_container_width=True, key="btn_top_nueva_venta"):
                     st.session_state._admin_vista_pendiente = "pos"
