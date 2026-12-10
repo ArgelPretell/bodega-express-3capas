@@ -2045,7 +2045,6 @@ border-color: #1D6517 !important;
 box-shadow: 0 0 0 1px rgba(29, 101, 23, 0.2) !important;
 }
 
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.pos-quick-marker),
 div.st-key-pos_quick_outer_box {
 background: #F1F8EC !important;
 border: 1px solid #C5DEC0 !important;
@@ -2060,11 +2059,19 @@ padding: 0 0.45rem !important;
 font-size: 0.82rem !important;
 border-radius: 8px !important;
 }
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.pos-web-orders-marker),
-div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.pos-web-orders-marker) {
+div.st-key-pos_web_orders_box {
 background: #F1F8EC !important;
 border: 2px solid #79B425 !important;
+border-radius: 14px !important;
 box-shadow: 0 4px 14px rgba(121, 180, 37, 0.14) !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(div[data-testid="stHorizontalBlock"] .st-key-pos_cart_outer_box),
+div[data-testid="stLayoutWrapper"]:has(> div[data-testid="stVerticalBlock"] > div[data-testid="stHorizontalBlock"] .st-key-pos_cart_outer_box) > div[data-testid="stVerticalBlock"],
+section[data-testid="stMain"] div[data-testid="stFragment"]:has(.st-key-pos_cart_outer_box) {
+background: transparent !important;
+border: none !important;
+box-shadow: none !important;
+padding: 0 !important;
 }
 
 div.stButton > button,
@@ -3918,11 +3925,10 @@ div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] .st-key-p
 div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] .st-key-pos_cart_outer_box) div[data-testid="stLayoutWrapper"],
 div.st-key-pos_busqueda_txt,
 div.st-key-pos_quick_outer_box,
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.pos-quick-marker),
 div.st-key-pos_quick_outer_box > div[data-testid="stVerticalBlock"],
 div.st-key-pos_catalogo_grid_box,
 div.st-key-pos_catalogo_grid_box > div[data-testid="stVerticalBlock"],
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.pos-web-orders-marker) {
+div.st-key-pos_web_orders_box {
 max-width: 100% !important;
 min-width: 0 !important;
 box-sizing: border-box !important;
@@ -4767,7 +4773,7 @@ overflow: hidden !important;
 
             # === PEDIDOS WEB POR RECOGER ===
             st.markdown("<div style='height:0.6rem;'></div>", unsafe_allow_html=True)
-            with st.container(border=True):
+            with st.container(border=True, key="pos_web_orders_box"):
                 st.markdown('<div class="pos-web-orders-marker" style="display:none;"></div>', unsafe_allow_html=True)
                 st.markdown(
                     f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.3rem; margin-bottom:0.55rem;">'
