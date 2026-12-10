@@ -17,7 +17,7 @@ import capa_negocio as negocio
 negocio.iniciar_sistema()
 
 st.set_page_config(
-    page_title="MINIMARKET MARTHITA",
+    page_title="MINIMARKET MARTITA",
     page_icon="🏪",
     layout="wide",
 )
@@ -134,7 +134,7 @@ def _generar_comprobante_pedido(p_info: dict) -> str:
 
     pago_extra = ""
     if metodo_pago.lower() == "yape":
-        pago_extra += "\nYape Tienda  : 959 330 961 — Minimarket Marthita"
+        pago_extra += "\nYape Tienda  : 959 330 961 — Minimarket Martita"
         if codigo_yape:
             pago_extra += f"\nOp. Yape     : {codigo_yape}"
     elif billete_pago > 0:
@@ -142,7 +142,7 @@ def _generar_comprobante_pedido(p_info: dict) -> str:
 
     return (
         f"================================================\n"
-        f"MINIMARKET MARTHITA — {DIRECCION_OFICIAL}\n"
+        f"MINIMARKET MARTITA — {DIRECCION_OFICIAL}\n"
         f"COMPROBANTE DE RESERVA WEB\n"
         f"================================================\n"
         f"Reserva N°   : #{p_info.get('id', '')}\n"
@@ -476,7 +476,7 @@ def _generar_texto_boleta(boleta: dict) -> str:
 
     return (
         f"================================================\n"
-        f"MINIMARKET MARTHITA — {DIRECCION_OFICIAL}\n"
+        f"MINIMARKET MARTITA — {DIRECCION_OFICIAL}\n"
         f"BOLETA DE VENTA\n"
         f"================================================\n"
         f"Boleta N°    : {boleta.get('numero_boleta', '')}\n"
@@ -981,7 +981,7 @@ def _fragmento_catalogo_carrito_tienda():
                             st.markdown(
                                 '<div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:0.65rem 0.8rem; margin:0.3rem 0 0.5rem 0;">'
                                 '<div style="font-size:0.8rem; font-weight:800; color:#5B21B6;">📲 Yape de la tienda:</div>'
-                                '<div style="font-size:1.02rem; font-weight:900; color:#4C1D95; margin-top:0.12rem;">959 330 961 — Minimarket Marthita</div>'
+                                '<div style="font-size:1.02rem; font-weight:900; color:#4C1D95; margin-top:0.12rem;">959 330 961 — Minimarket Martita</div>'
                                 '<div style="font-size:0.74rem; color:#6D28D9; margin-top:0.12rem;">Si pagas ahora por Yape, ingresa abajo tu código de operación (opcional).</div>'
                                 '</div>',
                                 unsafe_allow_html=True,
@@ -1043,7 +1043,7 @@ def _fragmento_catalogo_carrito_tienda():
                 p_yape_conf = str(p_info.get("codigo_yape", "") or "").strip()
                 if p_metodo_conf.lower() == "yape":
                     pago_conf_html = (
-                        '<br><strong>Pago:</strong> Yape (959 330 961 — Minimarket Marthita)'
+                        '<br><strong>Pago:</strong> Yape (959 330 961 — Minimarket Martita)'
                         + (f' • Op: {html.escape(p_yape_conf)}' if p_yape_conf else '')
                     )
                 else:
@@ -1421,7 +1421,7 @@ def pagina_tienda():
             '<div class="brand-logo-wrap">'
             '<span class="brand-logo-icon" aria-hidden="true">🏪</span>'
             '<div class="brand-text-col" style="line-height: 1.1; margin: 0; padding: 0; min-width: 0; flex: 1 1 auto;">'
-            '<div class="brand-title">MINIMARKET MARTHITA</div>'
+            '<div class="brand-title">MINIMARKET MARTITA</div>'
             '<div class="brand-sub">Fresco, rápido y cerca de ti</div>'
             '</div>'
             '</div>',
@@ -1559,7 +1559,7 @@ def pagina_tienda():
         with popover_mapa:
             st.markdown(
                 f'<div class="martita-map-card" style="text-align: center; padding: 0.65rem 0.75rem;">'
-                f'<p style="font-weight: 700; color: #054204; margin-bottom: 0.35rem; line-height: 1.35;">Minimarket Marthita</p>'
+                f'<p style="font-weight: 700; color: #054204; margin-bottom: 0.35rem; line-height: 1.35;">Minimarket Martita</p>'
                 f'<p style="font-size: 0.85rem; color: #4B5563; margin-bottom: 0.65rem; line-height: 1.45;">{DIRECCION_OFICIAL}<br>'
                 f'<span style="color:#1D6517; font-weight:600;">Atención: Lun a Dom 7:00 am - 10:00 pm</span></p>'
                 f'<a class="martita-map-btn" href="{GOOGLE_MAPS_URL}" target="_blank" style="display:inline-flex; align-items:center; justify-content:center; width:100%; max-width:100%; box-sizing:border-box; background-color:#55A6C3; color:#FFFFFF; padding:0.5rem 0.85rem; border-radius:8px; text-decoration:none; font-size:0.85rem; font-weight:700; line-height:1.3; white-space:normal; text-align:center;">Abrir en Google Maps ↗</a>'
@@ -1715,7 +1715,7 @@ def pagina_tienda():
                 '<div class="martita-duo-left-box martita-duo-left-static">'
                 '<div class="martita-duo-slide" style="opacity:1;z-index:2;position:relative;width:100%;">'
                 '<div class="martita-duo-slide-left" style="width:100%;max-width:100%;flex:1;">'
-                '<div class="martita-duo-tag">MINIMARKET MARTHITA</div>'
+                '<div class="martita-duo-tag">MINIMARKET MARTITA</div>'
                 '<div class="martita-duo-title">Productos Frescos Todos los Días</div>'
                 '<div class="martita-duo-meta">Revisa nuestro catálogo actualizado con precios justos para tu hogar</div>'
                 '</div>'
@@ -1826,7 +1826,7 @@ def pagina_tienda():
                     st.info("No se encontró registro de cliente con ese DNI.")
 
     st.markdown(
-        f"<div style='font-size:0.75rem; color:#9CA3AF; margin-top: 0.8rem;'>© 2026 MINIMARKET MARTHITA • Sistema de Bodega Inteligente • {DIRECCION_OFICIAL}</div>",
+        f"<div style='font-size:0.75rem; color:#9CA3AF; margin-top: 0.8rem;'>© 2026 MINIMARKET MARTITA • Sistema de Bodega Inteligente • {DIRECCION_OFICIAL}</div>",
         unsafe_allow_html=True,
     )
 
@@ -1835,7 +1835,7 @@ def pagina_tienda():
 # MODO 2: PANEL PRIVADO DE LA DUEÑA
 # =====================================================================
 def pagina_admin():
-    # CSS exclusivo del Panel Privado /admin (Identidad verde MINIMARKET MARTHITA)
+    # CSS exclusivo del Panel Privado /admin (Identidad verde MINIMARKET MARTITA)
     st.markdown(
         """<style>
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
@@ -4016,7 +4016,7 @@ overflow: hidden !important;
         with col_login:
             st.markdown(
                 '<div style="background:#FFFFFF; border:1px solid #DCE5D8; border-radius:16px; padding:1.5rem; margin-bottom:1rem; box-shadow:0 6px 20px rgba(5,66,4,0.06); text-align:center;">'
-                '<div style="font-family:\'Outfit\',sans-serif; font-weight:800; font-size:1.4rem; color:#054204; margin-bottom:0.3rem;">🔐 Panel de Control — Minimarket Marthita</div>'
+                '<div style="font-family:\'Outfit\',sans-serif; font-weight:800; font-size:1.4rem; color:#054204; margin-bottom:0.3rem;">🔐 Panel de Control — Minimarket Martita</div>'
                 '<div style="font-size:0.95rem; color:#4B5E4A;">Ingresa tu PIN secreto de 4 dígitos para ingresar al panel de administración</div>'
                 '</div>',
                 unsafe_allow_html=True,
@@ -4073,7 +4073,7 @@ overflow: hidden !important;
     with st.sidebar:
         st.markdown(
             '<div style="padding:0.2rem 0.25rem 0.65rem 0.25rem;">'
-            '<div style="font-family:\'Outfit\',sans-serif; font-size:1.12rem; font-weight:800; color:#F8FAF7; letter-spacing:-0.2px; line-height:1.15;">🏪 MINIMARKET MARTHITA</div>'
+            '<div style="font-family:\'Outfit\',sans-serif; font-size:1.12rem; font-weight:800; color:#F8FAF7; letter-spacing:-0.2px; line-height:1.15;">🏪 MINIMARKET MARTITA</div>'
             '<div style="font-size:0.8rem; font-weight:700; color:#79B425; margin-top:0.28rem;">● Tienda activa</div>'
             '</div>',
             unsafe_allow_html=True,
@@ -4101,7 +4101,7 @@ overflow: hidden !important;
         st.markdown("---")
         st.markdown(
             f'<div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:0.75rem; margin-bottom:0.75rem;">'
-            f'<div style="font-size:0.9rem; font-weight:800; color:#F8FAF7;">👩 Marthita (Dueña)</div>'
+            f'<div style="font-size:0.9rem; font-weight:800; color:#F8FAF7;">👩 Martita (Dueña)</div>'
             f'<div style="font-size:0.78rem; color:rgba(248,250,247,0.75); margin-top:0.2rem;">{html.escape(DIRECCION_OFICIAL)}</div>'
             f'</div>',
             unsafe_allow_html=True,
@@ -4142,7 +4142,7 @@ overflow: hidden !important;
                 '<div class="adm-mobile-brand">'
                 '<span class="adm-mobile-icon" aria-hidden="true">🏪</span>'
                 '<div>'
-                '<div class="adm-mobile-title">MINIMARKET MARTHITA</div>'
+                '<div class="adm-mobile-title">MINIMARKET MARTITA</div>'
                 '<div class="adm-mobile-status">● Tienda activa</div>'
                 '</div>'
                 '</div>',
@@ -4698,7 +4698,7 @@ overflow: hidden !important;
                     )
                 elif pos_metodo == "Yape":
                     st.markdown(
-                        '<div class="adm-yape-box">📲 Yape de la tienda: <strong>959 330 961 — Minimarket Marthita</strong></div>',
+                        '<div class="adm-yape-box">📲 Yape de la tienda: <strong>959 330 961 — Minimarket Martita</strong></div>',
                         unsafe_allow_html=True,
                     )
                 else:
@@ -6202,7 +6202,7 @@ overflow: hidden !important;
                 st.download_button(
                     label="📥 Descargar Formato Excel (.xlsx)",
                     data=excel_semilla_bytes,
-                    file_name="inventario_minimarket_marthita.xlsx",
+                    file_name="inventario_minimarket_martita.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     use_container_width=True,
                 )
@@ -6635,8 +6635,8 @@ overflow: hidden !important;
 
 pg = st.navigation(
     [
-        st.Page(pagina_tienda, title="MINIMARKET MARTHITA", icon="🏪", default=True),
-        st.Page(pagina_admin, title="Administración — Minimarket Marthita", icon="🔐", url_path="admin"),
+        st.Page(pagina_tienda, title="MINIMARKET MARTITA", icon="🏪", default=True),
+        st.Page(pagina_admin, title="Administración — Minimarket Martita", icon="🔐", url_path="admin"),
     ],
     position="hidden",
 )
