@@ -203,7 +203,7 @@ def _recortar_imagen_bytes(raw_bytes: bytes):
         return None
 
 
-@st.cache_data(show_spinner=False, ttl=60)
+@st.cache_resource(show_spinner=False)
 def obtener_imagen_recortada_b64(origen: str):
     """Carga una imagen local o URL (timeout=3), recorta bordes vacíos y retorna Base64."""
     src = str(origen or "").strip()
@@ -237,7 +237,7 @@ def obtener_imagen_recortada_b64(origen: str):
     return _recortar_imagen_bytes(raw_bytes)
 
 
-@st.cache_data(show_spinner=False, ttl=60)
+@st.cache_resource(show_spinner=False)
 def obtener_imagen_categoria_b64(nombre_categoria: str):
     """Busca imagen de categoría en assets/categorias/ o GitHub, recorta y retorna Base64."""
     slug = _slug_categoria(nombre_categoria)
@@ -267,7 +267,7 @@ def obtener_imagen_categoria_b64(nombre_categoria: str):
     return obtener_imagen_recortada_b64(url_remota)
 
 
-@st.cache_data(show_spinner=False, ttl=60)
+@st.cache_resource(show_spinner=False)
 def obtener_imagen_banner_b64(nombre_base: str):
     """Carga banner_1 / banner_2 desde assets/banners/ o GitHub y retorna Base64."""
     ext_validas = (".jpg", ".jpeg", ".png", ".webp")
@@ -312,7 +312,7 @@ def obtener_imagen_banner_b64(nombre_base: str):
         return None
 
 
-@st.cache_data(show_spinner=False, ttl=60)
+@st.cache_resource(show_spinner=False)
 def obtener_canasta_banner_movil_b64():
     """Recorta la zona de la canasta de banner_1 para centrarla nítidamente en móvil."""
     ext_validas = (".jpg", ".jpeg", ".png", ".webp")
@@ -360,7 +360,7 @@ def obtener_canasta_banner_movil_b64():
         return None
 
 
-@st.cache_data(show_spinner=False, ttl=60)
+@st.cache_resource(show_spinner=False)
 def obtener_ilustracion_banner_der_b64():
     """Carga banner_promo_der, recorta su margen vacío exterior (RGB > 15) y retorna Base64."""
     ext_validas = (".jpg", ".jpeg", ".png", ".webp")
@@ -647,6 +647,446 @@ padding-right: 0.75rem !important;
 # =====================================================================
 # MODO 1: VISTA PÚBLICA PARA CLIENTES
 # =====================================================================
+def _es_oferta_fila(row_dict: dict) -> bool:
+    v = row_dict.get("en_oferta", False)
+    if (
+        (v is True)
+        or (v is not None and isinstance(v, (int, float)) and v == v and v == 1)
+        or (str(v).strip().lower() in ("true", "1", "si", "sí"))
+    ):
+        return True
+    try:
+        pf_val = row_dict.get("precio_final")
+        pr_val = row_dict.get("precio_venta_unit")
+        if pf_val is not None and pr_val is not None:
+            pf_f = float(pf_val)
+            pr_f = float(pr_val)
+            if pf_f == pf_f and pr_f == pr_f and pf_f < pr_f:
+                return True
+    except (TypeError, ValueError):
+        pass
+    return False
+
+
+def _cb_toggle_carrito_tienda():
+    st.session_state.ver_carrito = not st.session_state.ver_carrito
+
+
+def _cb_cerrar_carrito_tienda():
+    st.session_state.ver_carrito = False
+
+
+def _cb_add_carrito_tienda(p_id, p_nombre: str, p_fin: float, p_reg: float, p_stock: int, p_oferta: bool):
+    item_existente = next((it for it in st.session_state.carrito if it["id"] == p_id), None)
+    cant_en_carrito = item_existente["cantidad"] if item_existente else 0
+
+    if cant_en_carrito + 1 <= p_stock:
+        if item_existente:
+            item_existente["cantidad"] += 1
+        else:
+            st.session_state.carrito.append({
+                "id": p_id,
+                "nombre": p_nombre,
+                "precio_final": p_fin,
+                "precio_regular": p_reg,
+                "cantidad": 1,
+                "stock_max": p_stock,
+                "en_oferta": p_oferta,
+            })
+        st.session_state.ver_carrito = True
+    else:
+        st.toast(f"No hay más stock disponible de {p_nombre}", icon="⚠️")
+
+
+def _cb_dec_carrito_tienda(idx_c: int):
+    if 0 <= idx_c < len(st.session_state.carrito):
+        if st.session_state.carrito[idx_c]["cantidad"] > 1:
+            st.session_state.carrito[idx_c]["cantidad"] -= 1
+        else:
+            st.session_state.carrito.pop(idx_c)
+
+
+def _cb_inc_carrito_tienda(idx_c: int):
+    if 0 <= idx_c < len(st.session_state.carrito):
+        it = st.session_state.carrito[idx_c]
+        c_max = it["stock_max"]
+        if it["cantidad"] + 1 <= c_max:
+            it["cantidad"] += 1
+        else:
+            st.toast(f"Stock máximo: {c_max} unid.", icon="⚠️")
+
+
+def _cb_rm_carrito_tienda(idx_c: int):
+    if 0 <= idx_c < len(st.session_state.carrito):
+        st.session_state.carrito.pop(idx_c)
+
+
+@st.fragment
+def _fragmento_catalogo_carrito_tienda():
+    df_cat_completo = _cargar_catalogo_cliente()
+    filtro_nombre = str(st.session_state.get("filtro_nombre_cliente", "") or "")
+    total_items_carrito = sum(item.get("cantidad", 1) for item in st.session_state.carrito)
+
+    # -------------------------------------------------------------
+    # 5. FILTRADO DEL CATÁLOGO
+    # -------------------------------------------------------------
+    df_catalogo = df_cat_completo.copy() if not df_cat_completo.empty else df_cat_completo
+
+    if not df_catalogo.empty:
+        if st.session_state.cat_activa == "Ofertas -20%":
+            mask_of = df_catalogo.apply(lambda r: _es_oferta_fila(r.to_dict()), axis=1)
+            df_catalogo = df_catalogo[mask_of]
+        elif st.session_state.cat_activa != "Todas":
+            if "categoria" in df_catalogo.columns:
+                df_catalogo = df_catalogo[df_catalogo["categoria"] == st.session_state.cat_activa]
+
+        if filtro_nombre.strip() and "nombre" in df_catalogo.columns:
+            query = filtro_nombre.strip().lower()
+            df_filtrado_busq = df_catalogo[
+                df_catalogo["nombre"].astype(str).str.lower().str.contains(query, regex=False, na=False)
+            ]
+            if not df_filtrado_busq.empty:
+                df_catalogo = df_filtrado_busq
+
+    # -------------------------------------------------------------
+    # 6. DISTRIBUCIÓN DINÁMICA: 5 COLUMNAS O 3 COLUMNAS + CARRITO
+    # -------------------------------------------------------------
+    if st.session_state.ver_carrito:
+        col_grid, col_cart = st.columns([3.2, 1.3], gap="medium")
+    else:
+        col_grid = st.container()
+        col_cart = None
+
+    with col_grid:
+        st.markdown('<div class="martita-grid-anchor" style="display:none;"></div>', unsafe_allow_html=True)
+        cant_prods = len(df_catalogo) if not df_catalogo.empty else 0
+        titulo_seccion = (
+            "Todos los productos"
+            if st.session_state.cat_activa == "Todas"
+            else f"Categoría: {st.session_state.cat_activa}"
+        )
+
+        st.markdown(
+            f'<div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:0.35rem 0.6rem; margin-bottom: 0.8rem;">'
+            f'<div style="display:flex; align-items:baseline; gap: 0.6rem; flex-wrap:wrap;">'
+            f'<h3 style="margin:0; font-size:1.3rem; font-weight:800; color:#054204;">{html.escape(titulo_seccion)}</h3>'
+            f'<span style="font-size:0.85rem; color:#6B7280; font-weight:600;">{cant_prods} productos</span>'
+            f'</div>'
+            f'<div style="font-size:0.75rem; color:#9CA3AF;">Precios incluyen IGV • Stock en tienda actualizado al instante</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+
+        if df_catalogo.empty:
+            st.info("No se encontraron productos disponibles con los filtros seleccionados.")
+        else:
+            num_cols = 3 if st.session_state.ver_carrito else 5
+            prods = df_catalogo.to_dict(orient="records")
+
+            with st.container(key="tienda_prod_grid_box"):
+                for row_start in range(0, len(prods), num_cols):
+                    row_slice = prods[row_start : row_start + num_cols]
+                    grid_cols = st.columns(num_cols)
+
+                    for c_idx, p in enumerate(row_slice):
+                        p_id = p.get("codigo") or p.get("id")
+                        p_nombre = str(p.get("nombre", "Producto"))
+                        p_cat = str(p.get("categoria", ""))
+                        p_reg = float(p.get("precio_venta_unit", 0.0) or 0.0)
+                        p_fin = float(p.get("precio_final", p_reg) or p_reg)
+                        p_stock = int(p.get("stock_actual", 0) or 0)
+                        p_of_raw = p.get("en_oferta", False)
+                        p_oferta = (
+                            (p_of_raw is True)
+                            or (p_of_raw is not None and isinstance(p_of_raw, (int, float)) and p_of_raw == p_of_raw and p_of_raw == 1)
+                            or (str(p_of_raw).strip().lower() in ("true", "1", "si", "sí"))
+                            or (p_fin < p_reg)
+                        )
+                        if p_oferta and p_fin >= p_reg and p_reg > 0:
+                            p_fin = round(p_reg * 0.80, 2)
+                        p_img = str(p.get("imagen_url", "")).strip() if p.get("imagen_url") is not None else ""
+
+                        with grid_cols[c_idx]:
+                            b64_img = obtener_imagen_recortada_b64(p_img) if p_img else None
+                            icon_tag = f'<span style="font-size: 3.5rem;">{IMAGENES_CATEGORIAS.get(p_cat, "📦")}</span>'
+                            img_visual = (
+                                f'<img src="{b64_img}" alt="{html.escape(p_nombre)}">'
+                                if b64_img
+                                else icon_tag
+                            )
+
+                            oferta_html = '<div class="badge-oferta">⚡ -20%</div>' if p_oferta else '<div style="height:22px;"></div>'
+
+                            if p_oferta and p_fin < p_reg:
+                                precio_html = f'<span class="prod-price">S/ {p_fin:.2f}</span><span class="prod-price-old">S/ {p_reg:.2f}</span>'
+                            else:
+                                precio_html = f'<span class="prod-price">S/ {p_fin:.2f}</span>'
+
+                            card_content = (
+                                '<div class="prod-card">'
+                                '<div>'
+                                f'{oferta_html}'
+                                f'<div class="prod-img-box">{img_visual}</div>'
+                                f'<div class="prod-title">{html.escape(p_nombre)}</div>'
+                                f'<div class="prod-stock">Disp: {p_stock} unid.</div>'
+                                '</div>'
+                                f'<div style="margin-top: 0.35rem; margin-bottom: 0.25rem;">{precio_html}</div>'
+                                '</div>'
+                            )
+                            st.markdown(card_content, unsafe_allow_html=True)
+
+                            if p_stock > 0:
+                                st.button(
+                                    "+ Agregar",
+                                    key=f"btn_add_{p_id}_{row_start}_{c_idx}",
+                                    use_container_width=True,
+                                    on_click=_cb_add_carrito_tienda,
+                                    args=(p_id, p_nombre, p_fin, p_reg, p_stock, p_oferta),
+                                )
+                            else:
+                                st.button("Agotado", disabled=True, key=f"btn_dis_{p_id}_{row_start}_{c_idx}", use_container_width=True)
+
+    # -------------------------------------------------------------
+    # 7. CARRITO LATERAL (DRAWER DERECHO)
+    # -------------------------------------------------------------
+    if st.session_state.ver_carrito and col_cart is not None:
+        with col_cart:
+            st.markdown('<div class="martita-cart-anchor" style="display:none;"></div>', unsafe_allow_html=True)
+            c_cart_tit, c_cart_close = st.columns([4, 1], vertical_alignment="center")
+            with c_cart_tit:
+                st.markdown(
+                    '<div style="display:flex; align-items:baseline; gap:0.4rem;">'
+                    '<h3 style="margin:0; font-size:1.25rem; font-weight:800; color:#054204;">Tu Carrito</h3>'
+                    f'<span style="background-color:#79B425; color:#FFFFFF; font-size:0.75rem; font-weight:700; padding:0.15rem 0.5rem; border-radius:9999px;">{total_items_carrito} items</span>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
+            with c_cart_close:
+                st.button(
+                    "✕",
+                    key="btn_cerrar_carrito",
+                    help="Ocultar carrito",
+                    on_click=_cb_cerrar_carrito_tienda,
+                )
+
+            st.markdown(
+                '<div style="background-color:#FFFBEB; border:1px solid #FEF3C7; border-radius:10px; padding:0.5rem 0.8rem; font-size:0.78rem; color:#92400E; margin-top:0.4rem; margin-bottom:0.8rem;">'
+                f'🏠 <strong>{DIRECCION_OFICIAL}:</strong> Solo recojo en tienda • Reserva válida por 40 minutos'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+
+            if not st.session_state.carrito:
+                st.info("Tu carrito está vacío. Agrega productos desde el catálogo.")
+            else:
+                subtotal_general = 0.0
+                ahorro_descuentos_total = 0.0
+
+                for idx_c, it in enumerate(st.session_state.carrito):
+                    c_id = it["id"]
+                    c_nom = it["nombre"]
+                    c_cant = it["cantidad"]
+                    c_pfin = it["precio_final"]
+                    c_preg = it["precio_regular"]
+
+                    sub_item = c_cant * c_pfin
+                    subtotal_general += sub_item
+                    if it.get("en_oferta", False) and c_preg > c_pfin:
+                        ahorro_descuentos_total += c_cant * (c_preg - c_pfin)
+
+                    st.markdown(
+                        '<div style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; padding:0.55rem; margin-bottom:0.4rem;">'
+                        f'<div style="font-size:0.85rem; font-weight:700; color:#054204; line-height:1.2;">{html.escape(c_nom)}</div>'
+                        f'<div style="font-size:0.85rem; font-weight:800; color:#1D6517; margin-top:0.15rem;">S/ {sub_item:.2f} <span style="font-size:0.72rem; color:#6B7280; font-weight:normal;">(S/ {c_pfin:.2f} c/u)</span></div>'
+                        '</div>',
+                        unsafe_allow_html=True,
+                    )
+
+                    c_btn_m, c_btn_q, c_btn_p, c_btn_del = st.columns([1, 1, 1, 1])
+                    with c_btn_m:
+                        st.button(
+                            r"\-",
+                            key=f"cart_dec_{c_id}_{idx_c}",
+                            on_click=_cb_dec_carrito_tienda,
+                            args=(idx_c,),
+                        )
+                    with c_btn_q:
+                        st.markdown(
+                            f"<div style='text-align:center; font-size:0.85rem; font-weight:700; padding-top:0.3rem;'>{c_cant}</div>",
+                            unsafe_allow_html=True,
+                        )
+                    with c_btn_p:
+                        st.button(
+                            r"\+",
+                            key=f"cart_inc_{c_id}_{idx_c}",
+                            on_click=_cb_inc_carrito_tienda,
+                            args=(idx_c,),
+                        )
+                    with c_btn_del:
+                        st.button(
+                            "🗑️",
+                            key=f"cart_rm_{c_id}_{idx_c}",
+                            on_click=_cb_rm_carrito_tienda,
+                            args=(idx_c,),
+                        )
+
+                # Resumen de totales sin ninguna sangría inicial en las cadenas HTML
+                st.markdown("<hr style='margin: 0.8rem 0; border: none; border-top: 1px solid #E5E7EB;'>", unsafe_allow_html=True)
+
+                ahorro_html = (
+                    '<div style="display:flex; justify-content:space-between; font-size:0.82rem; color:#79B425; font-weight:700; margin-bottom:0.25rem;">'
+                    '<span>Ahorro por descuentos (-20%)</span>'
+                    f'<span>- S/ {ahorro_descuentos_total:.2f}</span>'
+                    '</div>'
+                    if ahorro_descuentos_total > 0
+                    else ""
+                )
+
+                resumen_totales_html = (
+                    '<div style="background:#F8F9FA; border:1px solid #E5E7EB; border-radius:10px; padding:0.7rem; margin-bottom:0.8rem;">'
+                    '<div style="display:flex; justify-content:space-between; font-size:0.85rem; color:#4B5563; margin-bottom:0.25rem;">'
+                    '<span>Subtotal productos</span>'
+                    f'<span>S/ {subtotal_general + ahorro_descuentos_total:.2f}</span>'
+                    '</div>'
+                    f'{ahorro_html}'
+                    '<div style="display:flex; justify-content:space-between; font-size:1.1rem; font-weight:800; color:#054204; margin-top:0.4rem; padding-top:0.4rem; border-top:1px dashed #E5E7EB;">'
+                    '<span>Total a pagar</span>'
+                    f'<span style="color:#1D6517;">S/ {subtotal_general:.2f}</span>'
+                    '</div>'
+                    '</div>'
+                )
+                st.markdown(resumen_totales_html, unsafe_allow_html=True)
+
+                # Formulario ágil de reserva
+                st.markdown(
+                    "<div style='font-size:0.82rem; font-weight:800; color:#054204; margin-bottom:0.4rem; text-transform:uppercase; letter-spacing:0.5px;'>Solo recojo en tienda • Reserva válida por 40 minutos</div>",
+                    unsafe_allow_html=True,
+                )
+
+                with st.container(border=True):
+                    f_metodo = st.radio(
+                        "Método de pago en tienda",
+                        ["Efectivo", "Yape"],
+                        horizontal=True,
+                        key="cli_metodo_pago_radio",
+                    )
+
+                    with st.form("form_reserva_cliente", clear_on_submit=False, border=False):
+                        f_nombre = st.text_input("Tu Nombre Completo *", placeholder="Ej: Camila Luna")
+                        f_fono = st.text_input("Tu WhatsApp *", placeholder="Ej: 987654321")
+
+                        f_operacion = ""
+
+                        if f_metodo == "Yape":
+                            st.markdown(
+                                '<div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:0.65rem 0.8rem; margin:0.3rem 0 0.5rem 0;">'
+                                '<div style="font-size:0.8rem; font-weight:800; color:#5B21B6;">📲 Yape de la tienda:</div>'
+                                '<div style="font-size:1.02rem; font-weight:900; color:#4C1D95; margin-top:0.12rem;">959 330 961 — Minimarket Marthita</div>'
+                                '<div style="font-size:0.74rem; color:#6D28D9; margin-top:0.12rem;">Si pagas ahora por Yape, ingresa abajo tu código de operación (opcional).</div>'
+                                '</div>',
+                                unsafe_allow_html=True,
+                            )
+                            f_operacion = st.text_input(
+                                "Código de operación Yape (opcional)",
+                                placeholder="Si ya pagaste por Yape, ingresa el código de operación",
+                            )
+
+                        btn_confirmar = st.form_submit_button(
+                            "✅ Confirmar Reserva (40 min)",
+                            key="btn_confirmar_reserva_cli",
+                            type="primary",
+                            use_container_width=True,
+                        )
+
+                        if btn_confirmar:
+                            if not f_nombre.strip() or not f_fono.strip():
+                                st.error("Por favor ingresa tu Nombre y WhatsApp para procesar la reserva.")
+                            else:
+                                carrito = [
+                                    {
+                                        "codigo": it["id"],
+                                        "nombre": it["nombre"],
+                                        "cantidad": it["cantidad"],
+                                        "precio_unit": it["precio_final"],
+                                    }
+                                    for it in st.session_state.carrito
+                                ]
+                                exito, resultado = negocio.crear_pedido_cliente(
+                                    nombre=f_nombre.strip(),
+                                    whatsapp=f_fono.strip(),
+                                    carrito=carrito,
+                                    codigo_yape=f_operacion.strip() if f_metodo == "Yape" else "",
+                                    metodo_pago=f_metodo,
+                                    billete_pago=0.0,
+                                )
+
+                                if exito:
+                                    st.cache_data.clear()
+                                    pedido_guardado = dict(resultado)
+                                    pedido_guardado["cliente"] = f_nombre.strip()
+                                    pedido_guardado["whatsapp"] = f_fono.strip()
+                                    pedido_guardado["metodo_pago"] = f_metodo
+                                    pedido_guardado["billete_pago"] = 0.0
+                                    pedido_guardado["codigo_yape"] = f_operacion.strip() if f_metodo == "Yape" else ""
+                                    pedido_guardado["items"] = carrito
+                                    st.session_state.ultimo_pedido = pedido_guardado
+                                    st.session_state.carrito = []
+                                    st.success("¡Tu pedido fue reservado con éxito!")
+                                    st.rerun()
+                                else:
+                                    st.error(resultado)
+
+            # Mostrar confirmación si hay un pedido recién emitido
+            if st.session_state.ultimo_pedido is not None:
+                p_info = st.session_state.ultimo_pedido
+                p_metodo_conf = str(p_info.get("metodo_pago", "Efectivo") or "Efectivo").strip()
+                p_yape_conf = str(p_info.get("codigo_yape", "") or "").strip()
+                if p_metodo_conf.lower() == "yape":
+                    pago_conf_html = (
+                        '<br><strong>Pago:</strong> Yape (959 330 961 — Minimarket Marthita)'
+                        + (f' • Op: {html.escape(p_yape_conf)}' if p_yape_conf else '')
+                    )
+                else:
+                    pago_conf_html = '<br><strong>Pago:</strong> Efectivo en tienda'
+
+                st.markdown("<hr style='margin: 0.8rem 0; border: none; border-top: 1px solid #E5E7EB;'>", unsafe_allow_html=True)
+                st.markdown(
+                    '<div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:12px; padding:0.8rem; margin-bottom:0.6rem;">'
+                    f'<div style="font-size:0.9rem; font-weight:800; color:#065F46;">✅ ¡Reserva #{p_info.get("id")} Confirmada!</div>'
+                    '<div style="font-size:0.82rem; color:#047857; margin-top:0.25rem;">'
+                    '<strong>Modalidad:</strong> Solo recojo en tienda • Reserva válida por 40 minutos<br>'
+                    f'<strong>Hora límite de recojo:</strong> {p_info.get("hora_limite", "")}<br>'
+                    f'<strong>Total:</strong> S/ {float(p_info.get("total", 0.0)):.2f}'
+                    f'{pago_conf_html}'
+                    '</div>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
+
+                comprobante_txt = _generar_comprobante_pedido(p_info)
+                st.download_button(
+                    "🧾 Descargar Comprobante / Boleta",
+                    data=comprobante_txt,
+                    file_name=f"comprobante_reserva_{p_info.get('id', 'pedido')}.txt",
+                    mime="text/plain",
+                    use_container_width=True,
+                    key="btn_descargar_comprobante_tienda",
+                )
+
+                if p_info.get("link_whatsapp"):
+                    st.link_button("📲 Avisar a la Bodega por WhatsApp", p_info["link_whatsapp"], use_container_width=True)
+
+                if st.button("❌ Cancelar mi pedido", key="btn_cancelar_pedido_reciente", use_container_width=True):
+                    try:
+                        negocio.gestionar_pedido_duena(p_info["id"], "Cancelado")
+                        st.cache_data.clear()
+                        st.session_state.ultimo_pedido = None
+                        st.info("Pedido cancelado.")
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Error al cancelar el pedido: {e}")
+
+
 def pagina_tienda():
     st.markdown(
         "<style>"
@@ -770,7 +1210,7 @@ def pagina_tienda():
         'div[class*="st-key-cart_dec_"] button *, div[class*="st-key-cart_dec_"] button p, div[class*="st-key-cart_dec_"] button div, div[class*="st-key-cart_dec_"] button span, div[class*="st-key-cart_inc_"] button *, div[class*="st-key-cart_inc_"] button p, div[class*="st-key-cart_inc_"] button div, div[class*="st-key-cart_inc_"] button span { color: #1D6517 !important; fill: #1D6517 !important; background-color: transparent !important; border: none !important; font-weight: 800 !important; font-size: 1.05rem !important; line-height: 1 !important; margin: 0 !important; padding: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; opacity: 1 !important; visibility: visible !important; }'
         'div[class*="st-key-cart_rm_"] button, div[class*="st-key-cart_rm_"] div.stButton > button { background-color: transparent !important; border: 1px solid #E5E7EB !important; color: #64748B !important; min-height: 36px !important; height: 36px !important; max-height: 36px !important; width: 38px !important; min-width: 34px !important; padding: 0 !important; border-radius: 8px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }'
         'div[class*="st-key-cart_rm_"] button:hover { background-color: #FFF1F2 !important; border-color: #FECDD3 !important; color: #BE123C !important; }'
-        'div[data-testid="stColumn"]:has(.martita-cart-anchor) button[kind="primary"], div[data-testid="stColumn"]:has(.martita-cart-anchor) button[kind="primaryFormSubmit"], div[data-testid="stColumn"]:has(.martita-cart-anchor) button[data-testid*="primary"], div.st-key-btn_confirmar_reserva_cli button, div[data-testid="stDialog"] button[kind="primary"], section[data-testid="stSidebar"] button[kind="primary"] { background-color: #1D6517 !important; color: #FFFFFF !important; border: 1px solid #1D6517 !important; border-radius: 12px !important; font-family: "Plus Jakarta Sans", sans-serif !important; font-weight: 700 !important; font-size: 1rem !important; padding: 0.65rem 1.2rem !important; box-shadow: 0 4px 12px rgba(29, 101, 23, 0.22) !important; }'
+        'div[data-testid="stColumn"]:has(.martita-cart-anchor) button[kind="primary"], div[data-testid="stColumn"]:has(.martita-cart-anchor) button[kind="primaryFormSubmit"], div[data-testid="stColumn"]:has(.martita-cart-anchor) button[data-testid*="primary"], div.st-key-btn_confirmar_reserva_cli button, div[data-testid="stDialog"] button[kind="primary"], section[data-testid="stSidebar"] button[kind="primary"] { background-color: #1D6517 !important; color: #FFFFFF !important; border: 1px solid #1D6517 !important; border-radius: 12px !important; font-family: "Plus Jakarta Sans", sans-serif !important; font-weight: 700 !important; font-size: 1rem !important; padding: 0.65rem 1.2rem !important; box-shadow: none !important; }'
         'div[data-testid="stColumn"]:has(.martita-cart-anchor) button[kind="primary"] p, div[data-testid="stColumn"]:has(.martita-cart-anchor) button[kind="primaryFormSubmit"] p, div[data-testid="stColumn"]:has(.martita-cart-anchor) button[data-testid*="primary"] p, div.st-key-btn_confirmar_reserva_cli button p, div[data-testid="stDialog"] button[kind="primary"] p, section[data-testid="stSidebar"] button[kind="primary"] p { color: #FFFFFF !important; font-family: "Plus Jakarta Sans", sans-serif !important; font-weight: 700 !important; font-size: 1rem !important; }'
         'div[data-testid="stColumn"]:has(.martita-cart-anchor) button[kind="primary"]:hover, div[data-testid="stColumn"]:has(.martita-cart-anchor) button[kind="primaryFormSubmit"]:hover, div[data-testid="stColumn"]:has(.martita-cart-anchor) button[data-testid*="primary"]:hover, div.st-key-btn_confirmar_reserva_cli button:hover, div[data-testid="stDialog"] button[kind="primary"]:hover, section[data-testid="stSidebar"] button[kind="primary"]:hover { background-color: #134B0F !important; border-color: #134B0F !important; color: #FFFFFF !important; }'
         '/* Tablet (>=768px y <=1024px) */'
@@ -900,7 +1340,7 @@ def pagina_tienda():
         ' div[class*="st-key-btn_add_"] button, div[class*="st-key-btn_dis_"] button, div[class*="st-key-btn_add_"] div[data-testid="stButton"] > button, div[class*="st-key-btn_dis_"] div[data-testid="stButton"] > button { min-height: 30px !important; height: 30px !important; max-height: 30px !important; padding: 0.2rem 0.65rem !important; font-size: 0.82rem !important; line-height: 1.05 !important; border-radius: 8px !important; width: auto !important; min-width: 84px !important; max-width: 100% !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; white-space: nowrap !important; }'
         ' div[class*="st-key-btn_add_"] button p, div[class*="st-key-btn_dis_"] button p, div[class*="st-key-btn_add_"] div[data-testid="stButton"] > button p, div[class*="st-key-btn_dis_"] div[data-testid="stButton"] > button p { font-size: 0.82rem !important; line-height: 1.05 !important; margin: 0 !important; white-space: nowrap !important; }'
         ' div.st-key-btn_confirmar_reserva_cli button, div.st-key-btn_cons_fiado_cli button, div.stFormSubmitButton > button { min-height: 44px !important; }'
-        ' div[data-testid="stColumn"]:has(.martita-cart-anchor) { position: fixed !important; top: 0 !important; right: 0 !important; flex: none !important; width: min(90vw, 350px) !important; max-width: min(90vw, 350px) !important; height: 100vh !important; z-index: 9999 !important; overflow-y: auto !important; background: #FFFFFF !important; padding: 1rem !important; border-left: 1px solid #E5E7EB !important; box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18) !important; box-sizing: border-box !important; }'
+        ' div[data-testid="stColumn"]:has(.martita-cart-anchor) { position: fixed !important; top: 0 !important; right: 0 !important; flex: none !important; width: min(90vw, 350px) !important; max-width: min(90vw, 350px) !important; height: 100vh !important; z-index: 9999 !important; overflow-y: auto !important; background: #FFFFFF !important; padding: 1rem !important; border-left: 1px solid #E5E7EB !important; box-shadow: none !important; box-sizing: border-box !important; }'
         ' div[data-testid="stColumn"]:has(.martita-cart-anchor) div[data-testid="stHorizontalBlock"]:has(.st-key-btn_cerrar_carrito), div[data-testid="stColumn"]:has(.martita-cart-anchor) div[data-testid="stHorizontalBlock"]:has([class*="st-key-cart_dec_"]) { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 0.3rem !important; width: 100% !important; max-width: 100% !important; }'
         ' div[data-testid="stColumn"]:has(.martita-cart-anchor) div[data-testid="stHorizontalBlock"]:has(.st-key-btn_cerrar_carrito) > div[data-testid="stColumn"]:nth-child(1) { flex: 1 1 auto !important; width: auto !important; max-width: none !important; min-width: 0 !important; }'
         ' div[data-testid="stColumn"]:has(.martita-cart-anchor) div[data-testid="stHorizontalBlock"]:has(.st-key-btn_cerrar_carrito) > div[data-testid="stColumn"]:nth-child(2) { flex: 0 0 42px !important; width: 42px !important; max-width: 42px !important; min-width: 42px !important; }'
@@ -1068,9 +1508,12 @@ def pagina_tienda():
     with c_cart:
         total_items_carrito = sum(item.get("cantidad", 1) for item in st.session_state.carrito)
         btn_cart_label = f"🛒 Carrito ({total_items_carrito})"
-        if st.button(btn_cart_label, key="btn_toggle_carrito", use_container_width=True):
-            st.session_state.ver_carrito = not st.session_state.ver_carrito
-            st.rerun()
+        st.button(
+            btn_cart_label,
+            key="btn_toggle_carrito",
+            use_container_width=True,
+            on_click=_cb_toggle_carrito_tienda,
+        )
 
     # -------------------------------------------------------------
     # 2. BANNER SUPERIOR FIJO ÚNICO (SOLO BANNER_1)
@@ -1162,26 +1605,6 @@ def pagina_tienda():
     # -------------------------------------------------------------
     # 4B. DOS BANNERS INFERIORES (OFERTAS FEFO -20% + RECOJO 40 MIN)
     # -------------------------------------------------------------
-    def _es_oferta_fila(row_dict: dict) -> bool:
-        v = row_dict.get("en_oferta", False)
-        if (
-            (v is True)
-            or (v is not None and isinstance(v, (int, float)) and v == v and v == 1)
-            or (str(v).strip().lower() in ("true", "1", "si", "sí"))
-        ):
-            return True
-        try:
-            pf_val = row_dict.get("precio_final")
-            pr_val = row_dict.get("precio_venta_unit")
-            if pf_val is not None and pr_val is not None:
-                pf_f = float(pf_val)
-                pr_f = float(pr_val)
-                if pf_f == pf_f and pr_f == pr_f and pf_f < pr_f:
-                    return True
-        except (TypeError, ValueError):
-            pass
-        return False
-
     if not df_cat_completo.empty and "stock_actual" in df_cat_completo.columns:
         ofertas_fefo_list = []
         for row_of_c in df_cat_completo.to_dict(orient="records"):
@@ -1329,373 +1752,7 @@ def pagina_tienda():
 
     st.markdown("<div style='height: 1.2rem;'></div>", unsafe_allow_html=True)
 
-    # -------------------------------------------------------------
-    # 5. FILTRADO DEL CATÁLOGO
-    # -------------------------------------------------------------
-    df_catalogo = df_cat_completo.copy() if not df_cat_completo.empty else df_cat_completo
-
-    if not df_catalogo.empty:
-        if st.session_state.cat_activa == "Ofertas -20%":
-            mask_of = df_catalogo.apply(lambda r: _es_oferta_fila(r.to_dict()), axis=1)
-            df_catalogo = df_catalogo[mask_of]
-        elif st.session_state.cat_activa != "Todas":
-            if "categoria" in df_catalogo.columns:
-                df_catalogo = df_catalogo[df_catalogo["categoria"] == st.session_state.cat_activa]
-
-        if filtro_nombre.strip() and "nombre" in df_catalogo.columns:
-            query = filtro_nombre.strip().lower()
-            df_filtrado_busq = df_catalogo[
-                df_catalogo["nombre"].astype(str).str.lower().str.contains(query, regex=False, na=False)
-            ]
-            if not df_filtrado_busq.empty:
-                df_catalogo = df_filtrado_busq
-
-    # -------------------------------------------------------------
-    # 6. DISTRIBUCIÓN DINÁMICA: 5 COLUMNAS O 3 COLUMNAS + CARRITO
-    # -------------------------------------------------------------
-    if st.session_state.ver_carrito:
-        col_grid, col_cart = st.columns([3.2, 1.3], gap="medium")
-    else:
-        col_grid = st.container()
-        col_cart = None
-
-    with col_grid:
-        st.markdown('<div class="martita-grid-anchor" style="display:none;"></div>', unsafe_allow_html=True)
-        cant_prods = len(df_catalogo) if not df_catalogo.empty else 0
-        titulo_seccion = (
-            "Todos los productos"
-            if st.session_state.cat_activa == "Todas"
-            else f"Categoría: {st.session_state.cat_activa}"
-        )
-
-        st.markdown(
-            f'<div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:0.35rem 0.6rem; margin-bottom: 0.8rem;">'
-            f'<div style="display:flex; align-items:baseline; gap: 0.6rem; flex-wrap:wrap;">'
-            f'<h3 style="margin:0; font-size:1.3rem; font-weight:800; color:#054204;">{html.escape(titulo_seccion)}</h3>'
-            f'<span style="font-size:0.85rem; color:#6B7280; font-weight:600;">{cant_prods} productos</span>'
-            f'</div>'
-            f'<div style="font-size:0.75rem; color:#9CA3AF;">Precios incluyen IGV • Stock en tienda actualizado al instante</div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-
-        if df_catalogo.empty:
-            st.info("No se encontraron productos disponibles con los filtros seleccionados.")
-        else:
-            num_cols = 3 if st.session_state.ver_carrito else 5
-            prods = df_catalogo.to_dict(orient="records")
-
-            with st.container(key="tienda_prod_grid_box"):
-                for row_start in range(0, len(prods), num_cols):
-                    row_slice = prods[row_start : row_start + num_cols]
-                    grid_cols = st.columns(num_cols)
-
-                    for c_idx, p in enumerate(row_slice):
-                        p_id = p.get("codigo") or p.get("id")
-                        p_nombre = str(p.get("nombre", "Producto"))
-                        p_cat = str(p.get("categoria", ""))
-                        p_reg = float(p.get("precio_venta_unit", 0.0) or 0.0)
-                        p_fin = float(p.get("precio_final", p_reg) or p_reg)
-                        p_stock = int(p.get("stock_actual", 0) or 0)
-                        p_of_raw = p.get("en_oferta", False)
-                        p_oferta = (
-                            (p_of_raw is True)
-                            or (p_of_raw is not None and isinstance(p_of_raw, (int, float)) and p_of_raw == p_of_raw and p_of_raw == 1)
-                            or (str(p_of_raw).strip().lower() in ("true", "1", "si", "sí"))
-                            or (p_fin < p_reg)
-                        )
-                        if p_oferta and p_fin >= p_reg and p_reg > 0:
-                            p_fin = round(p_reg * 0.80, 2)
-                        p_img = str(p.get("imagen_url", "")).strip() if p.get("imagen_url") is not None else ""
-
-                        with grid_cols[c_idx]:
-                            b64_img = obtener_imagen_recortada_b64(p_img) if p_img else None
-                            icon_tag = f'<span style="font-size: 3.5rem;">{IMAGENES_CATEGORIAS.get(p_cat, "📦")}</span>'
-                            img_visual = (
-                                f'<img src="{b64_img}" alt="{html.escape(p_nombre)}">'
-                                if b64_img
-                                else icon_tag
-                            )
-
-                            oferta_html = '<div class="badge-oferta">⚡ -20%</div>' if p_oferta else '<div style="height:22px;"></div>'
-
-                            if p_oferta and p_fin < p_reg:
-                                precio_html = f'<span class="prod-price">S/ {p_fin:.2f}</span><span class="prod-price-old">S/ {p_reg:.2f}</span>'
-                            else:
-                                precio_html = f'<span class="prod-price">S/ {p_fin:.2f}</span>'
-
-                            card_content = (
-                                '<div class="prod-card">'
-                                '<div>'
-                                f'{oferta_html}'
-                                f'<div class="prod-img-box">{img_visual}</div>'
-                                f'<div class="prod-title">{html.escape(p_nombre)}</div>'
-                                f'<div class="prod-stock">Disp: {p_stock} unid.</div>'
-                                '</div>'
-                                f'<div style="margin-top: 0.35rem; margin-bottom: 0.25rem;">{precio_html}</div>'
-                                '</div>'
-                            )
-                            st.markdown(card_content, unsafe_allow_html=True)
-
-                            if p_stock > 0:
-                                if st.button("+ Agregar", key=f"btn_add_{p_id}_{row_start}_{c_idx}", use_container_width=True):
-                                    item_existente = next((it for it in st.session_state.carrito if it["id"] == p_id), None)
-                                    cant_en_carrito = item_existente["cantidad"] if item_existente else 0
-
-                                    if cant_en_carrito + 1 <= p_stock:
-                                        if item_existente:
-                                            item_existente["cantidad"] += 1
-                                        else:
-                                            st.session_state.carrito.append({
-                                                "id": p_id,
-                                                "nombre": p_nombre,
-                                                "precio_final": p_fin,
-                                                "precio_regular": p_reg,
-                                                "cantidad": 1,
-                                                "stock_max": p_stock,
-                                                "en_oferta": p_oferta,
-                                            })
-                                        st.session_state.ver_carrito = True
-                                        st.rerun()
-                                    else:
-                                        st.toast(f"No hay más stock disponible de {p_nombre}", icon="⚠️")
-                            else:
-                                st.button("Agotado", disabled=True, key=f"btn_dis_{p_id}_{row_start}_{c_idx}", use_container_width=True)
-
-    # -------------------------------------------------------------
-    # 7. CARRITO LATERAL (DRAWER DERECHO)
-    # -------------------------------------------------------------
-    if st.session_state.ver_carrito and col_cart is not None:
-        with col_cart:
-            st.markdown('<div class="martita-cart-anchor" style="display:none;"></div>', unsafe_allow_html=True)
-            c_cart_tit, c_cart_close = st.columns([4, 1], vertical_alignment="center")
-            with c_cart_tit:
-                st.markdown(
-                    '<div style="display:flex; align-items:baseline; gap:0.4rem;">'
-                    '<h3 style="margin:0; font-size:1.25rem; font-weight:800; color:#054204;">Tu Carrito</h3>'
-                    f'<span style="background-color:#79B425; color:#FFFFFF; font-size:0.75rem; font-weight:700; padding:0.15rem 0.5rem; border-radius:9999px;">{total_items_carrito} items</span>'
-                    '</div>',
-                    unsafe_allow_html=True,
-                )
-            with c_cart_close:
-                if st.button("✕", key="btn_cerrar_carrito", help="Ocultar carrito"):
-                    st.session_state.ver_carrito = False
-                    st.rerun()
-
-            st.markdown(
-                '<div style="background-color:#FFFBEB; border:1px solid #FEF3C7; border-radius:10px; padding:0.5rem 0.8rem; font-size:0.78rem; color:#92400E; margin-top:0.4rem; margin-bottom:0.8rem;">'
-                f'🏠 <strong>{DIRECCION_OFICIAL}:</strong> Solo recojo en tienda • Reserva válida por 40 minutos'
-                '</div>',
-                unsafe_allow_html=True,
-            )
-
-            if not st.session_state.carrito:
-                st.info("Tu carrito está vacío. Agrega productos desde el catálogo.")
-            else:
-                subtotal_general = 0.0
-                ahorro_descuentos_total = 0.0
-
-                for idx_c, it in enumerate(st.session_state.carrito):
-                    c_id = it["id"]
-                    c_nom = it["nombre"]
-                    c_cant = it["cantidad"]
-                    c_pfin = it["precio_final"]
-                    c_preg = it["precio_regular"]
-                    c_max = it["stock_max"]
-
-                    sub_item = c_cant * c_pfin
-                    subtotal_general += sub_item
-                    if it.get("en_oferta", False) and c_preg > c_pfin:
-                        ahorro_descuentos_total += c_cant * (c_preg - c_pfin)
-
-                    st.markdown(
-                        '<div style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; padding:0.55rem; margin-bottom:0.4rem;">'
-                        f'<div style="font-size:0.85rem; font-weight:700; color:#054204; line-height:1.2;">{html.escape(c_nom)}</div>'
-                        f'<div style="font-size:0.85rem; font-weight:800; color:#1D6517; margin-top:0.15rem;">S/ {sub_item:.2f} <span style="font-size:0.72rem; color:#6B7280; font-weight:normal;">(S/ {c_pfin:.2f} c/u)</span></div>'
-                        '</div>',
-                        unsafe_allow_html=True,
-                    )
-
-                    c_btn_m, c_btn_q, c_btn_p, c_btn_del = st.columns([1, 1, 1, 1])
-                    with c_btn_m:
-                        if st.button(r"\-", key=f"cart_dec_{c_id}_{idx_c}"):
-                            if c_cant > 1:
-                                it["cantidad"] -= 1
-                            else:
-                                st.session_state.carrito.pop(idx_c)
-                            st.rerun()
-                    with c_btn_q:
-                        st.markdown(
-                            f"<div style='text-align:center; font-size:0.85rem; font-weight:700; padding-top:0.3rem;'>{c_cant}</div>",
-                            unsafe_allow_html=True,
-                        )
-                    with c_btn_p:
-                        if st.button(r"\+", key=f"cart_inc_{c_id}_{idx_c}"):
-                            if c_cant + 1 <= c_max:
-                                it["cantidad"] += 1
-                                st.rerun()
-                            else:
-                                st.toast(f"Stock máximo: {c_max} unid.", icon="⚠️")
-                    with c_btn_del:
-                        if st.button("🗑️", key=f"cart_rm_{c_id}_{idx_c}"):
-                            st.session_state.carrito.pop(idx_c)
-                            st.rerun()
-
-                # Resumen de totales sin ninguna sangría inicial en las cadenas HTML
-                st.markdown("<hr style='margin: 0.8rem 0; border: none; border-top: 1px solid #E5E7EB;'>", unsafe_allow_html=True)
-
-                ahorro_html = (
-                    '<div style="display:flex; justify-content:space-between; font-size:0.82rem; color:#79B425; font-weight:700; margin-bottom:0.25rem;">'
-                    '<span>Ahorro por descuentos (-20%)</span>'
-                    f'<span>- S/ {ahorro_descuentos_total:.2f}</span>'
-                    '</div>'
-                    if ahorro_descuentos_total > 0
-                    else ""
-                )
-
-                resumen_totales_html = (
-                    '<div style="background:#F8F9FA; border:1px solid #E5E7EB; border-radius:10px; padding:0.7rem; margin-bottom:0.8rem;">'
-                    '<div style="display:flex; justify-content:space-between; font-size:0.85rem; color:#4B5563; margin-bottom:0.25rem;">'
-                    '<span>Subtotal productos</span>'
-                    f'<span>S/ {subtotal_general + ahorro_descuentos_total:.2f}</span>'
-                    '</div>'
-                    f'{ahorro_html}'
-                    '<div style="display:flex; justify-content:space-between; font-size:1.1rem; font-weight:800; color:#054204; margin-top:0.4rem; padding-top:0.4rem; border-top:1px dashed #E5E7EB;">'
-                    '<span>Total a pagar</span>'
-                    f'<span style="color:#1D6517;">S/ {subtotal_general:.2f}</span>'
-                    '</div>'
-                    '</div>'
-                )
-                st.markdown(resumen_totales_html, unsafe_allow_html=True)
-
-                # Formulario ágil de reserva
-                st.markdown(
-                    "<div style='font-size:0.82rem; font-weight:800; color:#054204; margin-bottom:0.4rem; text-transform:uppercase; letter-spacing:0.5px;'>Solo recojo en tienda • Reserva válida por 40 minutos</div>",
-                    unsafe_allow_html=True,
-                )
-
-                with st.container(border=True):
-                    f_metodo = st.radio(
-                        "Método de pago en tienda",
-                        ["Efectivo", "Yape"],
-                        horizontal=True,
-                        key="cli_metodo_pago_radio",
-                    )
-
-                    with st.form("form_reserva_cliente", clear_on_submit=False, border=False):
-                        f_nombre = st.text_input("Tu Nombre Completo *", placeholder="Ej: Camila Luna")
-                        f_fono = st.text_input("Tu WhatsApp *", placeholder="Ej: 987654321")
-
-                        f_operacion = ""
-
-                        if f_metodo == "Yape":
-                            st.markdown(
-                                '<div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:0.65rem 0.8rem; margin:0.3rem 0 0.5rem 0;">'
-                                '<div style="font-size:0.8rem; font-weight:800; color:#5B21B6;">📲 Yape de la tienda:</div>'
-                                '<div style="font-size:1.02rem; font-weight:900; color:#4C1D95; margin-top:0.12rem;">959 330 961 — Minimarket Marthita</div>'
-                                '<div style="font-size:0.74rem; color:#6D28D9; margin-top:0.12rem;">Si pagas ahora por Yape, ingresa abajo tu código de operación (opcional).</div>'
-                                '</div>',
-                                unsafe_allow_html=True,
-                            )
-                            f_operacion = st.text_input(
-                                "Código de operación Yape (opcional)",
-                                placeholder="Si ya pagaste por Yape, ingresa el código de operación",
-                            )
-
-                        btn_confirmar = st.form_submit_button(
-                            "✅ Confirmar Reserva (40 min)",
-                            key="btn_confirmar_reserva_cli",
-                            type="primary",
-                            use_container_width=True,
-                        )
-
-                        if btn_confirmar:
-                            if not f_nombre.strip() or not f_fono.strip():
-                                st.error("Por favor ingresa tu Nombre y WhatsApp para procesar la reserva.")
-                            else:
-                                carrito = [
-                                    {
-                                        "codigo": it["id"],
-                                        "nombre": it["nombre"],
-                                        "cantidad": it["cantidad"],
-                                        "precio_unit": it["precio_final"],
-                                    }
-                                    for it in st.session_state.carrito
-                                ]
-                                exito, resultado = negocio.crear_pedido_cliente(
-                                    nombre=f_nombre.strip(),
-                                    whatsapp=f_fono.strip(),
-                                    carrito=carrito,
-                                    codigo_yape=f_operacion.strip() if f_metodo == "Yape" else "",
-                                    metodo_pago=f_metodo,
-                                    billete_pago=0.0,
-                                )
-
-                                if exito:
-                                    st.cache_data.clear()
-                                    pedido_guardado = dict(resultado)
-                                    pedido_guardado["cliente"] = f_nombre.strip()
-                                    pedido_guardado["whatsapp"] = f_fono.strip()
-                                    pedido_guardado["metodo_pago"] = f_metodo
-                                    pedido_guardado["billete_pago"] = 0.0
-                                    pedido_guardado["codigo_yape"] = f_operacion.strip() if f_metodo == "Yape" else ""
-                                    pedido_guardado["items"] = carrito
-                                    st.session_state.ultimo_pedido = pedido_guardado
-                                    st.session_state.carrito = []
-                                    st.success("¡Tu pedido fue reservado con éxito!")
-                                    st.rerun()
-                                else:
-                                    st.error(resultado)
-
-            # Mostrar confirmación si hay un pedido recién emitido
-            if st.session_state.ultimo_pedido is not None:
-                p_info = st.session_state.ultimo_pedido
-                p_metodo_conf = str(p_info.get("metodo_pago", "Efectivo") or "Efectivo").strip()
-                p_yape_conf = str(p_info.get("codigo_yape", "") or "").strip()
-                if p_metodo_conf.lower() == "yape":
-                    pago_conf_html = (
-                        '<br><strong>Pago:</strong> Yape (959 330 961 — Minimarket Marthita)'
-                        + (f' • Op: {html.escape(p_yape_conf)}' if p_yape_conf else '')
-                    )
-                else:
-                    pago_conf_html = '<br><strong>Pago:</strong> Efectivo en tienda'
-
-                st.markdown("<hr style='margin: 0.8rem 0; border: none; border-top: 1px solid #E5E7EB;'>", unsafe_allow_html=True)
-                st.markdown(
-                    '<div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:12px; padding:0.8rem; margin-bottom:0.6rem;">'
-                    f'<div style="font-size:0.9rem; font-weight:800; color:#065F46;">✅ ¡Reserva #{p_info.get("id")} Confirmada!</div>'
-                    '<div style="font-size:0.82rem; color:#047857; margin-top:0.25rem;">'
-                    '<strong>Modalidad:</strong> Solo recojo en tienda • Reserva válida por 40 minutos<br>'
-                    f'<strong>Hora límite de recojo:</strong> {p_info.get("hora_limite", "")}<br>'
-                    f'<strong>Total:</strong> S/ {float(p_info.get("total", 0.0)):.2f}'
-                    f'{pago_conf_html}'
-                    '</div>'
-                    '</div>',
-                    unsafe_allow_html=True,
-                )
-
-                comprobante_txt = _generar_comprobante_pedido(p_info)
-                st.download_button(
-                    "🧾 Descargar Comprobante / Boleta",
-                    data=comprobante_txt,
-                    file_name=f"comprobante_reserva_{p_info.get('id', 'pedido')}.txt",
-                    mime="text/plain",
-                    use_container_width=True,
-                    key="btn_descargar_comprobante_tienda",
-                )
-
-                if p_info.get("link_whatsapp"):
-                    st.link_button("📲 Avisar a la Bodega por WhatsApp", p_info["link_whatsapp"], use_container_width=True)
-
-                if st.button("❌ Cancelar mi pedido", key="btn_cancelar_pedido_reciente", use_container_width=True):
-                    try:
-                        negocio.gestionar_pedido_duena(p_info["id"], "Cancelado")
-                        st.cache_data.clear()
-                        st.session_state.ultimo_pedido = None
-                        st.info("Pedido cancelado.")
-                        st.rerun()
-                    except Exception as e:
-                        st.error(f"Error al cancelar el pedido: {e}")
+    _fragmento_catalogo_carrito_tienda()
 
     # -------------------------------------------------------------
     # 8. PIE DE PÁGINA (CONSULTA FIADO)
@@ -3567,8 +3624,6 @@ display: block !important;
 position: fixed !important;
 inset: 0 !important;
 background: rgba(15, 23, 42, 0.38) !important;
-backdrop-filter: blur(2px) !important;
--webkit-backdrop-filter: blur(2px) !important;
 z-index: 998 !important;
 }
 section[data-testid="stMain"] div.st-key-pos_cart_outer_box:has(.pos-cart-drawer-closed),
@@ -3599,7 +3654,7 @@ z-index: 999 !important;
 overflow-y: auto !important;
 overflow-x: hidden !important;
 background: #FFFFFF !important;
-box-shadow: -4px 0 22px rgba(0, 0, 0, 0.2) !important;
+box-shadow: none !important;
 border: none !important;
 border-left: 1px solid #DCE5D8 !important;
 border-radius: 14px 0 0 14px !important;
@@ -4065,18 +4120,21 @@ overflow: hidden !important;
                 unsafe_allow_html=True,
             )
         with mt_der:
-            if st.button(
-                f"🛒 ({total_items_pos_top})",
-                key="btn_adm_mobile_cart",
-                use_container_width=True,
-                help="Abrir o cerrar carrito de venta",
-            ):
-                if vista_activa != "pos":
+            def _cb_adm_mobile_cart(vista_actual: str):
+                if vista_actual != "pos":
                     st.session_state._admin_vista_pendiente = "pos"
                     st.session_state.ver_carrito_pos_movil = True
                 else:
                     st.session_state.ver_carrito_pos_movil = not st.session_state.ver_carrito_pos_movil
-                st.rerun()
+
+            st.button(
+                f"🛒 ({total_items_pos_top})",
+                key="btn_adm_mobile_cart",
+                use_container_width=True,
+                help="Abrir o cerrar carrito de venta",
+                on_click=_cb_adm_mobile_cart,
+                args=(vista_activa,),
+            )
 
     c_top_izq, c_top_der = st.columns([2.45, 1.55], vertical_alignment="center")
     with c_top_izq:
@@ -4149,7 +4207,6 @@ overflow: hidden !important;
                 existente["cantidad"] += 1
                 existente["stock_max"] = stk
                 existente["precio_unit"] = p_fin
-                st.rerun()
             else:
                 st.toast(f"Stock máximo alcanzado para {nom} ({stk} unid.)", icon="⚠️")
         else:
@@ -4162,8 +4219,37 @@ overflow: hidden !important;
                 "cantidad": 1,
                 "stock_max": stk,
             })
-            st.rerun()
 
+    def _cb_toggle_rapidos_pos(mostrar: bool):
+        st.session_state.ver_rapidos_pos = mostrar
+
+    def _cb_limpiar_carrito_pos():
+        st.session_state.carrito_pos = []
+
+    def _cb_cerrar_carrito_pos_movil():
+        st.session_state.ver_carrito_pos_movil = False
+
+    def _cb_dec_carrito_pos(idx_c: int):
+        if 0 <= idx_c < len(st.session_state.carrito_pos):
+            if int(st.session_state.carrito_pos[idx_c]["cantidad"]) > 1:
+                st.session_state.carrito_pos[idx_c]["cantidad"] -= 1
+            else:
+                st.session_state.carrito_pos.pop(idx_c)
+
+    def _cb_inc_carrito_pos(idx_c: int):
+        if 0 <= idx_c < len(st.session_state.carrito_pos):
+            it_c = st.session_state.carrito_pos[idx_c]
+            c_max = int(it_c.get("stock_max", 0))
+            if int(it_c["cantidad"]) + 1 <= c_max:
+                it_c["cantidad"] += 1
+            else:
+                st.toast(f"Stock máximo: {c_max} unid.", icon="⚠️")
+
+    def _cb_rm_carrito_pos(idx_c: int):
+        if 0 <= idx_c < len(st.session_state.carrito_pos):
+            st.session_state.carrito_pos.pop(idx_c)
+
+    @st.fragment
     def _render_vista_pos():
         if st.session_state.msg_pos_undo is not None:
             ok_u, txt_u = st.session_state.msg_pos_undo
@@ -4221,9 +4307,14 @@ overflow: hidden !important;
                             unsafe_allow_html=True,
                         )
                     with cq_x:
-                        if st.button("✕", key="btn_ocultar_rapidos_pos", use_container_width=True, help="Ocultar accesos rápidos"):
-                            st.session_state.ver_rapidos_pos = False
-                            st.rerun()
+                        st.button(
+                            "✕",
+                            key="btn_ocultar_rapidos_pos",
+                            use_container_width=True,
+                            help="Ocultar accesos rápidos",
+                            on_click=_cb_toggle_rapidos_pos,
+                            args=(False,),
+                        )
 
                     # Seleccionar hasta 6 productos disponibles priorizando top ventas reales
                     rapidos_list = []
@@ -4290,14 +4381,22 @@ overflow: hidden !important;
                                         f'</div>',
                                         unsafe_allow_html=True,
                                     )
-                                    if st.button(f"S/ {q_pfin:.2f}", key=f"btn_pos_quick_{idx_q}_{q_cod}", use_container_width=True):
-                                        _agregar_a_carrito_pos(pq)
+                                    st.button(
+                                        f"S/ {q_pfin:.2f}",
+                                        key=f"btn_pos_quick_{idx_q}_{q_cod}",
+                                        use_container_width=True,
+                                        on_click=_agregar_a_carrito_pos,
+                                        args=(pq,),
+                                    )
                     else:
                         st.info("No hay productos disponibles en stock para acceso rápido.")
             else:
-                if st.button("⚡ Mostrar Productos Más Comprados", key="btn_mostrar_rapidos_pos"):
-                    st.session_state.ver_rapidos_pos = True
-                    st.rerun()
+                st.button(
+                    "⚡ Mostrar Productos Más Comprados",
+                    key="btn_mostrar_rapidos_pos",
+                    on_click=_cb_toggle_rapidos_pos,
+                    args=(True,),
+                )
 
             q_busq = busq_pos.strip().lower()
             if q_busq:
@@ -4401,13 +4500,14 @@ overflow: hidden !important;
                                     else:
                                         btn_pos_lbl, btn_pos_dis = "+ Agregar", False
 
-                                    if st.button(
+                                    st.button(
                                         btn_pos_lbl,
                                         key=f"btn_pos_add_{row_start}_{c_idx}_{p_cod}",
                                         use_container_width=True,
                                         disabled=btn_pos_dis,
-                                    ):
-                                        _agregar_a_carrito_pos(p)
+                                        on_click=_agregar_a_carrito_pos,
+                                        args=(p,),
+                                    )
 
         # === COLUMNA DERECHA: CARRITO POS + PEDIDOS WEB POR RECOGER ===
         with col_der:
@@ -4448,18 +4548,20 @@ overflow: hidden !important;
                         unsafe_allow_html=True,
                     )
                 with cc_clr:
-                    if st.button(
+                    st.button(
                         "Limpiar",
                         key="btn_pos_limpiar",
                         use_container_width=True,
                         disabled=(len(st.session_state.carrito_pos) == 0),
-                    ):
-                        st.session_state.carrito_pos = []
-                        st.rerun()
+                        on_click=_cb_limpiar_carrito_pos,
+                    )
                 with cc_close:
-                    if st.button("✕", key="btn_pos_cerrar_carrito_movil", help="Cerrar carrito"):
-                        st.session_state.ver_carrito_pos_movil = False
-                        st.rerun()
+                    st.button(
+                        "✕",
+                        key="btn_pos_cerrar_carrito_movil",
+                        help="Cerrar carrito",
+                        on_click=_cb_cerrar_carrito_pos_movil,
+                    )
 
                 st.markdown("<hr style='margin:0.45rem 0; border:none; border-top:1px solid #DCE5D8;'>", unsafe_allow_html=True)
 
@@ -4497,12 +4599,12 @@ overflow: hidden !important;
                                 )
                                 b1, b2, b3, b4 = st.columns([1, 0.85, 1, 1], gap="small", vertical_alignment="center")
                                 with b1:
-                                    if st.button(r"\-", key=f"pos_cart_dec_{idx_c}_{c_cod}"):
-                                        if c_cant > 1:
-                                            it_c["cantidad"] -= 1
-                                        else:
-                                            st.session_state.carrito_pos.pop(idx_c)
-                                        st.rerun()
+                                    st.button(
+                                        r"\-",
+                                        key=f"pos_cart_dec_{idx_c}_{c_cod}",
+                                        on_click=_cb_dec_carrito_pos,
+                                        args=(idx_c,),
+                                    )
                                 with b2:
                                     st.markdown(
                                         f'<div class="adm-outfit pos-cart-qty">'
@@ -4510,16 +4612,19 @@ overflow: hidden !important;
                                         unsafe_allow_html=True,
                                     )
                                 with b3:
-                                    if st.button(r"\+", key=f"pos_cart_inc_{idx_c}_{c_cod}"):
-                                        if c_cant + 1 <= c_max:
-                                            it_c["cantidad"] += 1
-                                            st.rerun()
-                                        else:
-                                            st.toast(f"Stock máximo: {c_max} unid.", icon="⚠️")
+                                    st.button(
+                                        r"\+",
+                                        key=f"pos_cart_inc_{idx_c}_{c_cod}",
+                                        on_click=_cb_inc_carrito_pos,
+                                        args=(idx_c,),
+                                    )
                                 with b4:
-                                    if st.button("🗑️", key=f"pos_cart_rm_{idx_c}_{c_cod}"):
-                                        st.session_state.carrito_pos.pop(idx_c)
-                                        st.rerun()
+                                    st.button(
+                                        "🗑️",
+                                        key=f"pos_cart_rm_{idx_c}_{c_cod}",
+                                        on_click=_cb_rm_carrito_pos,
+                                        args=(idx_c,),
+                                    )
 
                 st.markdown(
                     f'<div style="border-top:1px solid #DCE5D8; padding-top:0.55rem; margin-top:0.35rem;">'
