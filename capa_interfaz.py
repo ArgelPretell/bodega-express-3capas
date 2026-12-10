@@ -68,6 +68,9 @@ if "consulta_consola_pregunta" not in st.session_state:
 if "cat_activa" not in st.session_state:
     st.session_state.cat_activa = "Todas"
 
+if "filtro_nombre_cliente" not in st.session_state:
+    st.session_state.filtro_nombre_cliente = ""
+
 if "ver_carrito" not in st.session_state:
     st.session_state.ver_carrito = False
 
@@ -200,7 +203,7 @@ def _recortar_imagen_bytes(raw_bytes: bytes):
         return None
 
 
-@st.cache_data(show_spinner=False, ttl=3600)
+@st.cache_data(show_spinner=False, ttl=60)
 def obtener_imagen_recortada_b64(origen: str):
     """Carga una imagen local o URL (timeout=3), recorta bordes vacíos y retorna Base64."""
     src = str(origen or "").strip()
@@ -234,7 +237,7 @@ def obtener_imagen_recortada_b64(origen: str):
     return _recortar_imagen_bytes(raw_bytes)
 
 
-@st.cache_data(show_spinner=False, ttl=3600)
+@st.cache_data(show_spinner=False, ttl=60)
 def obtener_imagen_categoria_b64(nombre_categoria: str):
     """Busca imagen de categoría en assets/categorias/ o GitHub, recorta y retorna Base64."""
     slug = _slug_categoria(nombre_categoria)
@@ -264,7 +267,7 @@ def obtener_imagen_categoria_b64(nombre_categoria: str):
     return obtener_imagen_recortada_b64(url_remota)
 
 
-@st.cache_data(show_spinner=False, ttl=3600)
+@st.cache_data(show_spinner=False, ttl=60)
 def obtener_imagen_banner_b64(nombre_base: str):
     """Carga banner_1 / banner_2 desde assets/banners/ o GitHub y retorna Base64."""
     ext_validas = (".jpg", ".jpeg", ".png", ".webp")
@@ -309,7 +312,7 @@ def obtener_imagen_banner_b64(nombre_base: str):
         return None
 
 
-@st.cache_data(show_spinner=False, ttl=3600)
+@st.cache_data(show_spinner=False, ttl=60)
 def obtener_canasta_banner_movil_b64():
     """Recorta la zona de la canasta de banner_1 para centrarla nítidamente en móvil."""
     ext_validas = (".jpg", ".jpeg", ".png", ".webp")
@@ -357,7 +360,7 @@ def obtener_canasta_banner_movil_b64():
         return None
 
 
-@st.cache_data(show_spinner=False, ttl=3600)
+@st.cache_data(show_spinner=False, ttl=60)
 def obtener_ilustracion_banner_der_b64():
     """Carga banner_promo_der, recorta su margen vacío exterior (RGB > 15) y retorna Base64."""
     ext_validas = (".jpg", ".jpeg", ".png", ".webp")
@@ -420,6 +423,26 @@ def obtener_ilustracion_banner_der_b64():
         return f"data:image/jpeg;base64,{b64}"
     except Exception:
         return None
+
+
+@st.cache_data(show_spinner=False, ttl=60)
+def _cargar_catalogo_cliente():
+    return negocio.obtener_catalogo_cliente()
+
+
+@st.cache_data(show_spinner=False, ttl=60)
+def _cargar_panel_dueno():
+    return negocio.obtener_panel_dueno()
+
+
+@st.cache_data(show_spinner=False, ttl=60)
+def _obtener_producto_por_codigo_cache(codigo: str):
+    return negocio.obtener_producto_por_codigo(codigo)
+
+
+@st.cache_data(show_spinner=False, ttl=60)
+def _buscar_productos_coincidencias_cache(texto: str):
+    return negocio.buscar_productos_coincidencias(texto)
 
 
 def _parsear_items_boleta(items_raw) -> list:
@@ -491,6 +514,7 @@ def _dialog_confirmar_creacion(datos_nuevo: dict):
         if st.button("Confirmar", type="primary", use_container_width=True, key="dlg_crear_confirm"):
             exito, mensaje = negocio.crear_producto_nuevo(**datos_nuevo)
             if exito:
+                st.cache_data.clear()
                 st.session_state.msg_inv_auditoria = ("success", f"✅ {mensaje}")
                 st.session_state.new_form_ver += 1
                 st.rerun()
@@ -538,6 +562,7 @@ def _dialog_confirmar_actualizacion(estado_previo: dict, datos_edit: dict):
         if st.button("Confirmar", type="primary", use_container_width=True, key="dlg_edit_confirm"):
             exito, mensaje = negocio.actualizar_producto_existente(**datos_edit)
             if exito:
+                st.cache_data.clear()
                 detalle_txt = f" ({len(cambios_vis)} campo(s) modificado(s))" if cambios_vis else ""
                 st.session_state.msg_inv_auditoria = ("success", f"✅ {mensaje}{detalle_txt}")
                 st.session_state.edit_form_ver += 1
@@ -563,6 +588,7 @@ def _dialog_confirmar_reversion(cambio_row: dict):
         if st.button("Confirmar", type="primary", use_container_width=True, key=f"dlg_rev_ok_{cambio_id}"):
             exito, mensaje = negocio.revertir_cambio_inventario(cambio_id)
             if exito:
+                st.cache_data.clear()
                 st.session_state.msg_inv_auditoria = ("success", f"↩️ {mensaje}")
                 st.session_state.edit_form_ver += 1
                 st.session_state.new_form_ver += 1
@@ -935,7 +961,7 @@ def pagina_tienda():
     if "_filtro_nombre_pendiente" in st.session_state:
         st.session_state.filtro_nombre_cliente = st.session_state.pop("_filtro_nombre_pendiente")
 
-    df_cat_completo = negocio.obtener_catalogo_cliente()
+    df_cat_completo = _cargar_catalogo_cliente()
 
     # -------------------------------------------------------------
     # 0. FRANJA VERDE SUPERIOR DE ANCHO COMPLETO
@@ -1606,6 +1632,7 @@ def pagina_tienda():
                                 )
 
                                 if exito:
+                                    st.cache_data.clear()
                                     pedido_guardado = dict(resultado)
                                     pedido_guardado["cliente"] = f_nombre.strip()
                                     pedido_guardado["whatsapp"] = f_fono.strip()
@@ -1663,6 +1690,7 @@ def pagina_tienda():
                 if st.button("❌ Cancelar mi pedido", key="btn_cancelar_pedido_reciente", use_container_width=True):
                     try:
                         negocio.gestionar_pedido_duena(p_info["id"], "Cancelado")
+                        st.cache_data.clear()
                         st.session_state.ultimo_pedido = None
                         st.info("Pedido cancelado.")
                         st.rerun()
@@ -4145,11 +4173,11 @@ overflow: hidden !important;
             else:
                 st.warning(txt_u)
 
-        df_panel = negocio.obtener_panel_dueno()
+        df_panel = _cargar_panel_dueno()
         prods_recs = df_panel.to_dict(orient="records") if not df_panel.empty else []
         prods_map = {str(r.get("codigo", "")).strip(): r for r in prods_recs}
 
-        df_cat_cli_pos = negocio.obtener_catalogo_cliente()
+        df_cat_cli_pos = _cargar_catalogo_cliente()
         cat_cli_ofertas = {}
         if not df_cat_cli_pos.empty and "codigo" in df_cat_cli_pos.columns:
             for r_cc in df_cat_cli_pos.to_dict(orient="records"):
@@ -4173,6 +4201,7 @@ overflow: hidden !important;
 
         # === COLUMNA IZQUIERDA: BUSCADOR + RÁPIDOS + CATÁLOGO 4 COLS ===
         with col_izq:
+            st.session_state.setdefault("pos_busqueda_txt", "")
             busq_pos = st.text_input(
                 "Buscar producto",
                 placeholder="Nombre o código del producto (Ej: Leche, Arroz, P016)...",
@@ -4582,6 +4611,7 @@ overflow: hidden !important;
                                 dni_fiado=dni_limpio if pos_metodo == "Fiado" else "",
                                 nombre_fiado=nom_limpio if pos_metodo == "Fiado" else "",
                             )
+                            st.cache_data.clear()
                             venta_resumen = dict(res_carrito)
                             venta_resumen["dni_fiado_ref"] = dni_limpio
                             st.session_state.ultima_venta_pos = venta_resumen
@@ -4625,6 +4655,7 @@ overflow: hidden !important;
                 if st.button("↩️ Deshacer última venta", use_container_width=True, key="btn_pos_deshacer"):
                     ok_u, msg_u = negocio.deshacer_ultima_venta_pos()
                     if ok_u:
+                        st.cache_data.clear()
                         st.session_state.ultima_venta_pos = None
                     st.session_state.msg_pos_undo = (ok_u, msg_u)
                     st.rerun()
@@ -4749,6 +4780,7 @@ overflow: hidden !important;
                                             metodo_pago_real=met_entrega,
                                             dni_fiado=dni_entrega,
                                         )
+                                        st.cache_data.clear()
                                         st.session_state.ultima_entrega_web = (
                                             res_ent
                                             if isinstance(res_ent, dict)
@@ -4761,6 +4793,7 @@ overflow: hidden !important;
                             if st.button("❌ Cancelar", key=f"btn_cancel_duena_{p_id}", use_container_width=True):
                                 try:
                                     negocio.gestionar_pedido_duena(p_id, "Cancelado")
+                                    st.cache_data.clear()
                                     st.warning(f"Pedido #{p_id} cancelado y devuelto al inventario.")
                                     st.rerun()
                                 except Exception as e:
@@ -4919,7 +4952,7 @@ overflow: hidden !important;
             mermas_all = df_mermas.to_dict(orient="records") if not df_mermas.empty else []
             mermas_periodo = [m for m in mermas_all if _en_periodo(m.get("fecha"))]
 
-            df_panel_dash = negocio.obtener_panel_dueno()
+            df_panel_dash = _cargar_panel_dueno()
             panel_recs = df_panel_dash.to_dict(orient="records") if not df_panel_dash.empty else []
             costos_map = {
                 str(r.get("codigo", "")).strip(): float(r.get("costo_unitario", 0.0) or 0.0)
@@ -5749,7 +5782,7 @@ overflow: hidden !important;
             else:
                 st.error(texto_msg)
 
-        df_panel = negocio.obtener_panel_dueno()
+        df_panel = _cargar_panel_dueno()
         prods_recs = df_panel.to_dict(orient="records") if not df_panel.empty else []
 
         # 1. Formularios rápidos lado a lado: Reponer Compra y Cambiar Precio
@@ -5814,6 +5847,7 @@ overflow: hidden !important;
                     if st.button("📦 Guardar Compra y Sumar Stock", type="primary", key="btn_rep_submit", use_container_width=True):
                         try:
                             nuevo_stk, alerta_m = negocio.registrar_compra_mercaderia(cod_rep_val, int(cajas_rep), float(costo_rep))
+                            st.cache_data.clear()
                             st.session_state.msg_inv_auditoria = (
                                 "success",
                                 f"✅ Listo: ahora tienes {nuevo_stk} unidades de {prod_rep['nombre']}. {alerta_m}",
@@ -5853,6 +5887,7 @@ overflow: hidden !important;
                     if st.button("💾 Actualizar Precio", type="primary", key="btn_prec_submit", use_container_width=True):
                         try:
                             negocio.cambiar_precio_publico(cod_prec_val, float(nuevo_p_val))
+                            st.cache_data.clear()
                             st.session_state.msg_inv_auditoria = (
                                 "success",
                                 f"✅ Precio de {prod_match['nombre']} actualizado a S/ {float(nuevo_p_val):.2f}.",
@@ -5879,7 +5914,7 @@ overflow: hidden !important;
                 cat_new = st.selectbox("Categoría *", CATEGORIAS_OFICIALES, key=f"new_prod_cat_{ver_new}")
 
             cod_new_limpio = cod_new.strip()
-            prod_ya_existe = negocio.obtener_producto_por_codigo(cod_new_limpio) if cod_new_limpio else None
+            prod_ya_existe = _obtener_producto_por_codigo_cache(cod_new_limpio) if cod_new_limpio else None
             if prod_ya_existe is not None:
                 st.warning(
                     f"⚠️ El código '{cod_new_limpio}' ya existe ({prod_ya_existe.get('nombre', '')}). "
@@ -5921,7 +5956,7 @@ overflow: hidden !important;
                     st.error("El código del producto es obligatorio.")
                 elif not nom_new.strip():
                     st.error("El nombre del producto es obligatorio.")
-                elif negocio.obtener_producto_por_codigo(cod_new_limpio) is not None:
+                elif _obtener_producto_por_codigo_cache(cod_new_limpio) is not None:
                     st.warning(f"⚠️ El código '{cod_new_limpio}' ya existe en tu tienda.")
                 else:
                     datos_nuevo = {
@@ -5947,7 +5982,7 @@ overflow: hidden !important;
                 placeholder="Ej: Leche, P001, arroz...",
                 key="edit_busqueda_prod",
             )
-            df_coinc = negocio.buscar_productos_coincidencias(busq_edit)
+            df_coinc = _buscar_productos_coincidencias_cache(busq_edit)
             if df_coinc.empty:
                 st.info("No se encontraron productos con ese nombre o código.")
             else:
@@ -5955,7 +5990,7 @@ overflow: hidden !important;
                 opciones_edit = [f"{r['codigo']} — {r['nombre']}" for r in coinc_recs]
                 sel_edit = st.selectbox("Elige el producto:", opciones_edit, key="edit_select_prod")
                 cod_edit_sel = sel_edit.split(" — ")[0].strip()
-                prod_sel = negocio.obtener_producto_por_codigo(cod_edit_sel)
+                prod_sel = _obtener_producto_por_codigo_cache(cod_edit_sel)
 
                 if prod_sel is not None:
                     suf = f"{cod_edit_sel}_{ver_edit}"
@@ -6034,6 +6069,7 @@ overflow: hidden !important;
                     if st.button("🚀 Subir y Actualizar Lista", type="primary", use_container_width=True, key="btn_up_excel_inv"):
                         try:
                             res_proc = negocio.procesar_excel_inventario(archivo_excel.getvalue())
+                            st.cache_data.clear()
                             st.session_state.msg_inv_auditoria = (
                                 "success",
                                 f"✅ Lista actualizada: {res_proc['procesados']} filas leídas, "
@@ -6212,6 +6248,7 @@ overflow: hidden !important;
                                 abono_nom.strip(),
                                 float(abono_monto),
                             )
+                            st.cache_data.clear()
                             st.session_state.msg_fiado_admin = (
                                 f"✅ Abono de S/ {float(abono_monto):.2f} ({medio_abono_turno}) registrado. "
                                 f"Nueva deuda de {abono_dni.strip()}: S/ {float(nueva_deuda):.2f}"
@@ -6307,7 +6344,7 @@ overflow: hidden !important;
                     )
 
         with st.expander("🗑️ Anotar Producto Dañado o Vencido (Merma)", expanded=False):
-            df_panel_m = negocio.obtener_panel_dueno()
+            df_panel_m = _cargar_panel_dueno()
             if df_panel_m.empty:
                 st.info("No hay productos registrados en el inventario.")
             else:
@@ -6338,6 +6375,7 @@ overflow: hidden !important;
                 if st.button("🗑️ Anotar Pérdida (Merma)", key="btn_merm_submit", use_container_width=True, disabled=(stock_merm <= 0)):
                     try:
                         perdida = negocio.reportar_merma_producto(cod_merm_val, int(cant_merm), motivo_merm)
+                        st.cache_data.clear()
                         st.session_state.msg_fiado_admin = (
                             f"✅ Merma anotada en {cod_merm_val}. Pérdida registrada: S/ {float(perdida):.2f}"
                         )
@@ -6346,7 +6384,7 @@ overflow: hidden !important;
                         st.error(f"Error al anotar merma: {e}")
 
         with st.expander("🎯 Simulador de Precios y Compra Óptima", expanded=False):
-            df_panel_s = negocio.obtener_panel_dueno()
+            df_panel_s = _cargar_panel_dueno()
             if df_panel_s.empty:
                 st.warning("Primero registra productos en Inventario para usar el simulador.")
             else:
@@ -6387,6 +6425,7 @@ overflow: hidden !important;
                     if st.button("🏷️ Aplicar este precio en tienda", type="primary", key="btn_aplicar_precio_tienda"):
                         try:
                             negocio.cambiar_precio_publico(cod_sim, float(sim_nuevo_precio))
+                            st.cache_data.clear()
                             st.session_state.msg_fiado_admin = (
                                 f"✅ Precio de '{res_sim['nombre']}' actualizado a S/ {float(sim_nuevo_precio):.2f}."
                             )
